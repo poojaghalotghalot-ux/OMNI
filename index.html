@@ -136,6 +136,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.messages;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.conversations;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles;`;
 
+const RELAY_BUCKET = 'https://kvdb.io/OriginalSameQualityDirectoryV1';
+
 const CryptoEngine = {
   normalizePhone(raw) {
     const cleaned = String(raw || '').replace(/[^\d+]/g, '');
@@ -144,6 +146,10 @@ const CryptoEngine = {
     const digits = cleaned.replace(/^0+/, '');
     if (digits.length === 10) return '+91' + digits;
     return '+' + digits;
+  },
+  phoneKey10(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    return digits.slice(-10) || digits;
   },
   phoneCandidates(raw) {
     const norm = this.normalizePhone(raw);
@@ -182,6 +188,37 @@ const CryptoEngine = {
     if (type.startsWith('image/') || /\.(heic|heif|jpg|jpeg|png|webp|dng|raw|arw|cr2|nef|tiff)$/.test(name)) return 'photo';
     if (type.startsWith('video/') || /\.(mov|mp4|m4v|mkv|webm|avi|3gp|prores)$/.test(name)) return 'video';
     return 'document';
+  }
+};
+
+const RelaySync = {
+  async publishProfile(user) {
+    const key10 = CryptoEngine.phoneKey10(user.phone_number);
+    if (!key10) return;
+    try {
+      await fetch(`${RELAY_BUCKET}/p_${encodeURIComponent(key10)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: user.id,
+          display_name: user.display_name,
+          phone_number: user.phone_number,
+          is_online: true,
+          updated_at: Date.now()
+        })
+      });
+    } catch (_) {}
+  },
+  async lookupProfile(rawQuery) {
+    const key10 = CryptoEngine.phoneKey10(rawQuery);
+    if (!key10 || key10.length < 7) return null;
+    try {
+      const res = await fetch(`${RELAY_BUCKET}/p_${encodeURIComponent(key10)}`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data && data.id && data.phone_number) return data;
+    } catch (_) {}
+    return null;
   }
 };
 
@@ -502,6 +539,7 @@ async function handleDirectRegister(e) {
   }
 
   saveLocalDB();
+  RelaySync.publishProfile(existing);
   if (State.supabase) await syncCloudDataForUser(existing.id);
 
   State.currentUser = existing;
@@ -544,6 +582,7 @@ async function handleLogin(e) {
         State.localDB.users.push(State.currentUser);
       }
       saveLocalDB();
+      RelaySync.publishProfile(State.currentUser);
       await syncCloudDataForUser(State.currentUser.id);
       if (remember) localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: State.currentUser.id, remember: true }));
       State.screen = 'home';
@@ -561,6 +600,7 @@ async function handleLogin(e) {
   user.last_seen = Date.now();
   user.device = CryptoEngine.detectPlatform();
   saveLocalDB();
+  RelaySync.publishProfile(user);
 
   State.currentUser = user;
   if (remember) {
@@ -606,23 +646,27 @@ async function logoutUser() {
 
 async function searchUserByPhone(e) {
   if (e) e.preventDefault();
-  const raw = document.getElementById('search-phone-input').value;
+  const raw = document.getElementById('search-phone-input').value.trim();
   State.searchQuery = raw;
   const candidates = CryptoEngine.phoneCandidates(raw);
+  const queryKey10 = CryptoEngine.phoneKey10(raw);
 
-  if (!candidates.length || candidates.every(c => c.length < 7)) {
+  if (!raw) {
     State.searchResult = { status: 'not_found' };
     return render();
   }
 
   if (State.supabase) {
     await syncCloudDataForUser(State.currentUser.id);
-    const { data } = await State.supabase
-      .from('profiles')
-      .select('*')
-      .in('phone_number', candidates);
+    const { data } = await State.supabase.from('profiles').select('*');
     if (Array.isArray(data)) {
-      const match = data.find(p => p.id !== State.currentUser.id);
+      const match = data.find(p => {
+        if (p.id === State.currentUser.id) return false;
+        const pKey10 = CryptoEngine.phoneKey10(p.phone_number);
+        return (queryKey10 && pKey10 === queryKey10) ||
+          candidates.includes(p.phone_number) ||
+          String(p.display_name || '').toLowerCase().includes(raw.toLowerCase());
+      });
       if (match) {
         if (!State.localDB.users.some(u => u.id === match.id)) {
           State.localDB.users.push({ ...match, created_at: Date.now() });
@@ -634,10 +678,24 @@ async function searchUserByPhone(e) {
     }
   }
 
-  const found = State.localDB.users.find(u =>
-    u.id !== State.currentUser.id &&
-    candidates.some(c => u.phone_number === c || String(u.phone_number || '').replace(/\D/g, '').endsWith(c.replace(/\D/g, '').slice(-10)))
-  );
+  let found = State.localDB.users.find(u => {
+    if (u.id === State.currentUser.id) return false;
+    const uKey10 = CryptoEngine.phoneKey10(u.phone_number);
+    return (queryKey10 && uKey10 === queryKey10) ||
+      candidates.some(c => u.phone_number === c) ||
+      String(u.display_name || '').toLowerCase().includes(raw.toLowerCase());
+  });
+
+  if (!found && queryKey10.length >= 7) {
+    const relayed = await RelaySync.lookupProfile(raw);
+    if (relayed && relayed.id !== State.currentUser.id) {
+      found = { ...relayed, created_at: Date.now() };
+      if (!State.localDB.users.some(u => u.id === found.id)) {
+        State.localDB.users.push(found);
+        saveLocalDB();
+      }
+    }
+  }
 
   State.searchResult = found ? { status: 'found', user: found } : { status: 'not_found' };
   render();
@@ -1269,7 +1327,7 @@ function render() {
         </div>
 
         <form onsubmit="searchUserByPhone(event)" class="flex gap-2">
-          <input id="search-phone-input" type="tel" value="${escapeHTML(State.searchQuery)}" placeholder="+91 9876543210" class="flex-1 px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" required />
+          <input id="search-phone-input" type="text" value="${escapeHTML(State.searchQuery)}" placeholder="+91 9876543210 or name" class="flex-1 px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" required />
           <button type="submit" class="px-5 py-3 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">Search</button>
         </form>
 
@@ -1577,6 +1635,7 @@ function togglePrivacy(key, val) {
     if (found) {
       found.is_online = true;
       saveLocalDB();
+      RelaySync.publishProfile(found);
       State.currentUser = found;
       State.screen = 'home';
       if (State.supabase) syncCloudDataForUser(found.id).then(render);
