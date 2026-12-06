@@ -139,6 +139,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.conversations;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles;`;
 
 const NTFY_BASE = 'https://ntfy.sh';
+const TEXTDB_BASE = 'https://textdb.dev/api/data';
 
 const CryptoEngine = {
   normalizePhone(raw) {
@@ -217,8 +218,9 @@ function makeProfileTopic(phoneOrKey) {
 const RelaySync = {
   seenEnvelopeIds: new Set(),
   lastPollUnixSec: Math.floor((Date.now() - 86400000) / 1000),
+  lastRelayOk: true,
 
-  async publishJson(topic, obj) {
+  async publishNtfy(topic, obj) {
     if (!topic) return false;
     try {
       const res = await fetch(`${NTFY_BASE}/${topic}`, {
@@ -229,6 +231,30 @@ const RelaySync = {
     } catch (_) {
       return false;
     }
+  },
+
+  async publishTextDb(key, obj) {
+    if (!key) return false;
+    try {
+      const res = await fetch(`${TEXTDB_BASE}/${encodeURIComponent(key)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(obj)
+      });
+      return res.ok;
+    } catch (_) {
+      return false;
+    }
+  },
+
+  async publishJson(topic, obj) {
+    const [ok1, ok2] = await Promise.all([
+      this.publishNtfy(topic, obj),
+      this.publishTextDb(topic, obj)
+    ]);
+    const ok = ok1 || ok2;
+    this.lastRelayOk = ok;
+    return ok;
   },
 
   async publishProfile(user) {
@@ -249,21 +275,33 @@ const RelaySync = {
     if (!topic || topic.length < 10) return null;
     try {
       const res = await fetch(`${NTFY_BASE}/${topic}/json?poll=1&since=all`);
-      if (!res.ok) return null;
-      const text = await res.text();
-      const lines = text.trim().split('\n').filter(Boolean);
-      for (let i = lines.length - 1; i >= 0; i--) {
-        try {
-          const pkt = JSON.parse(lines[i]);
-          if (pkt.event === 'message' && pkt.message) {
-            const inner = JSON.parse(pkt.message);
-            if (inner && inner.id && inner.phone_number) {
-              return { ...inner, phone_number: CryptoEngine.normalizePhone(inner.phone_number) };
+      if (res.ok) {
+        const text = await res.text();
+        const lines = text.trim().split('\n').filter(Boolean);
+        for (let i = lines.length - 1; i >= 0; i--) {
+          try {
+            const pkt = JSON.parse(lines[i]);
+            if (pkt.event === 'message' && pkt.message) {
+              const inner = JSON.parse(pkt.message);
+              if (inner && inner.id && inner.phone_number) {
+                return { ...inner, phone_number: CryptoEngine.normalizePhone(inner.phone_number) };
+              }
             }
-          }
-        } catch (_) {}
+          } catch (_) {}
+        }
       }
     } catch (_) {}
+
+    try {
+      const r2 = await fetch(`${TEXTDB_BASE}/${encodeURIComponent(topic)}`);
+      if (r2.ok) {
+        const data = await r2.json();
+        if (data && data.id && data.phone_number) {
+          return { ...data, phone_number: CryptoEngine.normalizePhone(data.phone_number) };
+        }
+      }
+    } catch (_) {}
+
     return null;
   },
 
@@ -285,45 +323,56 @@ const RelaySync = {
       ...envelope
     };
     this.seenEnvelopeIds.add(payload.id);
-    await Promise.allSettled([
+
+    const results = await Promise.all([
       this.publishJson(threadId, payload),
       this.publishJson(inboxTopic, payload),
       this.publishJson(senderInboxTopic, payload)
     ]);
+    const anyDelivered = results.some(Boolean);
+    if (!anyDelivered && !State.supabase) {
+      toast('Network relay unreachable. Check internet/firewall or connect Supabase.', 'error');
+    }
+    return anyDelivered;
   },
 
   async pollTopic(topic, sinceParam = null) {
     if (!topic) return [];
-    const sinceVal = sinceParam || String(Math.max(0, this.lastPollUnixSec - 30));
+    const out = [];
+
     try {
+      const sinceVal = sinceParam || String(Math.max(0, this.lastPollUnixSec - 30));
       const res = await fetch(`${NTFY_BASE}/${topic}/json?poll=1&since=${encodeURIComponent(sinceVal)}`);
-      if (!res.ok) return [];
-      const text = await res.text();
-      const out = [];
-      let maxTime = this.lastPollUnixSec;
-      for (const line of text.split('\n')) {
-        const trimmed = line.trim();
-        if (!trimmed) continue;
-        try {
-          const pkt = JSON.parse(trimmed);
-          if (typeof pkt.time === 'number' && pkt.time > maxTime) {
-            maxTime = pkt.time;
-          }
-          if (pkt.event === 'message' && pkt.message) {
-            const inner = JSON.parse(pkt.message);
-            if (inner && inner.id && inner.kind === 'chatmsg') {
-              out.push(inner);
+      if (res.ok) {
+        const text = await res.text();
+        let maxTime = this.lastPollUnixSec;
+        for (const line of text.split('\n')) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          try {
+            const pkt = JSON.parse(trimmed);
+            if (typeof pkt.time === 'number' && pkt.time > maxTime) maxTime = pkt.time;
+            if (pkt.event === 'message' && pkt.message) {
+              const inner = JSON.parse(pkt.message);
+              if (inner && inner.id && inner.kind === 'chatmsg') out.push(inner);
             }
-          }
-        } catch (_) {}
+          } catch (_) {}
+        }
+        if (maxTime > this.lastPollUnixSec) this.lastPollUnixSec = maxTime;
       }
-      if (maxTime > this.lastPollUnixSec) {
-        this.lastPollUnixSec = maxTime;
+    } catch (_) {}
+
+    try {
+      const r2 = await fetch(`${TEXTDB_BASE}/${encodeURIComponent(topic)}`);
+      if (r2.ok) {
+        const data = await r2.json();
+        if (data && data.id && data.kind === 'chatmsg') {
+          out.push(data);
+        }
       }
-      return out;
-    } catch (_) {
-      return [];
-    }
+    } catch (_) {}
+
+    return out;
   }
 };
 
