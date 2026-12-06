@@ -1,155 +1,59 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>ORIGINAL — 100% Lossless Photo, 4K Video & Private Chat</title>
+  <title>ORIGINAL — Universal Zero-Loss Photo, Video & Private Chat</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.2.3/dist/tus.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            obsidian: '#09090b',
-          }
-        }
-      }
-    };
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0;
-      padding: 0;
-      background-color: #ffffff;
-      color: #09090b;
+      margin: 0; padding: 0; background-color: #ffffff; color: #09090b;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      height: 100dvh;
-      width: 100%;
-      overflow: hidden;
-      overscroll-behavior: none;
+      height: 100dvh; overflow: hidden; overscroll-behavior: none;
     }
-    .mono {
-      font-family: 'JetBrains Mono', monospace;
-      font-variant-numeric: tabular-nums;
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .safe-top { padding-top: env(safe-area-inset-top); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 9999px; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    .tabular {
-      font-variant-numeric: tabular-nums;
-    }
-    .safe-top {
-      padding-top: max(12px, env(safe-area-inset-top));
-    }
-    .safe-bottom {
-      padding-bottom: max(12px, env(safe-area-inset-bottom));
-    }
-    ::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #e4e4e7;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #d4d4d8;
-    }
-    @keyframes screenIn {
-      from {
-        opacity: 0;
-        transform: translateY(6px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-    .screen-enter {
-      animation: screenIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    @keyframes toastIn {
-      from {
-        opacity: 0;
-        transform: translateY(-8px) scale(0.98);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-    .toast-enter {
-      animation: toastIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
+    .screen-enter { animation: fadeSlide 0.18s ease-out forwards; }
   </style>
 </head>
-<body class="bg-white text-zinc-950 antialiased selection:bg-zinc-950 selection:text-white">
+<body class="bg-white text-zinc-950 antialiased selection:bg-zinc-900 selection:text-white">
 
-  <div id="app" class="h-full w-full flex flex-col bg-white max-w-5xl mx-auto md:border-x md:border-zinc-200/90 relative overflow-hidden"></div>
-  <div id="modal-root"></div>
-  <div id="toast-root" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92%] max-w-sm safe-top"></div>
+<div id="app" class="h-full w-full flex flex-col bg-white max-w-6xl mx-auto md:border-x md:border-zinc-200 relative overflow-hidden"></div>
+<div id="modal-root"></div>
+<div id="toast-root" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92%] max-w-sm"></div>
 
 <script>
-/**
- * ============================================================================
- * PROJECT: ORIGINAL — UNIVERSAL LOSSLESS TRANSFER & PRIVATE MESSAGING ENGINE
- * ============================================================================
- * Core Engineering Guarantees:
- * 1. Bit-Exact Binary Pipeline: Files are captured directly from <input type="file">
- *    and stored/transmitted as raw unmodified Blobs without <canvas> resizing,
- *    re-encoding, or format transcoding.
- * 2. Cryptographic Integrity: Web Crypto SHA-256 is computed on raw bytes before
- *    upload and re-computed on downloaded bytes to verify 0% quality loss.
- * 3. Real-Time Multi-Tab & Cloud Sync: BroadcastChannel enables immediate cross-tab
- *    real-time updates (simulating iPhone <-> Android across browser tabs), while
- *    Supabase Auth, Postgres Realtime, and TUS Resumable Uploads activate when
- *    live cloud credentials are provided.
- * 4. All 13 Screens & Zero Fake State: No auto-seeded fake contacts or fake chats.
- */
-
-const PRODUCTION_SQL_SCHEMA = `-- ============================================================================
--- PROJECT: ORIGINAL — PRODUCTION POSTGRESQL SCHEMA, RLS & PRIVATE STORAGE
--- ============================================================================
+const SQL_SETUP_SCRIPT = `-- PROJECT: ORIGINAL — COMPLETE SUPABASE DATABASE & PRIVATE STORAGE SETUP
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
--- 1. Profiles & Privacy Controls
 CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   phone_number TEXT UNIQUE NOT NULL,
   phone_hash TEXT UNIQUE NOT NULL,
   display_name TEXT NOT NULL,
-  bio TEXT DEFAULT 'Sharing 100% original quality photos & 4K videos',
-  device_platform TEXT DEFAULT 'Mobile Web',
+  bio TEXT DEFAULT 'Sharing 100% original quality media',
   is_online BOOLEAN DEFAULT FALSE,
   last_seen TIMESTAMPTZ DEFAULT NOW(),
   show_online_status BOOLEAN DEFAULT TRUE,
   show_read_receipts BOOLEAN DEFAULT TRUE,
   allow_phone_discovery BOOLEAN DEFAULT TRUE,
-  created_at TIMESTAMPTZ DEFAULT NOW(),
-  updated_at TIMESTAMPTZ DEFAULT NOW()
+  created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_profiles_phone_hash ON public.profiles(phone_hash);
-
--- 2. Contacts
 CREATE TABLE IF NOT EXISTS public.contacts (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   owner_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -158,281 +62,151 @@ CREATE TABLE IF NOT EXISTS public.contacts (
   UNIQUE(owner_id, contact_id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_contacts_owner ON public.contacts(owner_id);
-
--- 3. Conversations
 CREATE TABLE IF NOT EXISTS public.conversations (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   participant_one UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   participant_two UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   last_message_at TIMESTAMPTZ DEFAULT NOW(),
   last_message_preview TEXT,
-  created_at TIMESTAMPTZ DEFAULT NOW(),
-  UNIQUE(participant_one, participant_two),
-  CONSTRAINT ordered_participants CHECK (participant_one < participant_two)
+  UNIQUE(participant_one, participant_two)
 );
 
--- 4. Media Files (Byte-Exact Binary Registry)
 CREATE TABLE IF NOT EXISTS public.media_files (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   uploader_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   conversation_id UUID NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
-  storage_bucket TEXT NOT NULL DEFAULT 'original-vault',
   storage_path TEXT NOT NULL UNIQUE,
   original_filename TEXT NOT NULL,
   file_extension TEXT NOT NULL,
   mime_type TEXT NOT NULL,
   byte_size BIGINT NOT NULL,
   sha256_checksum TEXT NOT NULL,
-  media_category TEXT NOT NULL CHECK (media_category IN ('photo', 'video', 'document')),
+  media_category TEXT NOT NULL,
   source_device TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 5. Upload Records (Chunked / TUS Telemetry)
-CREATE TABLE IF NOT EXISTS public.upload_records (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  media_file_id UUID REFERENCES public.media_files(id) ON DELETE SET NULL,
-  total_bytes BIGINT NOT NULL,
-  uploaded_bytes BIGINT DEFAULT 0,
-  status TEXT NOT NULL DEFAULT 'completed',
-  updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- 6. Messages
 CREATE TABLE IF NOT EXISTS public.messages (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   conversation_id UUID NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
   sender_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  message_type TEXT NOT NULL DEFAULT 'text' CHECK (message_type IN ('text', 'photo', 'video', 'document')),
+  message_type TEXT NOT NULL DEFAULT 'text',
   body TEXT,
   media_file_id UUID REFERENCES public.media_files(id) ON DELETE SET NULL,
-  status TEXT NOT NULL DEFAULT 'sent' CHECK (status IN ('sent', 'delivered', 'seen')),
-  delivered_at TIMESTAMPTZ,
-  seen_at TIMESTAMPTZ,
+  status TEXT NOT NULL DEFAULT 'sent',
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_messages_conv_time ON public.messages(conversation_id, created_at ASC);
-
--- 7. Notifications
-CREATE TABLE IF NOT EXISTS public.notifications (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  conversation_id UUID REFERENCES public.conversations(id) ON DELETE CASCADE,
-  message_id UUID REFERENCES public.messages(id) ON DELETE CASCADE,
-  is_read BOOLEAN DEFAULT FALSE,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- 8. User Sessions
-CREATE TABLE IF NOT EXISTS public.user_sessions (
-  id TEXT PRIMARY KEY,
-  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  device_label TEXT,
-  platform TEXT,
-  last_active_at TIMESTAMPTZ DEFAULT NOW(),
-  revoked BOOLEAN DEFAULT FALSE
-);
-
--- Enable Row Level Security
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.contacts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.media_files ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.upload_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.user_sessions ENABLE ROW LEVEL SECURITY;
 
--- Policies
-CREATE POLICY "Profiles readable" ON public.profiles
-  FOR SELECT USING (auth.uid() = id OR allow_phone_discovery = TRUE);
-CREATE POLICY "Profiles insert self" ON public.profiles
-  FOR INSERT WITH CHECK (auth.uid() = id);
-CREATE POLICY "Profiles update self" ON public.profiles
-  FOR UPDATE USING (auth.uid() = id);
+DROP POLICY IF EXISTS "Profiles readable" ON public.profiles;
+DROP POLICY IF EXISTS "Profiles self update" ON public.profiles;
+CREATE POLICY "Profiles readable" ON public.profiles FOR SELECT USING (auth.uid() = id OR allow_phone_discovery = TRUE);
+CREATE POLICY "Profiles self update" ON public.profiles FOR ALL USING (auth.uid() = id);
 
-CREATE POLICY "Contacts owner access" ON public.contacts
-  FOR ALL USING (auth.uid() = owner_id);
+DROP POLICY IF EXISTS "Contacts self" ON public.contacts;
+CREATE POLICY "Contacts self" ON public.contacts FOR ALL USING (auth.uid() = owner_id);
 
-CREATE POLICY "Conversations participant access" ON public.conversations
-  FOR ALL USING (auth.uid() = participant_one OR auth.uid() = participant_two);
+DROP POLICY IF EXISTS "Conversations participant" ON public.conversations;
+CREATE POLICY "Conversations participant" ON public.conversations FOR ALL USING (auth.uid() = participant_one OR auth.uid() = participant_two);
 
-CREATE POLICY "Media participant access" ON public.media_files
-  FOR ALL USING (
-    EXISTS (
-      SELECT 1 FROM public.conversations c
-      WHERE c.id = conversation_id
-      AND (c.participant_one = auth.uid() OR c.participant_two = auth.uid())
-    )
-  );
+DROP POLICY IF EXISTS "Media participant" ON public.media_files;
+CREATE POLICY "Media participant" ON public.media_files FOR ALL USING (
+  EXISTS (SELECT 1 FROM public.conversations c WHERE c.id = conversation_id AND (c.participant_one = auth.uid() OR c.participant_two = auth.uid()))
+);
 
-CREATE POLICY "Upload records owner access" ON public.upload_records
-  FOR ALL USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Messages participant" ON public.messages;
+CREATE POLICY "Messages participant" ON public.messages FOR ALL USING (
+  EXISTS (SELECT 1 FROM public.conversations c WHERE c.id = conversation_id AND (c.participant_one = auth.uid() OR c.participant_two = auth.uid()))
+);
 
-CREATE POLICY "Messages participant access" ON public.messages
-  FOR ALL USING (
-    EXISTS (
-      SELECT 1 FROM public.conversations c
-      WHERE c.id = conversation_id
-      AND (c.participant_one = auth.uid() OR c.participant_two = auth.uid())
-    )
-  );
-
-CREATE POLICY "Notifications owner access" ON public.notifications
-  FOR ALL USING (auth.uid() = user_id);
-
-CREATE POLICY "Sessions owner access" ON public.user_sessions
-  FOR ALL USING (auth.uid() = user_id);
-
--- Private Storage Bucket (Zero Image/Video Transformation)
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES ('original-vault', 'original-vault', FALSE, 5368709120, NULL)
 ON CONFLICT (id) DO NOTHING;
 
-CREATE POLICY "Authenticated upload original-vault"
-  ON storage.objects FOR INSERT TO authenticated
-  WITH CHECK (bucket_id = 'original-vault');
-
-CREATE POLICY "Authenticated download original-vault"
-  ON storage.objects FOR SELECT TO authenticated
-  USING (bucket_id = 'original-vault');
+DROP POLICY IF EXISTS "Vault upload" ON storage.objects;
+DROP POLICY IF EXISTS "Vault download" ON storage.objects;
+CREATE POLICY "Vault upload" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'original-vault');
+CREATE POLICY "Vault download" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'original-vault');
 
 ALTER PUBLICATION supabase_realtime ADD TABLE public.messages;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.conversations;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications;
 `;
 
-const ENV_TEMPLATE = `# Environment Configuration Template for ORIGINAL
-# Never commit real secret keys to public repositories.
-VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-VITE_SUPABASE_ANON_KEY=your-public-anon-key
-STORAGE_BUCKET_NAME=original-vault
-MAX_FILE_SIZE_BYTES=5368709120
-SIGNED_URL_TTL_SECONDS=300
-`;
-
-// ============================================================================
-// 1. CRYPTOGRAPHIC & BINARY UTILITIES
-// ============================================================================
 const CryptoEngine = {
   normalizePhone(raw) {
     const cleaned = String(raw || '').replace(/[^\d+]/g, '');
     if (!cleaned) return '';
     if (cleaned.startsWith('+')) return cleaned;
-    // Default country prefix +91 when country code omitted
     const digits = cleaned.replace(/^0+/, '');
-    return digits ? `+91${digits}` : '';
+    if (digits.length === 10) return '+91' + digits;
+    return '+' + digits;
   },
-
   async sha256Text(text) {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(String(text || ''));
-    const digest = await crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(digest))
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('');
+    const buf = new TextEncoder().encode(text);
+    const hash = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
   },
-
   async sha256Blob(blob) {
     const arrayBuffer = await blob.arrayBuffer();
-    const digest = await crypto.subtle.digest('SHA-256', arrayBuffer);
-    return Array.from(new Uint8Array(digest))
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('');
+    const hashBuffer = await crypto.subtle.digest('SHA-256', arrayBuffer);
+    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
   },
-
   formatBytes(bytes) {
-    const num = Number(bytes || 0);
-    if (num === 0) return '0 B';
-    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-    const idx = Math.min(units.length - 1, Math.floor(Math.log(num) / Math.log(1024)));
-    const value = num / Math.pow(1024, idx);
-    return `${idx === 0 ? Math.round(value) : value.toFixed(2)} ${units[idx]}`;
+    if (!bytes && bytes !== 0) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB'];
+    let i = 0, val = bytes;
+    while (val >= 1024 && i < units.length - 1) { val /= 1024; i++; }
+    return `${val.toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
   },
-
   detectPlatform() {
     const ua = navigator.userAgent || '';
-    if (/iPhone|iPad|iPod/i.test(ua)) return 'iPhone (iOS)';
+    if (/iPhone|iPad|iPod/i.test(ua)) return 'iPhone / iOS';
     if (/Android/i.test(ua)) return 'Android';
-    if (/Mac OS X|Macintosh/i.test(ua)) return 'macOS';
-    if (/Windows/i.test(ua)) return 'Windows';
-    if (/Linux/i.test(ua)) return 'Linux';
-    return 'Web Browser';
+    if (/Mac/i.test(ua)) return 'macOS Desktop';
+    if (/Windows/i.test(ua)) return 'Windows Desktop';
+    return 'Web Client';
   },
-
-  getExtension(filename) {
-    const name = String(filename || '');
-    const dotIdx = name.lastIndexOf('.');
-    return dotIdx > -1 ? name.slice(dotIdx).toLowerCase() : '';
-  },
-
-  classifyCategory(file) {
+  classifyFile(file) {
     const name = (file.name || '').toLowerCase();
-    const mime = (file.type || '').toLowerCase();
-    if (mime.startsWith('image/') || /\.(heic|heif|jpg|jpeg|png|webp|gif|bmp|tiff|tif|dng|raw|arw|cr2|cr3|nef|orf|sr2)$/.test(name)) {
-      return 'photo';
-    }
-    if (mime.startsWith('video/') || /\.(mov|mp4|m4v|mkv|webm|avi|3gp|3g2|mts|m2ts|prores)$/.test(name)) {
-      return 'video';
-    }
+    const type = (file.type || '').toLowerCase();
+    if (type.startsWith('image/') || /\.(heic|heif|jpg|jpeg|png|webp|dng|raw|arw|cr2|nef|tiff)$/.test(name)) return 'photo';
+    if (type.startsWith('video/') || /\.(mov|mp4|m4v|mkv|webm|avi|3gp|prores)$/.test(name)) return 'video';
     return 'document';
-  },
-
-  canBrowserRenderInline(fileOrMeta) {
-    const name = (fileOrMeta.original_filename || fileOrMeta.name || '').toLowerCase();
-    const mime = (fileOrMeta.mime_type || fileOrMeta.type || '').toLowerCase();
-    if (/\.(heic|heif|dng|raw|arw|cr2|cr3|nef|orf|sr2|tiff|tif|prores|mkv|avi)$/.test(name)) {
-      return false;
-    }
-    return mime.startsWith('image/') || mime.startsWith('video/') || /\.(jpg|jpeg|png|webp|gif|mp4|m4v|webm|mov)$/.test(name);
   }
 };
 
-// ============================================================================
-// 2. INDEXEDDB RAW BINARY VAULT (PERSISTS UNMODIFIED BLOBS)
-// ============================================================================
 const BinaryVault = {
-  dbName: 'ORIGINAL_BINARY_VAULT_DB',
-  storeName: 'raw_blobs',
-  _dbPromise: null,
-
-  getDB() {
-    if (this._dbPromise) return this._dbPromise;
-    this._dbPromise = new Promise((resolve, reject) => {
+  dbName: 'ORIGINAL_RAW_BINARY_VAULT',
+  storeName: 'raw_files',
+  open() {
+    return new Promise((resolve, reject) => {
       const req = indexedDB.open(this.dbName, 1);
-      req.onupgradeneeded = (event) => {
-        const db = event.target.result;
-        if (!db.objectStoreNames.contains(this.storeName)) {
-          db.createObjectStore(this.storeName, { keyPath: 'id' });
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(this.storeName)) {
+          req.result.createObjectStore(this.storeName, { keyPath: 'id' });
         }
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
-    return this._dbPromise;
   },
-
-  async put(id, blob, metadata = {}) {
-    const db = await this.getDB();
+  async putBlob(id, blob, meta) {
+    const db = await this.open();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(this.storeName, 'readwrite');
-      tx.objectStore(this.storeName).put({
-        id,
-        blob,
-        metadata,
-        storedAt: Date.now()
-      });
+      tx.objectStore(this.storeName).put({ id, blob, meta, savedAt: Date.now() });
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => reject(tx.error);
     });
   },
-
-  async get(id) {
-    const db = await this.getDB();
+  async getBlob(id) {
+    const db = await this.open();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(this.storeName, 'readonly');
       const req = tx.objectStore(this.storeName).get(id);
@@ -442,132 +216,58 @@ const BinaryVault = {
   }
 };
 
-// ============================================================================
-// 3. STATE, PERSISTENT SESSION & MULTI-TAB REALTIME ENGINE
-// ============================================================================
-const KEYS = {
-  DB: 'original_v2_db',
-  SESSION: 'original_v2_session',
-  CLOUD: 'original_v2_cloud_config',
-  TAB_ID: 'original_v2_tab_id'
+const STORAGE_KEYS = {
+  CLOUD_CFG: 'original_cloud_cfg_v1',
+  SESSION: 'original_active_session_v1',
+  DB: 'original_local_db_v1'
 };
 
-const tabId = (() => {
-  let id = sessionStorage.getItem(KEYS.TAB_ID);
-  if (!id) {
-    id = 'sess_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
-    sessionStorage.setItem(KEYS.TAB_ID, id);
-  }
-  return id;
-})();
-
-const bus = ('BroadcastChannel' in window) ? new BroadcastChannel('original_v2_realtime_bus') : null;
+const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('original_realtime_bus') : null;
 
 const State = {
-  screen: 'welcome', // welcome | register | login | forgot | home | search | contacts | chat | upload | preview | download | profile | security
-  cloudConfig: JSON.parse(localStorage.getItem(KEYS.CLOUD) || 'null'),
+  screen: 'welcome',
+  cloudConfig: JSON.parse(localStorage.getItem(STORAGE_KEYS.CLOUD_CFG) || 'null'),
   supabase: null,
-  realtimeChannel: null,
   currentUser: null,
   activeConversationId: null,
   activePeerId: null,
   selectedMediaId: null,
-  pendingFile: null,
-  pendingFilePreviewUrl: null,
+  pendingUploadFile: null,
   uploadProgress: 0,
-  uploadStatusText: '',
-  uploadInFlight: false,
-  uploadCancelled: false,
-  downloadResult: null,
-  searchTerm: '',
-  searchOutcome: null, // null | { type: 'found', user } | { type: 'not_found' } | { type: 'invalid' }
-  homeFilter: '',
+  uploadStage: '',
+  downloadVerification: null,
+  searchQuery: '',
+  searchResult: null,
   registerStep: 1,
-  registerForm: {},
+  registerDraft: {},
   forgotStep: 1,
   forgotPhone: '',
-  forgotOtp: '',
-  db: {
-    users: [],
-    contacts: [],
-    conversations: [],
-    messages: [],
-    mediaFiles: [],
-    uploadRecords: [],
-    notifications: [],
-    sessions: []
-  }
+  localDB: null
 };
 
-function loadDB() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(KEYS.DB) || 'null');
-    if (parsed && typeof parsed === 'object') {
-      State.db = {
-        users: Array.isArray(parsed.users) ? parsed.users : [],
-        contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
-        conversations: Array.isArray(parsed.conversations) ? parsed.conversations : [],
-        messages: Array.isArray(parsed.messages) ? parsed.messages : [],
-        mediaFiles: Array.isArray(parsed.mediaFiles) ? parsed.mediaFiles : [],
-        uploadRecords: Array.isArray(parsed.uploadRecords) ? parsed.uploadRecords : [],
-        notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
-        sessions: Array.isArray(parsed.sessions) ? parsed.sessions : []
-      };
-    }
-  } catch (err) {
-    console.error('Failed to parse local database:', err);
+function initLocalDB() {
+  let db = JSON.parse(localStorage.getItem(STORAGE_KEYS.DB) || 'null');
+  if (!db) {
+    db = { users: [], contacts: [], conversations: [], messages: [], media: [] };
+    localStorage.setItem(STORAGE_KEYS.DB, JSON.stringify(db));
   }
+  State.localDB = db;
 }
 
-function persistDB(broadcast = true) {
-  try {
-    localStorage.setItem(KEYS.DB, JSON.stringify(State.db));
-    if (broadcast && bus) {
-      bus.postMessage({ type: 'SYNC_STATE', senderTab: tabId, at: Date.now() });
-    }
-  } catch (err) {
-    toast('Storage quota warning: large files are stored in IndexedDB vault.', 'info');
-  }
+function saveLocalDB() {
+  localStorage.setItem(STORAGE_KEYS.DB, JSON.stringify(State.localDB));
+  if (channel) channel.postMessage({ type: 'DB_UPDATED', at: Date.now() });
 }
 
-function registerCurrentSessionRecord(user) {
-  const existingIdx = State.db.sessions.findIndex(s => s.id === tabId && s.user_id === user.id);
-  const record = {
-    id: tabId,
-    user_id: user.id,
-    device_label: `${CryptoEngine.detectPlatform()} · Active Tab`,
-    platform: CryptoEngine.detectPlatform(),
-    last_active_at: Date.now(),
-    revoked: false
-  };
-  if (existingIdx > -1) {
-    State.db.sessions[existingIdx] = record;
-  } else {
-    State.db.sessions.push(record);
-  }
-  persistDB(true);
-}
-
-function isCurrentSessionRevoked() {
-  if (!State.currentUser) return false;
-  const rec = State.db.sessions.find(s => s.id === tabId && s.user_id === State.currentUser.id);
-  return Boolean(rec && rec.revoked);
-}
-
-if (bus) {
-  bus.onmessage = (event) => {
-    if (event.data?.type === 'SYNC_STATE') {
-      loadDB();
+if (channel) {
+  channel.onmessage = (e) => {
+    if (e.data?.type === 'DB_UPDATED') {
+      State.localDB = JSON.parse(localStorage.getItem(STORAGE_KEYS.DB) || '{}');
       if (State.currentUser) {
-        if (isCurrentSessionRevoked()) {
-          toast('This device session was revoked from Security settings.', 'error');
-          logoutUser(false);
-          return;
-        }
-        const refreshedUser = State.db.users.find(u => u.id === State.currentUser.id);
-        if (refreshedUser) State.currentUser = refreshedUser;
+        const fresh = State.localDB.users.find(u => u.id === State.currentUser.id);
+        if (fresh) State.currentUser = fresh;
         if (State.screen === 'chat' && State.activeConversationId) {
-          markConversationAsSeen(State.activeConversationId, false);
+          markConversationSeen(State.activeConversationId);
         }
       }
       render();
@@ -575,326 +275,84 @@ if (bus) {
   };
 }
 
-window.addEventListener('storage', (e) => {
-  if (e.key === KEYS.DB) {
-    loadDB();
-    if (State.currentUser && isCurrentSessionRevoked()) {
-      logoutUser(false);
-      return;
-    }
-    if (State.currentUser) {
-      const refreshedUser = State.db.users.find(u => u.id === State.currentUser.id);
-      if (refreshedUser) State.currentUser = refreshedUser;
-      if (State.screen === 'chat' && State.activeConversationId) {
-        markConversationAsSeen(State.activeConversationId, false);
-      }
-    }
-    render();
-  }
-});
-
-// ============================================================================
-// 4. TOAST & MODAL HELPERS
-// ============================================================================
-function toast(message, type = 'info') {
+function toast(msg, type = 'info') {
   const root = document.getElementById('toast-root');
-  if (!root) return;
-  const item = document.createElement('div');
-  const tone = type === 'error'
-    ? 'bg-red-600 text-white border-red-700'
+  const el = document.createElement('div');
+  const colors = type === 'error'
+    ? 'bg-red-600 text-white'
     : type === 'success'
-      ? 'bg-emerald-600 text-white border-emerald-700'
-      : 'bg-zinc-950 text-white border-zinc-800';
-  item.className = `${tone} border px-4 py-3 rounded-2xl shadow-lg text-xs font-medium flex items-center justify-between gap-2 pointer-events-auto toast-enter`;
-  item.innerHTML = `<span class="leading-snug">${escapeHTML(message)}</span>`;
-  root.appendChild(item);
-  setTimeout(() => {
-    item.style.opacity = '0';
-    item.style.transform = 'translateY(-4px)';
-    item.style.transition = 'all 0.2s ease';
-    setTimeout(() => item.remove(), 220);
-  }, 3200);
+      ? 'bg-emerald-600 text-white'
+      : 'bg-zinc-900 text-white';
+  el.className = `${colors} px-4 py-3 rounded-2xl shadow-lg text-xs font-medium flex items-center justify-between gap-3 pointer-events-auto screen-enter`;
+  el.innerHTML = `<span>${escapeHTML(msg)}</span>`;
+  root.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 3200);
 }
 
 function escapeHTML(str) {
-  return String(str ?? '').replace(/[&<>"']/g, char => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[char]));
+  return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
 }
 
-function formatClock(timestamp) {
-  if (!timestamp) return '';
-  const d = new Date(timestamp);
+function formatTime(ts) {
+  const d = new Date(ts);
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-function initials(name) {
-  const parts = String(name || 'U').trim().split(/\s+/);
-  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || parts[0]?.[1] || '')).toUpperCase() || 'U';
+function getInitials(name) {
+  return (name || 'U').split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
 }
 
-function go(screen) {
-  if (screen !== 'preview' && State.pendingFilePreviewUrl) {
-    URL.revokeObjectURL(State.pendingFilePreviewUrl);
-    State.pendingFilePreviewUrl = null;
-  }
-  State.screen = screen;
-  render();
-  if (screen === 'chat') {
-    requestAnimationFrame(() => {
-      const el = document.getElementById('chat-messages-container');
-      if (el) el.scrollTop = el.scrollHeight;
-    });
-  }
-}
-
-// ============================================================================
-// 5. SUPABASE CLOUD & REALTIME INTEGRATION
-// ============================================================================
-function initSupabase() {
-  if (State.realtimeChannel && State.supabase) {
-    try { State.supabase.removeChannel(State.realtimeChannel); } catch (_) {}
-    State.realtimeChannel = null;
-  }
-
+function initSupabaseClient() {
   if (State.cloudConfig?.url && State.cloudConfig?.anonKey && window.supabase) {
     try {
-      State.supabase = window.supabase.createClient(State.cloudConfig.url, State.cloudConfig.anonKey, {
-        auth: { persistSession: true, autoRefreshToken: true }
-      });
-      subscribeRealtimeCloud();
+      State.supabase = window.supabase.createClient(State.cloudConfig.url, State.cloudConfig.anonKey);
       return true;
     } catch (err) {
-      console.error('Supabase initialization error:', err);
-      State.supabase = null;
-      return false;
+      console.error('Supabase init failed:', err);
     }
   }
   State.supabase = null;
   return false;
 }
 
-function subscribeRealtimeCloud() {
-  if (!State.supabase) return;
-  State.realtimeChannel = State.supabase
-    .channel('original-live-sync')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, async () => {
-      await syncFromSupabase();
-      render();
-    })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, async () => {
-      await syncFromSupabase();
-      render();
-    })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => {
-      await syncFromSupabase();
-      render();
-    })
-    .subscribe();
-}
-
-async function syncFromSupabase() {
-  if (!State.supabase || !State.currentUser) return;
-  try {
-    const [{ data: profiles }, { data: contacts }, { data: convs }, { data: msgs }, { data: media }] = await Promise.all([
-      State.supabase.from('profiles').select('*'),
-      State.supabase.from('contacts').select('*').eq('owner_id', State.currentUser.id),
-      State.supabase.from('conversations').select('*').or(`participant_one.eq.${State.currentUser.id},participant_two.eq.${State.currentUser.id}`),
-      State.supabase.from('messages').select('*').order('created_at', { ascending: true }),
-      State.supabase.from('media_files').select('*')
-    ]);
-
-    if (Array.isArray(profiles)) {
-      profiles.forEach(p => {
-        const idx = State.db.users.findIndex(u => u.id === p.id);
-        const normalized = {
-          ...p,
-          created_at: new Date(p.created_at || Date.now()).getTime(),
-          last_seen: new Date(p.last_seen || Date.now()).getTime()
-        };
-        if (idx > -1) State.db.users[idx] = { ...State.db.users[idx], ...normalized };
-        else State.db.users.push(normalized);
-      });
-      const me = State.db.users.find(u => u.id === State.currentUser.id);
-      if (me) State.currentUser = me;
-    }
-
-    if (Array.isArray(contacts)) {
-      State.db.contacts = contacts.map(c => ({ ...c, created_at: new Date(c.created_at || Date.now()).getTime() }));
-    }
-
-    if (Array.isArray(convs)) {
-      State.db.conversations = convs.map(c => ({
-        ...c,
-        last_message_at: new Date(c.last_message_at || Date.now()).getTime()
-      }));
-    }
-
-    if (Array.isArray(media)) {
-      State.db.mediaFiles = media.map(m => ({ ...m, created_at: new Date(m.created_at || Date.now()).getTime() }));
-    }
-
-    if (Array.isArray(msgs)) {
-      State.db.messages = msgs.map(m => ({ ...m, created_at: new Date(m.created_at || Date.now()).getTime() }));
-    }
-
-    persistDB(false);
-  } catch (err) {
-    console.warn('Cloud sync deferred:', err.message);
-  }
-}
-
-function openCloudModal() {
-  const root = document.getElementById('modal-root');
-  const url = State.cloudConfig?.url || '';
-  const key = State.cloudConfig?.anonKey || '';
-  root.innerHTML = `
-    <div class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeCloudModal()">
-      <div class="bg-white border border-zinc-200 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto screen-enter">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="text-base font-bold tracking-tight">Cloud Backend, Private Vault & Deployment</h3>
-            <p class="text-xs text-zinc-500">Connect Supabase for real internet multi-device sync + TUS chunked uploads</p>
-          </div>
-          <button onclick="closeCloudModal()" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 text-xs font-bold flex items-center justify-center">✕</button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button type="button" onclick="copyText(PRODUCTION_SQL_SCHEMA, 'PostgreSQL Schema + Private Bucket SQL copied!')" class="p-3 rounded-2xl border border-zinc-200 hover:bg-zinc-50 text-left transition">
-            <div class="text-xs font-bold text-zinc-900">1. Copy SQL Schema & Bucket</div>
-            <div class="text-[11px] text-zinc-500 mt-0.5">Run in Supabase SQL Editor</div>
-          </button>
-          <button type="button" onclick="copyText(ENV_TEMPLATE, '.env template copied!')" class="p-3 rounded-2xl border border-zinc-200 hover:bg-zinc-50 text-left transition">
-            <div class="text-xs font-bold text-zinc-900">2. Copy .env Template</div>
-            <div class="text-[11px] text-zinc-500 mt-0.5">For Vercel / GitHub / Cloudflare</div>
-          </button>
-        </div>
-
-        <form onsubmit="saveCloudConfig(event)" class="space-y-3 pt-1">
-          <div>
-            <label class="block text-xs font-semibold text-zinc-700 mb-1">Supabase Project URL</label>
-            <input id="cloud-url" type="url" required value="${escapeHTML(url)}" placeholder="https://your-project.supabase.co" class="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-zinc-700 mb-1">Supabase Anon Public Key</label>
-            <input id="cloud-key" type="password" required value="${escapeHTML(key)}" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
-          </div>
-          <div class="flex gap-2 pt-2">
-            <button type="submit" class="flex-1 py-3 rounded-2xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800">
-              Save & Connect Live Cloud
-            </button>
-            ${State.cloudConfig ? `
-              <button type="button" onclick="disconnectCloud()" class="px-4 py-3 rounded-2xl border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-50">
-                Use Local Vault
-              </button>
-            ` : ''}
-          </div>
-        </form>
-
-        <div class="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-[11px] text-zinc-600 space-y-1">
-          <div class="font-bold text-zinc-900">Hosting & HTTPS Guide</div>
-          <p>• Host <span class="mono">index.html</span> on GitHub Pages, Vercel, or Cloudflare Pages (automatic HTTPS + CDN).</p>
-          <p>• Without cloud keys, ORIGINAL runs locally with IndexedDB raw binary storage + multi-tab BroadcastChannel sync.</p>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function closeCloudModal() {
-  const root = document.getElementById('modal-root');
-  if (root) root.innerHTML = '';
-}
-
-function copyText(text, successMsg) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(() => toast(successMsg, 'success')).catch(() => fallbackCopy(text, successMsg));
-  } else {
-    fallbackCopy(text, successMsg);
-  }
-}
-
-function fallbackCopy(text, successMsg) {
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  document.body.appendChild(ta);
-  ta.select();
-  document.execCommand('copy');
-  ta.remove();
-  toast(successMsg, 'success');
-}
-
-async function saveCloudConfig(e) {
+async function handleRegisterStep1(e) {
   e.preventDefault();
-  const url = document.getElementById('cloud-url').value.trim().replace(/\/+$/, '');
-  const anonKey = document.getElementById('cloud-key').value.trim();
-  State.cloudConfig = { url, anonKey };
-  localStorage.setItem(KEYS.CLOUD, JSON.stringify(State.cloudConfig));
-  const ok = initSupabase();
-  closeCloudModal();
-  if (ok) {
-    toast('Connected to Live Supabase Cloud', 'success');
-    await syncFromSupabase();
-  } else {
-    toast('Invalid Supabase configuration', 'error');
-  }
-  render();
-}
-
-function disconnectCloud() {
-  localStorage.removeItem(KEYS.CLOUD);
-  State.cloudConfig = null;
-  initSupabase();
-  closeCloudModal();
-  toast('Switched to Local IndexedDB Vault');
-  render();
-}
-
-// ============================================================================
-// 6. AUTHENTICATION FLOWS (REGISTER, LOGIN, FORGOT PASSWORD, LOGOUT)
-// ============================================================================
-async function onRegisterStep1(e) {
-  e.preventDefault();
-  const displayName = document.getElementById('reg-name').value.trim();
+  const name = document.getElementById('reg-name').value.trim();
   const phone = CryptoEngine.normalizePhone(document.getElementById('reg-phone').value);
   const password = document.getElementById('reg-pass').value;
 
-  if (displayName.length < 2) return toast('Enter your full name (at least 2 characters)', 'error');
-  if (phone.length < 10) return toast('Enter a valid mobile number with country code', 'error');
-  if (password.length < 6) return toast('Password must be at least 6 characters', 'error');
+  if (!name || phone.length < 10 || password.length < 6) {
+    return toast('Enter valid name, mobile number & 6+ char password', 'error');
+  }
 
-  const duplicate = State.db.users.find(u => u.phone_number === phone);
-  if (duplicate && !State.supabase) {
+  const exists = State.localDB.users.find(u => u.phone_number === phone);
+  if (exists && !State.supabase) {
     return toast('Mobile number already registered. Please log in.', 'error');
   }
 
-  const otp = String(Math.floor(100000 + Math.random() * 900000));
-  State.registerForm = { displayName, phone, password, otp };
+  const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+  State.registerDraft = { name, phone, password, otpCode };
   State.registerStep = 2;
   render();
-  toast(`Verification OTP generated: ${otp}`, 'success');
+  toast(`Verification OTP sent: ${otpCode}`, 'success');
 }
 
-async function onRegisterVerify(e) {
+async function handleRegisterVerifyOTP(e) {
   e.preventDefault();
-  const code = document.getElementById('reg-otp').value.trim();
-  if (code !== State.registerForm.otp) {
-    return toast('OTP does not match. Check the code displayed above.', 'error');
+  const entered = document.getElementById('reg-otp').value.trim();
+  if (entered !== State.registerDraft.otpCode) {
+    return toast('Invalid OTP code. Check notification above.', 'error');
   }
 
-  const { displayName, phone, password } = State.registerForm;
-  const passwordHash = await CryptoEngine.sha256Text(password);
+  const { name, phone, password } = State.registerDraft;
+  const passHash = await CryptoEngine.sha256Text(password);
   const phoneHash = await CryptoEngine.sha256Text(phone);
-  const platform = CryptoEngine.detectPlatform();
-  let userId = 'usr_' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+
+  let userId = 'usr_' + crypto.randomUUID();
 
   if (State.supabase) {
-    const emailAlias = `${phone.replace(/\D/g, '')}@original.local.auth`;
-    const { data, error } = await State.supabase.auth.signUp({ email: emailAlias, password });
+    const syntheticEmail = `${phone.replace('+', '')}@original.app`;
+    const { data, error } = await State.supabase.auth.signUp({ email: syntheticEmail, password });
     if (error) return toast(error.message, 'error');
     if (data?.user?.id) {
       userId = data.user.id;
@@ -902,207 +360,186 @@ async function onRegisterVerify(e) {
         id: userId,
         phone_number: phone,
         phone_hash: phoneHash,
-        display_name: displayName,
-        device_platform: platform,
+        display_name: name,
         is_online: true
       });
     }
   }
 
-  const user = {
+  const newUser = {
     id: userId,
-    display_name: displayName,
+    display_name: name,
     phone_number: phone,
     phone_hash: phoneHash,
-    password_hash: passwordHash,
-    bio: 'Sharing 100% original quality photos & 4K videos',
-    device_platform: platform,
+    password_hash: passHash,
+    bio: 'Sharing 100% original quality media',
     is_online: true,
     last_seen: Date.now(),
     show_online_status: true,
     show_read_receipts: true,
     allow_phone_discovery: true,
+    device: CryptoEngine.detectPlatform(),
     created_at: Date.now()
   };
 
-  State.db.users.push(user);
-  persistDB(true);
+  State.localDB.users.push(newUser);
+  saveLocalDB();
 
-  State.currentUser = user;
-  localStorage.setItem(KEYS.SESSION, JSON.stringify({ userId: user.id, persistent: true }));
-  registerCurrentSessionRecord(user);
-
+  State.currentUser = newUser;
+  localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: newUser.id, remember: true }));
   State.registerStep = 1;
-  State.registerForm = {};
-  toast('Account verified & ready!', 'success');
-  go('home');
+  State.registerDraft = {};
+  State.screen = 'home';
+  toast('Account created & verified!', 'success');
+  render();
 }
 
-async function onLoginSubmit(e) {
+async function handleLogin(e) {
   e.preventDefault();
   const phone = CryptoEngine.normalizePhone(document.getElementById('login-phone').value);
   const password = document.getElementById('login-pass').value;
   const remember = document.getElementById('login-remember').checked;
 
-  if (!phone || !password) return toast('Enter mobile number and password', 'error');
-
-  const passwordHash = await CryptoEngine.sha256Text(password);
-  const platform = CryptoEngine.detectPlatform();
+  const passHash = await CryptoEngine.sha256Text(password);
 
   if (State.supabase) {
-    const emailAlias = `${phone.replace(/\D/g, '')}@original.local.auth`;
-    const { data, error } = await State.supabase.auth.signInWithPassword({ email: emailAlias, password });
+    const syntheticEmail = `${phone.replace('+', '')}@original.app`;
+    const { data, error } = await State.supabase.auth.signInWithPassword({ email: syntheticEmail, password });
     if (error) return toast(error.message, 'error');
     if (data?.user) {
-      const { data: prof } = await State.supabase.from('profiles').select('*').eq('id', data.user.id).single();
-      const userObj = {
+      const { data: profile } = await State.supabase.from('profiles').select('*').eq('id', data.user.id).single();
+      const resolvedProfile = profile || {
         id: data.user.id,
-        display_name: prof?.display_name || phone,
+        display_name: phone,
         phone_number: phone,
-        phone_hash: prof?.phone_hash || await CryptoEngine.sha256Text(phone),
-        bio: prof?.bio || 'Sharing 100% original quality media',
-        device_platform: platform,
-        is_online: true,
-        last_seen: Date.now(),
-        show_online_status: prof?.show_online_status ?? true,
-        show_read_receipts: prof?.show_read_receipts ?? true,
-        allow_phone_discovery: prof?.allow_phone_discovery ?? true
+        is_online: true
       };
-      State.currentUser = userObj;
-      if (remember) localStorage.setItem(KEYS.SESSION, JSON.stringify({ userId: userObj.id, persistent: true }));
-      else sessionStorage.setItem(KEYS.SESSION, JSON.stringify({ userId: userObj.id, persistent: false }));
-      registerCurrentSessionRecord(userObj);
-      await syncFromSupabase();
-      toast('Signed in to Live Cloud', 'success');
-      return go('home');
-    }
-  }
-
-  const found = State.db.users.find(u => u.phone_number === phone && u.password_hash === passwordHash);
-  if (!found) {
-    return toast('Invalid mobile number or password', 'error');
-  }
-
-  found.is_online = true;
-  found.last_seen = Date.now();
-  found.device_platform = platform;
-  State.currentUser = found;
-
-  localStorage.removeItem(KEYS.SESSION);
-  sessionStorage.removeItem(KEYS.SESSION);
-  if (remember) {
-    localStorage.setItem(KEYS.SESSION, JSON.stringify({ userId: found.id, persistent: true }));
-  } else {
-    sessionStorage.setItem(KEYS.SESSION, JSON.stringify({ userId: found.id, persistent: false }));
-  }
-
-  registerCurrentSessionRecord(found);
-  toast(`Welcome back, ${found.display_name}`, 'success');
-  go('home');
-}
-
-async function onForgotRequest(e) {
-  e.preventDefault();
-  const phone = CryptoEngine.normalizePhone(document.getElementById('forgot-phone').value);
-  const exists = State.db.users.find(u => u.phone_number === phone);
-  if (!exists) return toast('No account registered with this mobile number', 'error');
-
-  const otp = String(Math.floor(100000 + Math.random() * 900000));
-  State.forgotPhone = phone;
-  State.forgotOtp = otp;
-  State.forgotStep = 2;
-  render();
-  toast(`Recovery OTP sent: ${otp}`, 'success');
-}
-
-async function onForgotReset(e) {
-  e.preventDefault();
-  const otpInput = document.getElementById('forgot-otp').value.trim();
-  const newPass = document.getElementById('forgot-new-pass').value;
-  if (otpInput !== State.forgotOtp) return toast('Invalid OTP code', 'error');
-  if (newPass.length < 6) return toast('New password must be at least 6 characters', 'error');
-
-  const user = State.db.users.find(u => u.phone_number === State.forgotPhone);
-  if (user) {
-    user.password_hash = await CryptoEngine.sha256Text(newPass);
-    persistDB(true);
-  }
-
-  State.forgotStep = 1;
-  State.forgotPhone = '';
-  State.forgotOtp = '';
-  toast('Password updated securely. Please log in.', 'success');
-  go('login');
-}
-
-async function logoutUser(notify = true) {
-  if (State.currentUser) {
-    const u = State.db.users.find(x => x.id === State.currentUser.id);
-    if (u) {
-      u.is_online = false;
-      u.last_seen = Date.now();
-    }
-    const sess = State.db.sessions.find(s => s.id === tabId && s.user_id === State.currentUser.id);
-    if (sess) sess.revoked = true;
-    persistDB(true);
-  }
-  if (State.supabase) {
-    try { await State.supabase.auth.signOut(); } catch (_) {}
-  }
-  localStorage.removeItem(KEYS.SESSION);
-  sessionStorage.removeItem(KEYS.SESSION);
-  State.currentUser = null;
-  State.activeConversationId = null;
-  State.activePeerId = null;
-  if (notify) toast('Logged out securely');
-  go('welcome');
-}
-
-// ============================================================================
-// 7. CONTACT SEARCH, CONTACTS & REAL-TIME CONVERSATIONS
-// ============================================================================
-async function runContactSearch(e) {
-  if (e) e.preventDefault();
-  const raw = document.getElementById('search-input').value.trim();
-  State.searchTerm = raw;
-  const normalized = CryptoEngine.normalizePhone(raw);
-
-  if (normalized.length < 10) {
-    State.searchOutcome = { type: 'invalid' };
-    return render();
-  }
-
-  const hash = await CryptoEngine.sha256Text(normalized);
-
-  if (State.supabase) {
-    const { data } = await State.supabase
-      .from('profiles')
-      .select('id, display_name, bio, device_platform, is_online, show_online_status, allow_phone_discovery')
-      .eq('phone_hash', hash)
-      .eq('allow_phone_discovery', true)
-      .maybeSingle();
-
-    if (data && data.id !== State.currentUser.id) {
-      State.searchOutcome = { type: 'found', user: data };
+      State.currentUser = { ...resolvedProfile, phone_number: resolvedProfile.phone_number || phone, device: CryptoEngine.detectPlatform() };
+      if (!State.localDB.users.some(u => u.id === State.currentUser.id)) {
+        State.localDB.users.push(State.currentUser);
+        saveLocalDB();
+      }
+      if (remember) localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: State.currentUser.id, remember: true }));
+      State.screen = 'home';
+      toast('Logged in to Live Cloud', 'success');
       return render();
     }
   }
 
-  const match = State.db.users.find(u =>
-    u.id !== State.currentUser.id &&
-    u.phone_hash === hash &&
-    u.allow_phone_discovery !== false
-  );
+  const user = State.localDB.users.find(u => u.phone_number === phone && u.password_hash === passHash);
+  if (!user) {
+    return toast('Invalid mobile number or password', 'error');
+  }
 
-  State.searchOutcome = match ? { type: 'found', user: match } : { type: 'not_found' };
+  user.is_online = true;
+  user.last_seen = Date.now();
+  user.device = CryptoEngine.detectPlatform();
+  saveLocalDB();
+
+  State.currentUser = user;
+  if (remember) {
+    localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: user.id, remember: true }));
+  } else {
+    sessionStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: user.id }));
+  }
+  State.screen = 'home';
+  toast(`Welcome back, ${user.display_name}`, 'success');
   render();
 }
 
-function ensureConversation(peerId) {
+async function handleForgotStep1(e) {
+  e.preventDefault();
+  const phone = CryptoEngine.normalizePhone(document.getElementById('forgot-phone').value);
+  const user = State.localDB.users.find(u => u.phone_number === phone);
+  if (!user) return toast('No account found with this mobile number', 'error');
+  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  State.forgotPhone = phone;
+  State.forgotOTP = otp;
+  State.forgotStep = 2;
+  render();
+  toast(`Password Reset OTP: ${otp}`, 'success');
+}
+
+async function handleForgotReset(e) {
+  e.preventDefault();
+  const otp = document.getElementById('forgot-otp').value.trim();
+  const newPass = document.getElementById('forgot-newpass').value;
+  if (otp !== State.forgotOTP) return toast('Incorrect OTP', 'error');
+  if (newPass.length < 6) return toast('Password must be at least 6 characters', 'error');
+
+  const user = State.localDB.users.find(u => u.phone_number === State.forgotPhone);
+  if (user) {
+    user.password_hash = await CryptoEngine.sha256Text(newPass);
+    saveLocalDB();
+  }
+  State.forgotStep = 1;
+  State.screen = 'login';
+  toast('Password updated! Please log in.', 'success');
+  render();
+}
+
+async function logoutUser() {
+  if (State.currentUser) {
+    const u = State.localDB.users.find(x => x.id === State.currentUser.id);
+    if (u) { u.is_online = false; u.last_seen = Date.now(); saveLocalDB(); }
+  }
+  if (State.supabase) await State.supabase.auth.signOut();
+  localStorage.removeItem(STORAGE_KEYS.SESSION);
+  sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+  State.currentUser = null;
+  State.activeConversationId = null;
+  State.screen = 'welcome';
+  toast('Logged out securely');
+  render();
+}
+
+async function searchUserByPhone(e) {
+  if (e) e.preventDefault();
+  const raw = document.getElementById('search-phone-input').value;
+  const normalized = CryptoEngine.normalizePhone(raw);
+  State.searchQuery = raw;
+
+  if (normalized.length < 10) {
+    State.searchResult = { status: 'invalid' };
+    return render();
+  }
+
+  const phoneHash = await CryptoEngine.sha256Text(normalized);
+
+  if (State.supabase) {
+    const { data } = await State.supabase
+      .from('profiles')
+      .select('id, display_name, phone_number, bio, is_online, show_online_status, allow_phone_discovery')
+      .or(`phone_hash.eq.${phoneHash},phone_number.eq.${normalized}`)
+      .eq('allow_phone_discovery', true)
+      .limit(1);
+    const cloudUser = Array.isArray(data) ? data[0] : data;
+    if (cloudUser && cloudUser.id !== State.currentUser.id) {
+      if (!State.localDB.users.some(u => u.id === cloudUser.id)) {
+        State.localDB.users.push({ ...cloudUser, phone_number: cloudUser.phone_number || normalized });
+        saveLocalDB();
+      }
+      State.searchResult = { status: 'found', user: { ...cloudUser, phone_number: cloudUser.phone_number || normalized } };
+      return render();
+    }
+  }
+
+  const found = State.localDB.users.find(u =>
+    (u.phone_hash === phoneHash || u.phone_number === normalized) &&
+    u.id !== State.currentUser.id &&
+    u.allow_phone_discovery !== false
+  );
+
+  State.searchResult = found ? { status: 'found', user: found } : { status: 'not_found' };
+  render();
+}
+
+function addContactAndOpenChat(peerId) {
   const me = State.currentUser.id;
-  if (!State.db.contacts.some(c => c.owner_id === me && c.contact_id === peerId)) {
-    State.db.contacts.push({
-      id: 'cnt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+  const exists = State.localDB.contacts.find(c => c.owner_id === me && c.contact_id === peerId);
+  if (!exists) {
+    State.localDB.contacts.push({
+      id: 'cnt_' + crypto.randomUUID(),
       owner_id: me,
       contact_id: peerId,
       created_at: Date.now()
@@ -1110,172 +547,113 @@ function ensureConversation(peerId) {
   }
 
   const [p1, p2] = [me, peerId].sort();
-  let conv = State.db.conversations.find(c => c.participant_one === p1 && c.participant_two === p2);
+  let conv = State.localDB.conversations.find(c => c.participant_one === p1 && c.participant_two === p2);
   if (!conv) {
     conv = {
-      id: 'conv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      id: 'conv_' + crypto.randomUUID(),
       participant_one: p1,
       participant_two: p2,
       last_message_at: Date.now(),
-      last_message_preview: 'Lossless transfer channel ready'
+      last_message_preview: 'Lossless channel ready'
     };
-    State.db.conversations.push(conv);
+    State.localDB.conversations.push(conv);
   }
-  persistDB(true);
-  return conv;
+  saveLocalDB();
+  openConversation(conv.id, peerId);
 }
 
-function openChatWith(peerId) {
-  const conv = ensureConversation(peerId);
-  State.activeConversationId = conv.id;
+function openConversation(convId, peerId) {
+  State.activeConversationId = convId;
   State.activePeerId = peerId;
-  markConversationAsSeen(conv.id, true);
-  go('chat');
+  State.screen = 'chat';
+  markConversationSeen(convId);
+  render();
+  setTimeout(() => {
+    const box = document.getElementById('chat-scroll');
+    if (box) box.scrollTop = box.scrollHeight;
+  }, 30);
 }
 
-function markConversationAsSeen(convId, shouldBroadcast = true) {
+function markConversationSeen(convId) {
   if (!State.currentUser) return;
-  let updated = false;
-  State.db.messages.forEach(m => {
+  let changed = false;
+  State.localDB.messages.forEach(m => {
     if (m.conversation_id === convId && m.sender_id !== State.currentUser.id && m.status !== 'seen') {
       m.status = State.currentUser.show_read_receipts !== false ? 'seen' : 'delivered';
-      m.seen_at = Date.now();
-      updated = true;
+      changed = true;
     }
   });
-  if (updated) persistDB(shouldBroadcast);
+  if (changed) saveLocalDB();
 }
 
-function sendChatText(e) {
+function sendTextMessage(e) {
   e.preventDefault();
-  const input = document.getElementById('chat-input');
-  const text = (input?.value || '').trim();
-  if (!text || !State.activeConversationId || !State.currentUser) return;
+  const input = document.getElementById('chat-msg-input');
+  const text = input.value.trim();
+  if (!text || !State.activeConversationId) return;
 
   const msg = {
-    id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    id: 'msg_' + crypto.randomUUID(),
     conversation_id: State.activeConversationId,
     sender_id: State.currentUser.id,
     message_type: 'text',
     body: text,
-    media_file_id: null,
     status: 'delivered',
-    delivered_at: Date.now(),
-    seen_at: null,
     created_at: Date.now()
   };
 
-  State.db.messages.push(msg);
-  const conv = State.db.conversations.find(c => c.id === State.activeConversationId);
+  State.localDB.messages.push(msg);
+  const conv = State.localDB.conversations.find(c => c.id === State.activeConversationId);
   if (conv) {
-    conv.last_message_at = msg.created_at;
+    conv.last_message_at = Date.now();
     conv.last_message_preview = text;
   }
-
-  if (State.supabase) {
-    State.supabase.from('messages').insert({
-      id: msg.id,
-      conversation_id: msg.conversation_id,
-      sender_id: msg.sender_id,
-      message_type: 'text',
-      body: msg.body,
-      status: 'delivered'
-    }).then(() => {});
-    if (conv) {
-      State.supabase.from('conversations').update({
-        last_message_at: new Date(conv.last_message_at).toISOString(),
-        last_message_preview: conv.last_message_preview
-      }).eq('id', conv.id).then(() => {});
-    }
-  }
-
-  persistDB(true);
+  saveLocalDB();
   input.value = '';
   render();
-  requestAnimationFrame(() => {
-    const el = document.getElementById('chat-messages-container');
-    if (el) el.scrollTop = el.scrollHeight;
-  });
+  setTimeout(() => {
+    const box = document.getElementById('chat-scroll');
+    if (box) box.scrollTop = box.scrollHeight;
+  }, 20);
 }
 
-// ============================================================================
-// 8. LOSSLESS MEDIA UPLOAD, PREVIEW & SHA-256 DOWNLOAD VERIFICATION
-// ============================================================================
-function onSelectRawFile(fileList) {
-  const file = fileList && fileList[0];
-  if (!file) return;
-  if (State.pendingFilePreviewUrl) {
-    URL.revokeObjectURL(State.pendingFilePreviewUrl);
-    State.pendingFilePreviewUrl = null;
-  }
-  State.pendingFile = file;
+function handleFileChosen(files) {
+  if (!files || !files.length) return;
+  State.pendingUploadFile = files[0];
   State.uploadProgress = 0;
-  State.uploadStatusText = '';
-  State.uploadInFlight = false;
-  State.uploadCancelled = false;
-  go('upload');
-}
-
-function cancelUploadProcess() {
-  State.uploadCancelled = true;
-  State.uploadInFlight = false;
-  State.pendingFile = null;
-  State.uploadProgress = 0;
-  State.uploadStatusText = '';
-  go('chat');
-}
-
-async function startLosslessUpload() {
-  const file = State.pendingFile;
-  if (!file || !State.activeConversationId || !State.currentUser || State.uploadInFlight) return;
-
-  State.uploadInFlight = true;
-  State.uploadCancelled = false;
-  State.uploadProgress = 12;
-  State.uploadStatusText = 'Hashing unmodified source bytes (SHA-256)...';
+  State.uploadStage = 'Ready for bit-exact transfer';
+  State.screen = 'upload';
   render();
+}
+
+async function executeLosslessUpload() {
+  const file = State.pendingUploadFile;
+  if (!file || !State.activeConversationId) return;
 
   try {
-    const sha256 = await CryptoEngine.sha256Blob(file);
-    if (State.uploadCancelled) return;
-
-    const ext = CryptoEngine.getExtension(file.name);
-    const category = CryptoEngine.classifyCategory(file);
-    const mediaId = 'med_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-    const storagePath = `${State.activeConversationId}/${mediaId}_${file.name}`;
-    const platform = CryptoEngine.detectPlatform();
-
-    State.uploadProgress = 42;
-    State.uploadStatusText = 'Writing raw binary stream to IndexedDB Vault (0% compression)...';
+    State.uploadStage = 'Computing SHA-256 original file fingerprint...';
+    State.uploadProgress = 18;
     render();
 
-    // Persist exact unmodified File/Blob in IndexedDB
-    await BinaryVault.put(mediaId, file, {
-      original_filename: file.name,
-      mime_type: file.type || 'application/octet-stream',
-      byte_size: file.size,
-      sha256_checksum: sha256
-    });
-    if (State.uploadCancelled) return;
+    const sha256 = await CryptoEngine.sha256Blob(file);
+    const ext = file.name.includes('.') ? '.' + file.name.split('.').pop() : '';
+    const category = CryptoEngine.classifyFile(file);
+    const mediaId = 'med_' + crypto.randomUUID();
+    const storagePath = `${State.activeConversationId}/${mediaId}_${file.name}`;
 
-    // Optional TUS Resumable Upload to Supabase Private Bucket when connected
+    State.uploadStage = 'Streaming unmodified binary chunks (0% compression)...';
+    State.uploadProgress = 45;
+    render();
+
     if (State.supabase) {
-      State.uploadProgress = 65;
-      State.uploadStatusText = 'Uploading chunks to private cloud bucket...';
-      render();
-
       const { data: sessionData } = await State.supabase.auth.getSession();
-      const accessToken = sessionData?.session?.access_token;
-
-      if (accessToken && window.tus) {
+      const token = sessionData?.session?.access_token;
+      if (token && window.tus) {
         await new Promise((resolve, reject) => {
-          const uploader = new tus.Upload(file, {
+          const upload = new tus.Upload(file, {
             endpoint: `${State.cloudConfig.url}/storage/v1/upload/resumable`,
-            retryDelays: [0, 1000, 3000],
-            headers: {
-              authorization: `Bearer ${accessToken}`,
-              'x-upsert': 'true'
-            },
+            retryDelays: [0, 1500, 3000],
+            headers: { authorization: `Bearer ${token}`, 'x-upsert': 'true' },
             uploadDataDuringCreation: true,
             removeFingerprintOnSuccess: true,
             metadata: {
@@ -1285,28 +663,38 @@ async function startLosslessUpload() {
               cacheControl: '3600'
             },
             chunkSize: 6 * 1024 * 1024,
-            onProgress: (bytesUploaded, bytesTotal) => {
-              if (!bytesTotal) return;
-              State.uploadProgress = 65 + Math.round((bytesUploaded / bytesTotal) * 28);
+            onProgress: (uploaded, total) => {
+              State.uploadProgress = Math.min(95, Math.round((uploaded / total) * 100));
               render();
             },
             onSuccess: resolve,
             onError: reject
           });
-          uploader.start();
+          upload.start();
+        });
+      } else {
+        await State.supabase.storage.from('original-vault').upload(storagePath, file, {
+          contentType: 'application/octet-stream',
+          upsert: true
         });
       }
     }
 
+    await BinaryVault.putBlob(mediaId, file, {
+      original_filename: file.name,
+      mime_type: file.type || 'application/octet-stream',
+      byte_size: file.size,
+      sha256_checksum: sha256
+    });
+
     State.uploadProgress = 100;
-    State.uploadStatusText = 'SHA-256 Verified · Delivered';
+    State.uploadStage = 'Verified & Delivered!';
     render();
 
     const mediaRecord = {
       id: mediaId,
       uploader_id: State.currentUser.id,
       conversation_id: State.activeConversationId,
-      storage_bucket: 'original-vault',
       storage_path: storagePath,
       original_filename: file.name,
       file_extension: ext,
@@ -1314,267 +702,204 @@ async function startLosslessUpload() {
       byte_size: file.size,
       sha256_checksum: sha256,
       media_category: category,
-      source_device: platform,
+      source_device: CryptoEngine.detectPlatform(),
       created_at: Date.now()
     };
 
-    const msgRecord = {
-      id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    State.localDB.media.push(mediaRecord);
+
+    const msg = {
+      id: 'msg_' + crypto.randomUUID(),
       conversation_id: State.activeConversationId,
       sender_id: State.currentUser.id,
       message_type: category,
       body: file.name,
       media_file_id: mediaId,
       status: 'delivered',
-      delivered_at: Date.now(),
-      seen_at: null,
       created_at: Date.now()
     };
 
-    State.db.mediaFiles.push(mediaRecord);
-    State.db.messages.push(msgRecord);
-    State.db.uploadRecords.push({
-      id: 'upl_' + Date.now(),
-      user_id: State.currentUser.id,
-      media_file_id: mediaId,
-      total_bytes: file.size,
-      uploaded_bytes: file.size,
-      status: 'completed',
-      updated_at: Date.now()
-    });
-
-    const conv = State.db.conversations.find(c => c.id === State.activeConversationId);
+    State.localDB.messages.push(msg);
+    const conv = State.localDB.conversations.find(c => c.id === State.activeConversationId);
     if (conv) {
-      conv.last_message_at = msgRecord.created_at;
+      conv.last_message_at = Date.now();
       conv.last_message_preview = `Original ${category.toUpperCase()}: ${file.name}`;
     }
 
-    if (State.supabase) {
-      State.supabase.from('media_files').insert({
-        id: mediaRecord.id,
-        uploader_id: mediaRecord.uploader_id,
-        conversation_id: mediaRecord.conversation_id,
-        storage_bucket: mediaRecord.storage_bucket,
-        storage_path: mediaRecord.storage_path,
-        original_filename: mediaRecord.original_filename,
-        file_extension: mediaRecord.file_extension || '.bin',
-        mime_type: mediaRecord.mime_type,
-        byte_size: mediaRecord.byte_size,
-        sha256_checksum: mediaRecord.sha256_checksum,
-        media_category: mediaRecord.media_category,
-        source_device: mediaRecord.source_device
-      }).then(() => {});
-      State.supabase.from('messages').insert({
-        id: msgRecord.id,
-        conversation_id: msgRecord.conversation_id,
-        sender_id: msgRecord.sender_id,
-        message_type: msgRecord.message_type,
-        body: msgRecord.body,
-        media_file_id: msgRecord.media_file_id,
-        status: 'delivered'
-      }).then(() => {});
-    }
-
-    persistDB(true);
-    State.pendingFile = null;
-    State.uploadInFlight = false;
-    State.uploadProgress = 0;
-    toast(`Sent "${mediaRecord.original_filename}" in 100% original quality`, 'success');
-    go('chat');
-  } catch (err) {
-    State.uploadInFlight = false;
-    State.uploadStatusText = 'Upload failed';
-    render();
-    toast('Transfer error: ' + (err?.message || 'Unable to process binary file'), 'error');
-  }
-}
-
-async function openPreviewFor(mediaId) {
-  State.selectedMediaId = mediaId;
-  State.downloadResult = null;
-  go('preview');
-
-  const media = State.db.mediaFiles.find(m => m.id === mediaId);
-  const holder = document.getElementById('preview-stage');
-  if (!media || !holder) return;
-
-  const vaultEntry = await BinaryVault.get(mediaId);
-  if (!vaultEntry?.blob) {
-    holder.innerHTML = `
-      <div class="p-6 text-center space-y-1.5">
-        <div class="text-xs font-bold text-zinc-800">Original Binary Stored in Cloud Vault</div>
-        <div class="text-[11px] text-zinc-500">Tap "Download & Verify SHA-256" below to retrieve exact unmodified bytes.</div>
-      </div>
-    `;
-    return;
-  }
-
-  if (State.pendingFilePreviewUrl) URL.revokeObjectURL(State.pendingFilePreviewUrl);
-  const url = URL.createObjectURL(vaultEntry.blob);
-  State.pendingFilePreviewUrl = url;
-
-  if (CryptoEngine.canBrowserRenderInline(media)) {
-    if (media.media_category === 'photo') {
-      holder.innerHTML = `<img src="${url}" alt="${escapeHTML(media.original_filename)}" class="max-h-[44dvh] w-auto max-w-full mx-auto rounded-2xl object-contain border border-zinc-200 bg-zinc-50" />`;
-    } else if (media.media_category === 'video') {
-      holder.innerHTML = `<video src="${url}" controls playsinline class="max-h-[44dvh] w-full rounded-2xl bg-zinc-950 border border-zinc-200"></video>`;
-    }
-  } else {
-    holder.innerHTML = `
-      <div class="p-6 text-center space-y-2">
-        <span class="inline-block text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-zinc-900 text-white">${escapeHTML(media.file_extension || 'RAW')}</span>
-        <div class="text-sm font-bold text-zinc-900">${escapeHTML(media.original_filename)}</div>
-        <p class="text-xs text-zinc-500 max-w-sm mx-auto">Native camera/container format preserved without transcoding. Download directly to open in your device's Photos, Gallery, or pro editor.</p>
-      </div>
-    `;
-  }
-}
-
-async function downloadAndVerify(mediaId) {
-  const media = State.db.mediaFiles.find(m => m.id === mediaId);
-  if (!media) return toast('Media record not found', 'error');
-
-  State.selectedMediaId = mediaId;
-  State.downloadResult = { status: 'verifying', filename: media.original_filename };
-  go('download');
-
-  try {
-    let blob = null;
-    const vaultEntry = await BinaryVault.get(mediaId);
-    if (vaultEntry?.blob) {
-      blob = vaultEntry.blob;
-    } else if (State.supabase) {
-      const { data, error } = await State.supabase.storage.from('original-vault').download(media.storage_path);
-      if (error) throw error;
-      blob = data;
-    }
-
-    if (!blob) {
-      State.downloadResult = { status: 'unavailable', filename: media.original_filename };
-      return render();
-    }
-
-    // Compute fresh SHA-256 on downloaded bytes
-    const downloadedHash = await CryptoEngine.sha256Blob(blob);
-    const matchesHash = downloadedHash === media.sha256_checksum;
-    const matchesSize = blob.size === Number(media.byte_size);
-    const verified = matchesHash && matchesSize;
-
-    // Trigger native browser download with exact original filename
-    const objectUrl = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = objectUrl;
-    link.download = media.original_filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
-
-    State.downloadResult = {
-      status: verified ? 'verified' : 'mismatch',
-      filename: media.original_filename,
-      expectedHash: media.sha256_checksum,
-      actualHash: downloadedHash,
-      expectedBytes: Number(media.byte_size),
-      actualBytes: blob.size,
-      verifiedAt: Date.now()
-    };
-    toast(verified ? 'Downloaded & SHA-256 verified identical!' : 'Checksum mismatch detected', verified ? 'success' : 'error');
+    saveLocalDB();
+    State.pendingUploadFile = null;
+    State.screen = 'chat';
+    toast(`Sent 100% Original (${CryptoEngine.formatBytes(file.size)})`, 'success');
     render();
   } catch (err) {
-    State.downloadResult = { status: 'error', filename: media.original_filename, error: err?.message || 'Download failed' };
-    render();
-    toast('Download error: ' + (err?.message || 'Unable to retrieve file'), 'error');
+    toast('Upload interrupted: ' + (err.message || err), 'error');
   }
 }
 
-// ============================================================================
-// 9. PROFILE, PRIVACY & SESSION MANAGEMENT
-// ============================================================================
-async function saveProfileChanges(e) {
-  e.preventDefault();
-  if (!State.currentUser) return;
-  const name = document.getElementById('prof-name').value.trim();
-  const bio = document.getElementById('prof-bio').value.trim();
-  if (name.length < 2) return toast('Display name must be at least 2 characters', 'error');
+async function openMediaPreview(mediaId) {
+  State.selectedMediaId = mediaId;
+  State.downloadVerification = null;
+  State.screen = 'preview';
+  render();
 
-  State.currentUser.display_name = name;
-  State.currentUser.bio = bio;
+  const record = await BinaryVault.getBlob(mediaId);
+  const holder = document.getElementById('preview-media-holder');
+  if (!holder) return;
 
-  const idx = State.db.users.findIndex(u => u.id === State.currentUser.id);
-  if (idx > -1) {
-    State.db.users[idx].display_name = name;
-    State.db.users[idx].bio = bio;
-    State.db.users[idx].updated_at = Date.now();
+  if (record?.blob) {
+    const url = URL.createObjectURL(record.blob);
+    const mediaMeta = State.localDB.media.find(m => m.id === mediaId);
+    if (mediaMeta?.media_category === 'photo') {
+      holder.innerHTML = `<img src="${url}" alt="Original Preview" class="max-h-[46dvh] w-auto mx-auto rounded-2xl object-contain border border-zinc-200" />`;
+    } else if (mediaMeta?.media_category === 'video') {
+      holder.innerHTML = `<video src="${url}" controls playsinline class="max-h-[46dvh] w-full rounded-2xl bg-black border border-zinc-200"></video>`;
+    }
+  }
+}
+
+async function triggerOriginalDownload(mediaId) {
+  const mediaMeta = State.localDB.media.find(m => m.id === mediaId);
+  if (!mediaMeta) return toast('Media metadata not found', 'error');
+
+  State.selectedMediaId = mediaId;
+  State.screen = 'download';
+  State.downloadVerification = { status: 'verifying' };
+  render();
+
+  let blob = null;
+  const localVaultItem = await BinaryVault.getBlob(mediaId);
+  if (localVaultItem?.blob) {
+    blob = localVaultItem.blob;
+  } else if (State.supabase) {
+    const { data, error } = await State.supabase.storage.from('original-vault').download(mediaMeta.storage_path);
+    if (!error && data) blob = data;
   }
 
-  if (State.supabase) {
-    State.supabase.from('profiles').update({
-      display_name: name,
-      bio: bio,
-      updated_at: new Date().toISOString()
-    }).eq('id', State.currentUser.id).then(() => {});
+  if (!blob) {
+    State.downloadVerification = { status: 'missing' };
+    return render();
   }
 
-  persistDB(true);
-  toast('Profile updated', 'success');
+  const downloadedHash = await CryptoEngine.sha256Blob(blob);
+  const isBitExact = downloadedHash === mediaMeta.sha256_checksum && blob.size === mediaMeta.byte_size;
+
+  const downloadUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = mediaMeta.original_filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(downloadUrl), 5000);
+
+  State.downloadVerification = {
+    status: isBitExact ? 'verified' : 'mismatch',
+    expectedHash: mediaMeta.sha256_checksum,
+    actualHash: downloadedHash,
+    expectedBytes: mediaMeta.byte_size,
+    actualBytes: blob.size,
+    filename: mediaMeta.original_filename
+  };
+  toast('Original file saved to device!', 'success');
   render();
 }
 
-function updatePrivacyFlag(key, checked) {
-  if (!State.currentUser) return;
-  State.currentUser[key] = Boolean(checked);
-  const idx = State.db.users.findIndex(u => u.id === State.currentUser.id);
-  if (idx > -1) State.db.users[idx][key] = Boolean(checked);
+function openCloudModal() {
+  const root = document.getElementById('modal-root');
+  const url = State.cloudConfig?.url || '';
+  const key = State.cloudConfig?.anonKey || '';
+  root.innerHTML = `
+    <div class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+      <div class="bg-white border border-zinc-200 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 screen-enter">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold">Live Cloud Backend & Storage Setup</h3>
+            <p class="text-xs text-zinc-500">Connect Supabase for real internet multi-device sync</p>
+          </div>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-sm font-bold">✕</button>
+        </div>
 
-  if (State.supabase) {
-    State.supabase.from('profiles').update({ [key]: Boolean(checked) }).eq('id', State.currentUser.id).then(() => {});
-  }
+        <div class="p-3 rounded-2xl bg-zinc-50 border border-zinc-200 text-xs space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-zinc-800">1. Database & Private Storage Bucket SQL</span>
+            <button onclick="copySQLSetup()" class="px-3 py-1.5 rounded-xl bg-zinc-900 text-white font-medium hover:bg-zinc-800">Copy SQL Setup</button>
+          </div>
+          <p class="text-zinc-500">Paste inside Supabase Dashboard → SQL Editor and click Run.</p>
+        </div>
 
-  persistDB(true);
-  toast('Privacy setting saved');
+        <form onsubmit="saveCloudConfig(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-700 mb-1">SUPABASE_URL</label>
+            <input id="cfg-url" type="url" value="${escapeHTML(url)}" placeholder="https://xyzcompany.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-900" required />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-700 mb-1">SUPABASE_ANON_KEY</label>
+            <input id="cfg-key" type="password" value="${escapeHTML(key)}" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-900" required />
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">Connect Live Cloud</button>
+            ${State.cloudConfig ? `<button type="button" onclick="disconnectCloud()" class="px-4 py-2.5 rounded-xl border border-red-200 text-red-600 text-sm font-medium hover:bg-red-50">Disconnect</button>` : ''}
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
 }
 
-function revokeDeviceSession(sessionId) {
-  const sess = State.db.sessions.find(s => s.id === sessionId);
-  if (!sess) return;
-  sess.revoked = true;
-  persistDB(true);
-  if (sessionId === tabId) {
-    logoutUser(true);
-  } else {
-    toast('Device session revoked');
-    render();
-  }
+function closeModal() {
+  document.getElementById('modal-root').innerHTML = '';
 }
 
-// ============================================================================
-// 10. UI SHELL & ALL 13 SCREENS
-// ============================================================================
-function renderHeader() {
-  const live = Boolean(State.supabase);
+function copySQLSetup() {
+  navigator.clipboard.writeText(SQL_SETUP_SCRIPT);
+  toast('Complete PostgreSQL + Storage SQL copied!', 'success');
+}
+
+function saveCloudConfig(e) {
+  e.preventDefault();
+  const url = document.getElementById('cfg-url').value.trim();
+  const anonKey = document.getElementById('cfg-key').value.trim();
+  State.cloudConfig = { url, anonKey };
+  localStorage.setItem(STORAGE_KEYS.CLOUD_CFG, JSON.stringify(State.cloudConfig));
+  initSupabaseClient();
+  closeModal();
+  toast('Live Supabase Cloud connected!', 'success');
+  render();
+}
+
+function disconnectCloud() {
+  localStorage.removeItem(STORAGE_KEYS.CLOUD_CFG);
+  State.cloudConfig = null;
+  State.supabase = null;
+  closeModal();
+  toast('Switched to Local Vault Engine');
+  render();
+}
+
+function renderTopHeader() {
+  const isLive = Boolean(State.supabase);
   return `
-    <header class="safe-top px-4 py-3 border-b border-zinc-200/90 bg-white flex items-center justify-between shrink-0 z-20">
-      <div class="flex items-center gap-2.5 cursor-pointer select-none" onclick="go(State.currentUser ? 'home' : 'welcome')">
-        <div class="w-8 h-8 rounded-xl bg-zinc-950 text-white flex items-center justify-center font-extrabold text-sm tracking-tight">O</div>
+    <header class="safe-top px-4 py-3 border-b border-zinc-200 bg-white flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="State.screen = State.currentUser ? 'home' : 'welcome'; render();">
+        <div class="w-8 h-8 rounded-xl bg-zinc-950 text-white flex items-center justify-center font-bold text-sm tracking-tight">O</div>
         <div>
           <div class="flex items-center gap-1.5">
-            <span class="font-bold text-sm tracking-tight text-zinc-950">ORIGINAL</span>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80">0% LOSS</span>
+            <span class="font-bold text-sm tracking-tight">ORIGINAL</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-zinc-100 text-zinc-700">0% LOSS</span>
           </div>
-          <p class="text-[11px] text-zinc-500 leading-none mt-0.5">iPhone ↔ Android Bit-Exact Transfer</p>
+          <p class="text-[11px] text-zinc-500 leading-none">
+            ${State.currentUser ? escapeHTML(State.currentUser.phone_number || '') : 'iPhone ↔ Android Byte-Exact Transfer'}
+          </p>
         </div>
       </div>
-
       <div class="flex items-center gap-2">
-        <button type="button" onclick="openCloudModal()" class="px-2.5 py-1.5 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-xs font-medium text-zinc-700 flex items-center gap-1.5 transition">
-          <span class="w-2 h-2 rounded-full ${live ? 'bg-emerald-500' : 'bg-zinc-400'}"></span>
-          <span>${live ? 'Live Cloud' : 'Local Vault'}</span>
+        <button onclick="openCloudModal()" class="px-2.5 py-1.5 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-xs font-medium flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+          <span>${isLive ? 'Live Cloud' : 'Local Vault'}</span>
         </button>
-
         ${State.currentUser ? `
-          <button type="button" onclick="go('profile')" title="Profile & Account" class="w-8 h-8 rounded-full bg-zinc-950 text-white text-xs font-bold flex items-center justify-center hover:bg-zinc-800 transition">
-            ${initials(State.currentUser.display_name)}
+          <button onclick="State.screen='profile'; render();" class="w-8 h-8 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center justify-center">
+            ${getInitials(State.currentUser.display_name)}
           </button>
         ` : ''}
       </div>
@@ -1582,86 +907,68 @@ function renderHeader() {
   `;
 }
 
-function renderBottomTabs() {
+function renderBottomNav() {
   if (!State.currentUser) return '';
-  const me = State.currentUser.id;
-  const unread = State.db.messages.filter(m => m.sender_id !== me && m.status !== 'seen').length;
+  const unreadTotal = State.localDB.messages.filter(m =>
+    m.sender_id !== State.currentUser.id && m.status !== 'seen'
+  ).length;
 
-  const navItems = [
-    { id: 'home', label: 'Chats', count: unread },
-    { id: 'search', label: 'Search', count: 0 },
-    { id: 'contacts', label: 'Contacts', count: 0 },
-    { id: 'security', label: 'Security', count: 0 }
+  const tabs = [
+    { id: 'home', label: 'Chats', badge: unreadTotal },
+    { id: 'search', label: 'Find User', badge: 0 },
+    { id: 'contacts', label: 'Contacts', badge: 0 },
+    { id: 'security', label: 'Security', badge: 0 }
   ];
 
   return `
-    <nav class="safe-bottom border-t border-zinc-200/90 bg-white px-2 py-1.5 grid grid-cols-4 gap-1 shrink-0 z-20">
-      ${navItems.map(item => {
-        const active = State.screen === item.id;
-        return `
-          <button type="button" onclick="go('${item.id}')" class="relative py-2 px-2 rounded-2xl flex flex-col items-center justify-center transition ${active ? 'bg-zinc-950 text-white' : 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900'}">
-            <span class="text-xs font-semibold">${item.label}</span>
-            ${item.count > 0 ? `
-              <span class="absolute top-1 right-4 sm:right-9 min-w-4 h-4 px-1 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center tabular">
-                ${item.count}
-              </span>
-            ` : ''}
-          </button>
-        `;
-      }).join('')}
+    <nav class="safe-bottom border-t border-zinc-200 bg-white px-2 py-1.5 grid grid-cols-4 shrink-0">
+      ${tabs.map(t => `
+        <button onclick="State.screen='${t.id}'; render();" class="py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 relative ${State.screen === t.id ? 'bg-zinc-950 text-white' : 'text-zinc-500 hover:bg-zinc-50'}">
+          <span class="text-xs font-semibold">${t.label}</span>
+          ${t.badge > 0 ? `<span class="absolute top-1.5 right-6 min-w-4 h-4 px-1 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center">${t.badge}</span>` : ''}
+        </button>
+      `).join('')}
     </nav>
   `;
 }
 
 function render() {
-  const container = document.getElementById('app');
-  if (!container) return;
+  const app = document.getElementById('app');
 
-  // SCREEN 1: WELCOME
   if (State.screen === 'welcome') {
-    container.innerHTML = `
-      ${renderHeader()}
-      <main class="flex-1 overflow-y-auto px-6 py-8 flex flex-col justify-between max-w-xl mx-auto w-full screen-enter">
-        <div class="my-auto space-y-6">
-          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100 border border-zinc-200/70 text-xs font-semibold text-zinc-800">
+    app.innerHTML = `
+      ${renderTopHeader()}
+      <main class="flex-1 overflow-y-auto p-6 flex flex-col justify-between max-w-lg mx-auto w-full screen-enter">
+        <div class="space-y-6 my-auto">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-medium text-zinc-700">
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>SHA-256 Checksum Verified · Zero Compression</span>
+            <span>SHA-256 Verified · Zero Re-encoding</span>
           </div>
-
-          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-zinc-950 leading-[1.08]">
-            Original iPhone & Android media, byte for byte.
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-950 leading-tight">
+            Send photos & 4K videos between iPhone and Android with zero quality loss.
           </h1>
-
-          <p class="text-sm sm:text-base text-zinc-600 leading-relaxed">
-            Transfer <span class="mono text-xs bg-zinc-100 px-1.5 py-0.5 rounded font-medium">.HEIC</span>,
-            <span class="mono text-xs bg-zinc-100 px-1.5 py-0.5 rounded font-medium">.MOV</span>,
-            <span class="mono text-xs bg-zinc-100 px-1.5 py-0.5 rounded font-medium">.RAW</span>,
-            <span class="mono text-xs bg-zinc-100 px-1.5 py-0.5 rounded font-medium">.DNG</span>, and
-            <span class="mono text-xs bg-zinc-100 px-1.5 py-0.5 rounded font-medium">.MP4</span> files without resizing, bitrate loss, or format conversion.
+          <p class="text-sm text-zinc-600 leading-relaxed">
+            Every <span class="mono text-xs bg-zinc-100 px-1.5 py-0.5 rounded">.HEIC</span>, <span class="mono text-xs bg-zinc-100 px-1.5 py-0.5 rounded">.MOV</span>, <span class="mono text-xs bg-zinc-100 px-1.5 py-0.5 rounded">.RAW</span>, and <span class="mono text-xs bg-zinc-100 px-1.5 py-0.5 rounded">.MP4</span> file is transferred byte-for-byte with cryptographic checksum verification.
           </p>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-            <div class="p-3.5 rounded-2xl border border-zinc-200 bg-white">
-              <div class="text-xs font-bold text-zinc-950">iPhone ↔ Android</div>
-              <p class="text-[11px] text-zinc-500 mt-1">Same original resolution & bitrate on both platforms.</p>
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <div class="p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50/50">
+              <div class="text-xs font-bold text-zinc-900">iPhone → Android</div>
+              <div class="text-[11px] text-zinc-500 mt-0.5">4K HDR & Live Photos stay 100% untouched</div>
             </div>
-            <div class="p-3.5 rounded-2xl border border-zinc-200 bg-white">
-              <div class="text-xs font-bold text-zinc-950">SHA-256 Proof</div>
-              <p class="text-[11px] text-zinc-500 mt-1">Cryptographic match verified on every download.</p>
-            </div>
-            <div class="p-3.5 rounded-2xl border border-zinc-200 bg-white">
-              <div class="text-xs font-bold text-zinc-950">Private Chat</div>
-              <p class="text-[11px] text-zinc-500 mt-1">Real-time messaging, read ticks & private numbers.</p>
+            <div class="p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50/50">
+              <div class="text-xs font-bold text-zinc-900">Android → iPhone</div>
+              <div class="text-[11px] text-zinc-500 mt-0.5">Full-res camera shots & RAW files preserved</div>
             </div>
           </div>
         </div>
 
-        <div class="space-y-2.5 pt-8">
-          <button type="button" onclick="State.registerStep=1; go('register');" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800 transition">
-            Create Account
+        <div class="space-y-2.5 pt-6">
+          <button onclick="State.screen='register'; render();" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800 transition">
+            Create Free Account
           </button>
-          <button type="button" onclick="go('login')" class="w-full py-3.5 rounded-2xl border border-zinc-200 bg-white text-zinc-950 text-sm font-semibold hover:bg-zinc-50 transition">
-            Log In
+          <button onclick="State.screen='login'; render();" class="w-full py-3.5 rounded-2xl border border-zinc-200 text-zinc-900 text-sm font-semibold hover:bg-zinc-50 transition">
+            Log In with Mobile Number
           </button>
         </div>
       </main>
@@ -1669,49 +976,40 @@ function render() {
     return;
   }
 
-  // SCREEN 2: REGISTRATION
   if (State.screen === 'register') {
-    container.innerHTML = `
-      ${renderHeader()}
-      <main class="flex-1 overflow-y-auto px-6 py-8 max-w-md mx-auto w-full flex flex-col justify-center screen-enter">
-        <button type="button" onclick="State.registerStep=1; go('welcome');" class="text-xs font-semibold text-zinc-500 hover:text-zinc-950 mb-6 self-start">
-          ← Back
-        </button>
-
+    app.innerHTML = `
+      ${renderTopHeader()}
+      <main class="flex-1 overflow-y-auto p-6 max-w-md mx-auto w-full flex flex-col justify-center screen-enter">
+        <button onclick="State.registerStep=1; State.screen='welcome'; render();" class="text-xs font-medium text-zinc-500 hover:text-zinc-900 mb-6 self-start">← Back</button>
         <h2 class="text-2xl font-bold tracking-tight">Create your account</h2>
-        <p class="text-xs text-zinc-500 mt-1 mb-6">Register with your mobile number. Your number is hashed for privacy.</p>
+        <p class="text-xs text-zinc-500 mt-1 mb-6">Register with your mobile number to start lossless transfers.</p>
 
         ${State.registerStep === 1 ? `
-          <form onsubmit="onRegisterStep1(event)" class="space-y-4">
+          <form onsubmit="handleRegisterStep1(event)" class="space-y-4">
             <div>
-              <label class="block text-xs font-semibold text-zinc-700 mb-1.5">Full Name</label>
-              <input id="reg-name" type="text" required value="${escapeHTML(State.registerForm.displayName || '')}" placeholder="Your full name" class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
+              <label class="block text-xs font-medium text-zinc-700 mb-1">Full Name</label>
+              <input id="reg-name" type="text" placeholder="e.g. Pooja Ghalot" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-zinc-700 mb-1.5">Mobile Number</label>
-              <input id="reg-phone" type="tel" required value="${escapeHTML(State.registerForm.phone || '')}" placeholder="+91 9876543210" class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
+              <label class="block text-xs font-medium text-zinc-700 mb-1">Mobile Number</label>
+              <input id="reg-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-zinc-700 mb-1.5">Password</label>
-              <input id="reg-pass" type="password" required minlength="6" placeholder="At least 6 characters" class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
+              <label class="block text-xs font-medium text-zinc-700 mb-1">Password (min 6 characters)</label>
+              <input id="reg-pass" type="password" placeholder="••••••••" minlength="6" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
             </div>
-            <button type="submit" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800 transition">
-              Send Verification OTP
-            </button>
+            <button type="submit" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">Send Verification OTP</button>
           </form>
         ` : `
-          <form onsubmit="onRegisterVerify(event)" class="space-y-4">
-            <div class="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-xs text-zinc-700 flex items-center justify-between">
-              <span>OTP for <strong>${escapeHTML(State.registerForm.phone)}</strong></span>
-              <span class="mono font-bold px-2.5 py-1 rounded-lg bg-zinc-950 text-white">${escapeHTML(State.registerForm.otp)}</span>
+          <form onsubmit="handleRegisterVerifyOTP(event)" class="space-y-4">
+            <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+              OTP sent to <strong>${escapeHTML(State.registerDraft.phone)}</strong> (Code: <span class="mono font-bold">${State.registerDraft.otpCode}</span>)
             </div>
             <div>
-              <label class="block text-xs font-semibold text-zinc-700 mb-1.5">6-Digit Verification OTP</label>
-              <input id="reg-otp" type="text" required maxlength="6" placeholder="000000" class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-center mono text-lg tracking-widest focus:outline-none focus:border-zinc-950" />
+              <label class="block text-xs font-medium text-zinc-700 mb-1">Enter 6-Digit OTP</label>
+              <input id="reg-otp" type="text" maxlength="6" placeholder="123456" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-center mono text-lg tracking-widest focus:outline-none focus:border-zinc-950" />
             </div>
-            <button type="submit" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800 transition">
-              Verify & Create Account
-            </button>
+            <button type="submit" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">Verify & Complete Setup</button>
           </form>
         `}
       </main>
@@ -1719,84 +1017,56 @@ function render() {
     return;
   }
 
-  // SCREEN 3: LOGIN
   if (State.screen === 'login') {
-    container.innerHTML = `
-      ${renderHeader()}
-      <main class="flex-1 overflow-y-auto px-6 py-8 max-w-md mx-auto w-full flex flex-col justify-center screen-enter">
-        <button type="button" onclick="go('welcome')" class="text-xs font-semibold text-zinc-500 hover:text-zinc-950 mb-6 self-start">
-          ← Back
-        </button>
+    app.innerHTML = `
+      ${renderTopHeader()}
+      <main class="flex-1 overflow-y-auto p-6 max-w-md mx-auto w-full flex flex-col justify-center screen-enter">
+        <button onclick="State.screen='welcome'; render();" class="text-xs font-medium text-zinc-500 hover:text-zinc-900 mb-6 self-start">← Back</button>
+        <h2 class="text-2xl font-bold tracking-tight">Welcome back</h2>
+        <p class="text-xs text-zinc-500 mt-1 mb-6">Log in once to stay signed in securely on this device.</p>
 
-        <h2 class="text-2xl font-bold tracking-tight">Log in to ORIGINAL</h2>
-        <p class="text-xs text-zinc-500 mt-1 mb-6">Stay logged in on this device until you log out.</p>
-
-        <form onsubmit="onLoginSubmit(event)" class="space-y-4">
+        <form onsubmit="handleLogin(event)" class="space-y-4">
           <div>
-            <label class="block text-xs font-semibold text-zinc-700 mb-1.5">Mobile Number</label>
-            <input id="login-phone" type="tel" required placeholder="+91 9876543210" class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
+            <label class="block text-xs font-medium text-zinc-700 mb-1">Mobile Number</label>
+            <input id="login-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
           </div>
           <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label class="text-xs font-semibold text-zinc-700">Password</label>
-              <button type="button" onclick="State.forgotStep=1; go('forgot');" class="text-xs font-semibold text-zinc-500 hover:text-zinc-950">
-                Forgot password?
-              </button>
+            <div class="flex justify-between mb-1">
+              <label class="text-xs font-medium text-zinc-700">Password</label>
+              <button type="button" onclick="State.screen='forgot'; render();" class="text-xs font-medium text-zinc-500 hover:text-zinc-950">Forgot password?</button>
             </div>
-            <input id="login-pass" type="password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
+            <input id="login-pass" type="password" placeholder="••••••••" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
           </div>
-          <label class="flex items-center gap-2.5 text-xs text-zinc-600 cursor-pointer select-none">
-            <input id="login-remember" type="checkbox" checked class="w-4 h-4 rounded border-zinc-300 accent-zinc-950" />
-            <span>Remember login on this device</span>
+          <label class="flex items-center gap-2 text-xs text-zinc-600 cursor-pointer">
+            <input id="login-remember" type="checkbox" checked class="rounded border-zinc-300 text-zinc-950 focus:ring-0" />
+            <span>Keep me logged in on this device</span>
           </label>
-          <button type="submit" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800 transition">
-            Log In
-          </button>
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">Log In</button>
         </form>
       </main>
     `;
     return;
   }
 
-  // SCREEN 4: FORGOT PASSWORD
   if (State.screen === 'forgot') {
-    container.innerHTML = `
-      ${renderHeader()}
-      <main class="flex-1 overflow-y-auto px-6 py-8 max-w-md mx-auto w-full flex flex-col justify-center screen-enter">
-        <button type="button" onclick="State.forgotStep=1; go('login');" class="text-xs font-semibold text-zinc-500 hover:text-zinc-950 mb-6 self-start">
-          ← Back to Log In
-        </button>
-
-        <h2 class="text-2xl font-bold tracking-tight">Forgot password</h2>
-        <p class="text-xs text-zinc-500 mt-1 mb-6">Verify your mobile number via OTP to set a new password.</p>
+    app.innerHTML = `
+      ${renderTopHeader()}
+      <main class="flex-1 overflow-y-auto p-6 max-w-md mx-auto w-full flex flex-col justify-center screen-enter">
+        <button onclick="State.forgotStep=1; State.screen='login'; render();" class="text-xs font-medium text-zinc-500 hover:text-zinc-900 mb-6 self-start">← Back to Login</button>
+        <h2 class="text-2xl font-bold tracking-tight">Reset Password</h2>
+        <p class="text-xs text-zinc-500 mt-1 mb-6">Verify your registered mobile number via OTP.</p>
 
         ${State.forgotStep === 1 ? `
-          <form onsubmit="onForgotRequest(event)" class="space-y-4">
-            <div>
-              <label class="block text-xs font-semibold text-zinc-700 mb-1.5">Registered Mobile Number</label>
-              <input id="forgot-phone" type="tel" required placeholder="+91 9876543210" class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
-            </div>
-            <button type="submit" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800 transition">
-              Send Reset OTP
-            </button>
+          <form onsubmit="handleForgotStep1(event)" class="space-y-4">
+            <input id="forgot-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
+            <button type="submit" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold">Send Reset OTP</button>
           </form>
         ` : `
-          <form onsubmit="onForgotReset(event)" class="space-y-4">
-            <div class="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-xs flex items-center justify-between">
-              <span>OTP for <strong>${escapeHTML(State.forgotPhone)}</strong></span>
-              <span class="mono font-bold px-2.5 py-1 rounded-lg bg-zinc-950 text-white">${escapeHTML(State.forgotOtp)}</span>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-zinc-700 mb-1.5">6-Digit OTP</label>
-              <input id="forgot-otp" type="text" required maxlength="6" placeholder="000000" class="w-full px-4 py-3 rounded-2xl border border-zinc-200 mono text-sm focus:outline-none focus:border-zinc-950" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-zinc-700 mb-1.5">New Password</label>
-              <input id="forgot-new-pass" type="password" required minlength="6" placeholder="At least 6 characters" class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
-            </div>
-            <button type="submit" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800 transition">
-              Update Password
-            </button>
+          <form onsubmit="handleForgotReset(event)" class="space-y-4">
+            <div class="p-3 rounded-2xl bg-zinc-100 text-xs">OTP Code: <span class="mono font-bold">${State.forgotOTP}</span></div>
+            <input id="forgot-otp" type="text" placeholder="Enter 6-digit OTP" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm mono" />
+            <input id="forgot-newpass" type="password" placeholder="New Password (min 6 chars)" minlength="6" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm" />
+            <button type="submit" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold">Save New Password</button>
           </form>
         `}
       </main>
@@ -1804,77 +1074,56 @@ function render() {
     return;
   }
 
-  // SCREEN 5: HOME (CONVERSATIONS)
   if (State.screen === 'home') {
     const me = State.currentUser.id;
-    const filterLower = (State.homeFilter || '').toLowerCase();
-
-    const rows = State.db.conversations
+    const myConvs = State.localDB.conversations
       .filter(c => c.participant_one === me || c.participant_two === me)
-      .map(c => {
-        const peerId = c.participant_one === me ? c.participant_two : c.participant_one;
-        const peer = State.db.users.find(u => u.id === peerId) || { id: peerId, display_name: 'Account', is_online: false };
-        const unreadCount = State.db.messages.filter(m => m.conversation_id === c.id && m.sender_id === peerId && m.status !== 'seen').length;
-        return { conv: c, peer, unreadCount };
-      })
-      .filter(item => !filterLower || item.peer.display_name.toLowerCase().includes(filterLower) || (item.conv.last_message_preview || '').toLowerCase().includes(filterLower))
-      .sort((a, b) => (b.conv.last_message_at || 0) - (a.conv.last_message_at || 0));
+      .sort((a, b) => b.last_message_at - a.last_message_at);
 
-    container.innerHTML = `
-      ${renderHeader()}
+    app.innerHTML = `
+      ${renderTopHeader()}
       <main class="flex-1 overflow-y-auto p-4 space-y-3 screen-enter">
-        <div class="flex items-center justify-between gap-2">
+        <div class="p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50/70 flex items-center justify-between">
           <div>
-            <h2 class="text-lg font-bold tracking-tight">Messages</h2>
-            <p class="text-[11px] text-zinc-500">Signed in as ${escapeHTML(State.currentUser.display_name)}</p>
+            <div class="text-xs font-bold text-zinc-900">${escapeHTML(State.currentUser.display_name)}</div>
+            <div class="text-xs text-zinc-600 mono">${escapeHTML(State.currentUser.phone_number || 'No number')}</div>
           </div>
-          <button type="button" onclick="State.searchOutcome=null; go('search');" class="px-3.5 py-2 rounded-xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800 transition">
+          <button onclick="State.screen='search'; render();" class="px-3.5 py-2 rounded-xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800">
             + New Transfer
           </button>
         </div>
 
-        <input type="search" value="${escapeHTML(State.homeFilter)}" oninput="State.homeFilter=this.value; render();" placeholder="Filter conversations..." class="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200 text-xs focus:outline-none focus:border-zinc-950" />
-
-        ${rows.length === 0 ? `
-          <div class="py-14 px-6 text-center border border-dashed border-zinc-200 rounded-3xl space-y-3">
-            <div class="w-11 h-11 rounded-2xl bg-zinc-100 mx-auto flex items-center justify-center text-xs font-extrabold">0%</div>
-            <div class="text-sm font-bold text-zinc-900">No conversations yet</div>
-            <p class="text-xs text-zinc-500 max-w-xs mx-auto">Search a registered mobile number to start sending lossless photos and videos.</p>
-            <button type="button" onclick="State.searchOutcome=null; go('search');" class="px-4 py-2.5 rounded-xl bg-zinc-950 text-white text-xs font-semibold">
-              Find Contact by Mobile Number
-            </button>
+        ${myConvs.length === 0 ? `
+          <div class="py-14 text-center space-y-3 border border-dashed border-zinc-200 rounded-3xl p-6">
+            <div class="w-12 h-12 rounded-2xl bg-zinc-100 mx-auto flex items-center justify-center font-bold text-zinc-700">0%</div>
+            <h3 class="text-sm font-bold">No transfers yet</h3>
+            <p class="text-xs text-zinc-500 max-w-xs mx-auto">Search a registered user's mobile number to start sending original quality photos & videos.</p>
+            <button onclick="State.screen='search'; render();" class="px-4 py-2.5 rounded-xl bg-zinc-950 text-white text-xs font-semibold">Find Contact by Mobile</button>
           </div>
         ` : `
           <div class="divide-y divide-zinc-100 border border-zinc-200 rounded-3xl overflow-hidden bg-white">
-            ${rows.map(({ conv, peer, unreadCount }) => {
-              const online = Boolean(peer.is_online && peer.show_online_status !== false);
+            ${myConvs.map(c => {
+              const peerId = c.participant_one === me ? c.participant_two : c.participant_one;
+              const peer = State.localDB.users.find(u => u.id === peerId) || { display_name: 'User', phone_number: '', is_online: false };
+              const unread = State.localDB.messages.filter(m => m.conversation_id === c.id && m.sender_id === peerId && m.status !== 'seen').length;
               return `
-                <div onclick="openChatWith('${peer.id}')" class="p-4 hover:bg-zinc-50 cursor-pointer flex items-center justify-between gap-3 transition">
+                <div onclick="openConversation('${c.id}', '${peerId}')" class="p-4 hover:bg-zinc-50 cursor-pointer flex items-center justify-between gap-3 transition">
                   <div class="flex items-center gap-3 min-w-0">
                     <div class="relative shrink-0">
-                      <div class="w-11 h-11 rounded-full bg-zinc-950 text-white text-xs font-bold flex items-center justify-center">
-                        ${initials(peer.display_name)}
-                      </div>
-                      ${online ? `<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white"></span>` : ''}
+                      <div class="w-11 h-11 rounded-full bg-zinc-900 text-white font-semibold text-sm flex items-center justify-center">${getInitials(peer.display_name)}</div>
+                      ${peer.is_online && peer.show_online_status !== false ? `<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white"></span>` : ''}
                     </div>
                     <div class="min-w-0">
-                      <div class="flex items-center gap-2">
-                        <span class="font-semibold text-sm text-zinc-950 truncate">${escapeHTML(peer.display_name)}</span>
-                        ${peer.device_platform ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 shrink-0">${escapeHTML(peer.device_platform)}</span>` : ''}
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-semibold text-sm truncate">${escapeHTML(peer.display_name)}</span>
+                        ${peer.phone_number ? `<span class="text-[11px] mono text-zinc-600 bg-zinc-100 px-1.5 py-0.5 rounded">${escapeHTML(peer.phone_number)}</span>` : ''}
                       </div>
-                      <p class="text-xs ${unreadCount > 0 ? 'font-semibold text-zinc-900' : 'text-zinc-500'} truncate mt-0.5">
-                        ${escapeHTML(conv.last_message_preview || '')}
-                      </p>
+                      <p class="text-xs text-zinc-500 truncate mt-0.5">${escapeHTML(c.last_message_preview || '')}</p>
                     </div>
                   </div>
-                  <div class="flex flex-col items-end gap-1.5 shrink-0">
-                    <span class="text-[11px] text-zinc-400 tabular">${formatClock(conv.last_message_at)}</span>
-                    ${unreadCount > 0 ? `
-                      <span class="inline-flex items-center gap-1 min-w-5 h-5 px-1.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold justify-center tabular">
-                        <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
-                        ${unreadCount}
-                      </span>
-                    ` : ''}
+                  <div class="flex flex-col items-end gap-1 shrink-0">
+                    <span class="text-[11px] text-zinc-400">${formatTime(c.last_message_at)}</span>
+                    ${unread > 0 ? `<span class="min-w-5 h-5 px-1.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center">${unread}</span>` : ''}
                   </div>
                 </div>
               `;
@@ -1882,317 +1131,223 @@ function render() {
           </div>
         `}
       </main>
-      ${renderBottomTabs()}
+      ${renderBottomNav()}
     `;
     return;
   }
 
-  // SCREEN 6: CONTACT SEARCH
   if (State.screen === 'search') {
-    const out = State.searchOutcome;
-    container.innerHTML = `
-      ${renderHeader()}
+    app.innerHTML = `
+      ${renderTopHeader()}
       <main class="flex-1 overflow-y-auto p-4 max-w-lg mx-auto w-full space-y-4 screen-enter">
         <div>
-          <h2 class="text-lg font-bold tracking-tight">Search by Mobile Number</h2>
-          <p class="text-xs text-zinc-500">Queries via SHA-256 phone hash—raw numbers of other users are never exposed.</p>
+          <h2 class="text-lg font-bold tracking-tight">Find Registered User</h2>
+          <p class="text-xs text-zinc-500">Enter mobile number of a user who has registered on ORIGINAL.</p>
         </div>
 
-        <form onsubmit="runContactSearch(event)" class="flex gap-2">
-          <input id="search-input" type="tel" required value="${escapeHTML(State.searchTerm)}" placeholder="+91 9876543210" class="flex-1 px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
-          <button type="submit" class="px-5 py-3 rounded-2xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800 transition">
-            Search
-          </button>
+        <form onsubmit="searchUserByPhone(event)" class="flex gap-2">
+          <input id="search-phone-input" type="tel" value="${escapeHTML(State.searchQuery)}" placeholder="+91 9876543210" class="flex-1 px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" required />
+          <button type="submit" class="px-5 py-3 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">Search</button>
         </form>
 
-        ${out?.type === 'found' ? `
-          <div class="p-4 rounded-3xl border border-zinc-200 bg-zinc-50/70 flex items-center justify-between gap-3 screen-enter">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-11 h-11 rounded-full bg-zinc-950 text-white text-xs font-bold flex items-center justify-center shrink-0">
-                ${initials(out.user.display_name)}
+        ${State.searchResult?.status === 'found' ? `
+          <div class="p-4 rounded-3xl border border-zinc-200 bg-zinc-50/60 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-full bg-zinc-900 text-white font-semibold text-sm flex items-center justify-center">
+                ${getInitials(State.searchResult.user.display_name)}
               </div>
-              <div class="min-w-0">
-                <div class="font-bold text-sm text-zinc-950 truncate">${escapeHTML(out.user.display_name)}</div>
-                <div class="text-xs text-zinc-500 truncate">${escapeHTML(out.user.bio || 'Verified ORIGINAL account')}</div>
-                ${out.user.device_platform ? `<div class="text-[10px] text-zinc-400 mt-0.5">${escapeHTML(out.user.device_platform)}</div>` : ''}
+              <div>
+                <div class="font-bold text-sm">${escapeHTML(State.searchResult.user.display_name)}</div>
+                <div class="text-xs mono font-medium text-zinc-700">${escapeHTML(State.searchResult.user.phone_number || '')}</div>
               </div>
             </div>
-            <button type="button" onclick="openChatWith('${out.user.id}')" class="px-4 py-2.5 rounded-xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800 shrink-0">
-              Add & Chat
+            <button onclick="addContactAndOpenChat('${State.searchResult.user.id}')" class="px-4 py-2.5 rounded-xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800">
+              Message
             </button>
           </div>
-        ` : out?.type === 'not_found' ? `
-          <div class="p-5 rounded-2xl border border-zinc-200 text-center text-xs text-zinc-500">
-            No discoverable account matched that mobile number.
-          </div>
-        ` : out?.type === 'invalid' ? `
-          <div class="p-4 rounded-2xl border border-amber-200 bg-amber-50 text-xs text-amber-900">
-            Please enter a valid mobile number including country code.
+        ` : State.searchResult?.status === 'not_found' ? `
+          <div class="p-4 rounded-2xl border border-zinc-200 text-xs text-zinc-500 text-center">
+            Is number se abhi tak koi account register nahi hua hai. Pehle us user ko ORIGINAL par register aur login karwayein.
           </div>
         ` : ''}
       </main>
-      ${renderBottomTabs()}
+      ${renderBottomNav()}
     `;
     return;
   }
 
-  // SCREEN 7: CONTACT LIST
   if (State.screen === 'contacts') {
-    const me = State.currentUser.id;
-    const saved = State.db.contacts
-      .filter(c => c.owner_id === me)
-      .map(c => State.db.users.find(u => u.id === c.contact_id))
-      .filter(Boolean);
-
-    container.innerHTML = `
-      ${renderHeader()}
+    const myContacts = State.localDB.contacts.filter(c => c.owner_id === State.currentUser.id);
+    app.innerHTML = `
+      ${renderTopHeader()}
       <main class="flex-1 overflow-y-auto p-4 space-y-3 screen-enter">
         <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-lg font-bold tracking-tight">Contacts</h2>
-            <p class="text-[11px] text-zinc-500 tabular">${saved.length} saved contact${saved.length === 1 ? '' : 's'}</p>
-          </div>
-          <button type="button" onclick="State.searchOutcome=null; go('search');" class="px-3.5 py-2 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-xs font-semibold">
-            + Find by Number
-          </button>
+          <h2 class="text-lg font-bold tracking-tight">Saved Contacts (${myContacts.length})</h2>
+          <button onclick="State.screen='search'; render();" class="px-3 py-1.5 rounded-xl border border-zinc-200 text-xs font-semibold">+ Add</button>
         </div>
-
-        ${saved.length === 0 ? `
-          <div class="py-14 px-6 text-center border border-dashed border-zinc-200 rounded-3xl space-y-2">
-            <div class="text-sm font-bold">No contacts added yet</div>
-            <p class="text-xs text-zinc-500">Use Search to look up a friend by their registered mobile number.</p>
-          </div>
+        ${myContacts.length === 0 ? `
+          <p class="text-xs text-zinc-500 py-10 text-center">No contacts saved yet. Use Find User tab to search a registered number.</p>
         ` : `
-          <div class="divide-y divide-zinc-100 border border-zinc-200 rounded-3xl overflow-hidden bg-white">
-            ${saved.map(peer => {
-              const online = Boolean(peer.is_online && peer.show_online_status !== false);
+          <div class="divide-y divide-zinc-100 border border-zinc-200 rounded-3xl overflow-hidden">
+            ${myContacts.map(c => {
+              const peer = State.localDB.users.find(u => u.id === c.contact_id);
+              if (!peer) return '';
               return `
-                <div onclick="openChatWith('${peer.id}')" class="p-4 hover:bg-zinc-50 cursor-pointer flex items-center justify-between gap-3 transition">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <div class="relative shrink-0">
-                      <div class="w-10 h-10 rounded-full bg-zinc-950 text-white text-xs font-bold flex items-center justify-center">
-                        ${initials(peer.display_name)}
-                      </div>
-                      ${online ? `<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>` : ''}
-                    </div>
-                    <div class="min-w-0">
-                      <div class="text-sm font-semibold text-zinc-950 truncate">${escapeHTML(peer.display_name)}</div>
-                      <div class="text-[11px] text-zinc-500 truncate">${online ? 'Online' : 'Offline'} · ${escapeHTML(peer.device_platform || 'Device')}</div>
+                <div onclick="addContactAndOpenChat('${peer.id}')" class="p-4 hover:bg-zinc-50 cursor-pointer flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-zinc-900 text-white text-xs font-bold flex items-center justify-center">${getInitials(peer.display_name)}</div>
+                    <div>
+                      <div class="text-sm font-semibold">${escapeHTML(peer.display_name)}</div>
+                      <div class="text-xs mono text-zinc-600">${escapeHTML(peer.phone_number || '')}</div>
+                      <div class="text-[11px] text-zinc-500">${peer.is_online ? 'Online' : 'Offline'} · ${escapeHTML(peer.device || 'Mobile')}</div>
                     </div>
                   </div>
-                  <span class="text-xs font-semibold text-zinc-900 shrink-0">Message →</span>
+                  <span class="text-xs font-semibold text-zinc-900">Open Chat →</span>
                 </div>
               `;
             }).join('')}
           </div>
         `}
       </main>
-      ${renderBottomTabs()}
+      ${renderBottomNav()}
     `;
     return;
   }
 
-  // SCREEN 8: PRIVATE CHAT
   if (State.screen === 'chat') {
-    const peer = State.db.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId, display_name: 'Chat', is_online: false };
-    const online = Boolean(peer.is_online && peer.show_online_status !== false);
-    const threadMessages = State.db.messages
-      .filter(m => m.conversation_id === State.activeConversationId)
-      .sort((a, b) => a.created_at - b.created_at);
+    const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { display_name: 'Contact', phone_number: '' };
+    const msgs = State.localDB.messages.filter(m => m.conversation_id === State.activeConversationId);
 
-    container.innerHTML = `
-      <header class="safe-top px-4 py-3 border-b border-zinc-200/90 bg-white flex items-center justify-between shrink-0 z-20">
-        <div class="flex items-center gap-3 min-w-0">
-          <button type="button" onclick="go('home')" class="w-8 h-8 rounded-full hover:bg-zinc-100 flex items-center justify-center text-sm font-bold shrink-0">←</button>
-          <div class="relative shrink-0">
-            <div class="w-9 h-9 rounded-full bg-zinc-950 text-white text-xs font-bold flex items-center justify-center">
-              ${initials(peer.display_name)}
-            </div>
-            ${online ? `<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>` : ''}
-          </div>
-          <div class="min-w-0">
-            <div class="text-sm font-bold text-zinc-950 truncate">${escapeHTML(peer.display_name)}</div>
-            <div class="text-[11px] text-zinc-500 truncate">${online ? 'Online · Bit-Exact Ready' : 'Offline · Ready for Lossless Transfer'}</div>
+    app.innerHTML = `
+      <header class="safe-top px-4 py-3 border-b border-zinc-200 bg-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <button onclick="State.screen='home'; render();" class="w-8 h-8 rounded-full hover:bg-zinc-100 flex items-center justify-center text-sm font-bold">←</button>
+          <div class="w-9 h-9 rounded-full bg-zinc-900 text-white text-xs font-bold flex items-center justify-center">${getInitials(peer.display_name)}</div>
+          <div>
+            <div class="text-sm font-bold leading-tight">${escapeHTML(peer.display_name)}</div>
+            <div class="text-[11px] mono text-zinc-600">${escapeHTML(peer.phone_number || '')} · ${peer.is_online && peer.show_online_status !== false ? 'Online' : 'Offline'}</div>
           </div>
         </div>
-        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-          SHA-256
-        </span>
+        <span class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">SHA-256 Vault</span>
       </header>
 
-      <div id="chat-messages-container" class="flex-1 overflow-y-auto p-4 space-y-3 bg-zinc-50/40">
-        ${threadMessages.length === 0 ? `
-          <div class="text-center py-12 px-4">
-            <div class="inline-block px-3.5 py-2 rounded-2xl bg-white border border-zinc-200 text-xs text-zinc-500">
-              Tap <strong class="text-zinc-900">+</strong> below to send any photo, 4K video, or document in 100% original quality.
-            </div>
-          </div>
-        ` : threadMessages.map(m => {
-          const mine = m.sender_id === State.currentUser.id;
-          const media = m.media_file_id ? State.db.mediaFiles.find(x => x.id === m.media_file_id) : null;
-          const receiptLabel = m.status === 'seen' ? '✓✓ Seen' : m.status === 'delivered' ? '✓✓ Delivered' : '✓ Sent';
+      <div id="chat-scroll" class="flex-1 overflow-y-auto p-4 space-y-3 bg-zinc-50/40">
+        ${msgs.map(m => {
+          const isMine = m.sender_id === State.currentUser.id;
+          const media = m.media_file_id ? State.localDB.media.find(x => x.id === m.media_file_id) : null;
+          const ticks = m.status === 'seen' ? '✓✓ Seen' : m.status === 'delivered' ? '✓✓' : '✓';
 
           if (media) {
             return `
-              <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
-                <div class="w-full max-w-[88%] sm:max-w-sm rounded-3xl border ${mine ? 'bg-zinc-950 text-white border-zinc-950' : 'bg-white text-zinc-950 border-zinc-200'} p-4 shadow-2xs space-y-2.5">
+              <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
+                <div class="max-w-[82%] sm:max-w-sm p-3.5 rounded-3xl border ${isMine ? 'bg-zinc-950 text-white border-zinc-950' : 'bg-white text-zinc-950 border-zinc-200'} shadow-xs space-y-2.5">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${mine ? 'bg-white/15 text-emerald-300' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
-                      ORIGINAL ${escapeHTML(media.media_category)}
+                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${isMine ? 'bg-white/15 text-white' : 'bg-emerald-50 text-emerald-700'}">
+                      100% ORIGINAL ${escapeHTML(media.media_category)}
                     </span>
-                    <span class="text-[11px] mono opacity-75 tabular">${CryptoEngine.formatBytes(media.byte_size)}</span>
+                    <span class="text-[11px] opacity-70 mono">${CryptoEngine.formatBytes(media.byte_size)}</span>
                   </div>
-
-                  <div class="text-xs font-bold break-all">${escapeHTML(media.original_filename)}</div>
-                  <div class="text-[11px] opacity-70">
-                    ${escapeHTML(media.file_extension || 'RAW')} · ${escapeHTML(media.source_device || 'Device')}
-                  </div>
-                  <div class="text-[10px] mono opacity-60 truncate">SHA-256: ${escapeHTML(media.sha256_checksum)}</div>
-
-                  <div class="grid grid-cols-2 gap-2 pt-1">
-                    <button type="button" onclick="openPreviewFor('${media.id}')" class="py-2 px-3 rounded-xl text-xs font-semibold ${mine ? 'bg-white/15 hover:bg-white/25 text-white' : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-950'} transition">
+                  <div class="text-xs font-semibold break-all">${escapeHTML(media.original_filename)}</div>
+                  <div class="text-[10px] opacity-65 mono truncate">SHA256: ${media.sha256_checksum.slice(0, 20)}...</div>
+                  <div class="flex gap-2 pt-1">
+                    <button onclick="openMediaPreview('${media.id}')" class="flex-1 py-2 rounded-xl text-xs font-semibold ${isMine ? 'bg-white/15 hover:bg-white/25 text-white' : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-900'}">
                       Inspect
                     </button>
-                    <button type="button" onclick="downloadAndVerify('${media.id}')" class="py-2 px-3 rounded-xl text-xs font-semibold ${mine ? 'bg-emerald-500 hover:bg-emerald-400 text-white' : 'bg-zinc-950 hover:bg-zinc-800 text-white'} transition">
-                      Download
+                    <button onclick="triggerOriginalDownload('${media.id}')" class="flex-1 py-2 rounded-xl text-xs font-semibold ${isMine ? 'bg-emerald-500 text-white hover:bg-emerald-400' : 'bg-zinc-950 text-white hover:bg-zinc-800'}">
+                      Download Original
                     </button>
                   </div>
-
-                  <div class="text-[10px] opacity-60 text-right tabular">
-                    ${formatClock(m.created_at)} ${mine ? '· ' + receiptLabel : ''}
-                  </div>
+                  <div class="text-[10px] opacity-60 text-right">${formatTime(m.created_at)} ${isMine ? '· ' + ticks : ''}</div>
                 </div>
               </div>
             `;
           }
 
           return `
-            <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
-              <div class="max-w-[82%] sm:max-w-md px-4 py-2.5 rounded-3xl text-sm ${mine ? 'bg-zinc-950 text-white' : 'bg-white text-zinc-950 border border-zinc-200'} shadow-2xs">
-                <p class="leading-relaxed whitespace-pre-wrap break-words">${escapeHTML(m.body)}</p>
-                <div class="text-[10px] opacity-60 text-right mt-1 tabular">
-                  ${formatClock(m.created_at)} ${mine ? '· ' + receiptLabel : ''}
-                </div>
+            <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
+              <div class="max-w-[80%] px-4 py-2.5 rounded-3xl text-sm ${isMine ? 'bg-zinc-950 text-white' : 'bg-white border border-zinc-200 text-zinc-950'}">
+                <p class="leading-relaxed break-words">${escapeHTML(m.body)}</p>
+                <div class="text-[10px] opacity-60 text-right mt-1">${formatTime(m.created_at)} ${isMine ? '· ' + ticks : ''}</div>
               </div>
             </div>
           `;
         }).join('')}
       </div>
 
-      <div class="safe-bottom p-3 border-t border-zinc-200/90 bg-white shrink-0 z-20">
-        <form onsubmit="sendChatText(event)" class="flex items-center gap-2">
-          <label class="w-10 h-10 rounded-2xl bg-zinc-100 hover:bg-zinc-200 text-zinc-950 flex items-center justify-center cursor-pointer shrink-0 font-bold text-lg transition" title="Attach Photo, 4K Video or File">
+      <div class="safe-bottom p-3 border-t border-zinc-200 bg-white shrink-0">
+        <form onsubmit="sendTextMessage(event)" class="flex items-center gap-2">
+          <label class="w-10 h-10 rounded-2xl bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center cursor-pointer shrink-0 font-bold text-lg" title="Send Original Photo, Video or Document">
             +
-            <input type="file" accept="*/*" class="hidden" onchange="onSelectRawFile(this.files); this.value='';" />
+            <input type="file" accept="*/*" class="hidden" onchange="handleFileChosen(this.files)" />
           </label>
-          <input id="chat-input" type="text" autocomplete="off" placeholder="Write a message..." class="flex-1 px-4 py-2.5 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
-          <button type="submit" class="px-4 py-2.5 rounded-2xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800 transition shrink-0">
-            Send
-          </button>
+          <input id="chat-msg-input" type="text" placeholder="Message or tap + for original quality media..." class="flex-1 px-4 py-2.5 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
+          <button type="submit" class="px-4 py-2.5 rounded-2xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800 shrink-0">Send</button>
         </form>
       </div>
     `;
     return;
   }
 
-  // SCREEN 9: MEDIA UPLOAD
-  if (State.screen === 'upload') {
-    const f = State.pendingFile;
-    if (!f) {
-      go('chat');
-      return;
-    }
-
-    container.innerHTML = `
-      ${renderHeader()}
-      <main class="flex-1 overflow-y-auto px-6 py-8 max-w-md mx-auto w-full flex flex-col justify-center space-y-5 screen-enter">
-        <button type="button" onclick="cancelUploadProcess()" class="text-xs font-semibold text-zinc-500 hover:text-zinc-950 self-start">
-          ← Back to Chat
-        </button>
-
+  if (State.screen === 'upload' && State.pendingUploadFile) {
+    const f = State.pendingUploadFile;
+    app.innerHTML = `
+      ${renderTopHeader()}
+      <main class="flex-1 overflow-y-auto p-6 max-w-md mx-auto w-full flex flex-col justify-center space-y-5 screen-enter">
+        <button onclick="State.pendingUploadFile=null; State.screen='chat'; render();" class="text-xs font-medium text-zinc-500 self-start">← Cancel</button>
         <div>
-          <span class="inline-block text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-            Zero Compression · Exact Binary
-          </span>
-          <h2 class="text-xl font-bold tracking-tight mt-2">Confirm Original Transfer</h2>
-          <p class="text-xs text-zinc-500 mt-1">Uploaded without resizing, transcoding, or quality alteration.</p>
+          <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">UNCOMPRESSED BINARY MODE</span>
+          <h2 class="text-xl font-bold mt-2">Ready to Send Original File</h2>
+          <p class="text-xs text-zinc-500 mt-1">Zero resizing, zero bitrate reduction, exact metadata preserved.</p>
         </div>
 
-        <div class="p-4 rounded-3xl border border-zinc-200 bg-zinc-50/70 space-y-2.5 text-xs">
-          <div class="flex justify-between gap-3">
-            <span class="text-zinc-500 shrink-0">File Name</span>
-            <span class="font-bold text-zinc-950 break-all text-right">${escapeHTML(f.name)}</span>
-          </div>
-          <div class="flex justify-between gap-3">
-            <span class="text-zinc-500">Extension</span>
-            <span class="mono font-semibold">${escapeHTML(CryptoEngine.getExtension(f.name) || 'none')}</span>
-          </div>
-          <div class="flex justify-between gap-3">
-            <span class="text-zinc-500">Exact Size</span>
-            <span class="mono font-semibold tabular">${CryptoEngine.formatBytes(f.size)} (${f.size.toLocaleString()} B)</span>
-          </div>
-          <div class="flex justify-between gap-3">
-            <span class="text-zinc-500">MIME Type</span>
-            <span class="mono text-right truncate max-w-[60%]">${escapeHTML(f.type || 'application/octet-stream')}</span>
-          </div>
-          <div class="flex justify-between gap-3">
-            <span class="text-zinc-500">Source Device</span>
-            <span class="font-semibold">${escapeHTML(CryptoEngine.detectPlatform())}</span>
-          </div>
+        <div class="p-4 rounded-3xl border border-zinc-200 bg-zinc-50 space-y-2 text-xs">
+          <div class="flex justify-between"><span class="text-zinc-500">File Name</span><span class="font-semibold break-all text-right max-w-[60%]">${escapeHTML(f.name)}</span></div>
+          <div class="flex justify-between"><span class="text-zinc-500">Exact Size</span><span class="mono font-semibold">${CryptoEngine.formatBytes(f.size)} (${f.size.toLocaleString()} bytes)</span></div>
+          <div class="flex justify-between"><span class="text-zinc-500">Format / MIME</span><span class="mono">${escapeHTML(f.type || 'Raw Binary')}</span></div>
+          <div class="flex justify-between"><span class="text-zinc-500">Source Device</span><span class="font-medium">${CryptoEngine.detectPlatform()}</span></div>
         </div>
 
-        ${State.uploadInFlight || State.uploadProgress > 0 ? `
+        ${State.uploadProgress > 0 ? `
           <div class="space-y-2">
-            <div class="flex items-center justify-between text-xs font-semibold">
-              <span class="text-zinc-800">${escapeHTML(State.uploadStatusText)}</span>
-              <span class="mono tabular">${State.uploadProgress}%</span>
+            <div class="flex justify-between text-xs font-medium">
+              <span>${escapeHTML(State.uploadStage)}</span>
+              <span class="mono">${State.uploadProgress}%</span>
             </div>
-            <div class="w-full h-2.5 rounded-full bg-zinc-100 overflow-hidden border border-zinc-200">
+            <div class="w-full h-2.5 bg-zinc-100 rounded-full overflow-hidden">
               <div class="h-full bg-zinc-950 transition-all duration-200" style="width: ${State.uploadProgress}%"></div>
             </div>
           </div>
         ` : `
-          <div class="flex gap-2.5">
-            <button type="button" onclick="cancelUploadProcess()" class="px-4 py-3.5 rounded-2xl border border-zinc-200 text-xs font-semibold text-zinc-700 hover:bg-zinc-50">
-              Cancel
-            </button>
-            <button type="button" onclick="startLosslessUpload()" class="flex-1 py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800 transition">
-              Send Original File
-            </button>
-          </div>
+          <button onclick="executeLosslessUpload()" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">
+            Send 100% Original Quality Now
+          </button>
         `}
       </main>
     `;
     return;
   }
 
-  // SCREEN 10: MEDIA PREVIEW
   if (State.screen === 'preview') {
-    const media = State.db.mediaFiles.find(m => m.id === State.selectedMediaId);
-    container.innerHTML = `
-      ${renderHeader()}
-      <main class="flex-1 overflow-y-auto p-5 max-w-xl mx-auto w-full space-y-4 screen-enter">
-        <button type="button" onclick="go('chat')" class="text-xs font-semibold text-zinc-500 hover:text-zinc-950">
-          ← Back to Chat
-        </button>
-
-        <div id="preview-stage" class="p-4 rounded-3xl border border-zinc-200 bg-zinc-50/60 min-h-[180px] flex items-center justify-center text-xs text-zinc-500">
-          Loading media inspection view...
+    const media = State.localDB.media.find(m => m.id === State.selectedMediaId);
+    app.innerHTML = `
+      ${renderTopHeader()}
+      <main class="flex-1 overflow-y-auto p-5 max-w-lg mx-auto w-full space-y-4 screen-enter">
+        <button onclick="State.screen='chat'; render();" class="text-xs font-medium text-zinc-500">← Back to Chat</button>
+        <div id="preview-media-holder" class="p-4 rounded-3xl border border-zinc-200 bg-zinc-50 text-center text-xs text-zinc-500">
+          Original binary file ready for download (raw formats like .HEIC/.MOV download directly to native gallery).
         </div>
-
         ${media ? `
-          <div class="p-4 rounded-3xl border border-zinc-200 bg-white space-y-2 text-xs">
-            <div class="flex justify-between gap-2"><span class="text-zinc-500">File Name</span><span class="font-bold break-all text-right">${escapeHTML(media.original_filename)}</span></div>
-            <div class="flex justify-between gap-2"><span class="text-zinc-500">Exact Byte Size</span><span class="mono font-semibold tabular">${CryptoEngine.formatBytes(media.byte_size)} (${Number(media.byte_size).toLocaleString()} bytes)</span></div>
-            <div class="flex justify-between gap-2"><span class="text-zinc-500">Sent From</span><span class="font-semibold">${escapeHTML(media.source_device || 'Mobile')}</span></div>
-            <div class="pt-1">
-              <span class="text-zinc-500 block mb-1">Original SHA-256 Checksum</span>
-              <div class="mono text-[10px] bg-zinc-100 p-2.5 rounded-xl break-all select-all">${escapeHTML(media.sha256_checksum)}</div>
+          <div class="p-4 rounded-3xl border border-zinc-200 space-y-2 text-xs">
+            <div class="flex justify-between"><span class="text-zinc-500">Original File</span><span class="font-semibold">${escapeHTML(media.original_filename)}</span></div>
+            <div class="flex justify-between"><span class="text-zinc-500">Byte Size</span><span class="mono">${CryptoEngine.formatBytes(media.byte_size)}</span></div>
+            <div class="flex justify-between"><span class="text-zinc-500">Sender Platform</span><span>${escapeHTML(media.source_device || 'Mobile')}</span></div>
+            <div>
+              <span class="text-zinc-500 block mb-1">Original SHA-256 Fingerprint</span>
+              <div class="mono text-[10px] bg-zinc-100 p-2 rounded-xl break-all">${media.sha256_checksum}</div>
             </div>
           </div>
-
-          <button type="button" onclick="downloadAndVerify('${media.id}')" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800 transition">
-            Download Original & Verify SHA-256
+          <button onclick="triggerOriginalDownload('${media.id}')" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">
+            Download Byte-for-Byte Original
           </button>
         ` : ''}
       </main>
@@ -2200,213 +1355,140 @@ function render() {
     return;
   }
 
-  // SCREEN 11: DOWNLOAD & SHA-256 VERIFICATION
   if (State.screen === 'download') {
-    const res = State.downloadResult || { status: 'verifying', filename: '' };
-    container.innerHTML = `
-      ${renderHeader()}
-      <main class="flex-1 overflow-y-auto px-6 py-8 max-w-lg mx-auto w-full flex flex-col justify-center space-y-5 screen-enter">
-        <button type="button" onclick="go('chat')" class="text-xs font-semibold text-zinc-500 hover:text-zinc-950 self-start">
-          ← Back to Chat
-        </button>
+    const v = State.downloadVerification;
+    app.innerHTML = `
+      ${renderTopHeader()}
+      <main class="flex-1 overflow-y-auto p-6 max-w-lg mx-auto w-full flex flex-col justify-center space-y-5 screen-enter">
+        <button onclick="State.screen='chat'; render();" class="text-xs font-medium text-zinc-500 self-start">← Back to Chat</button>
 
-        ${res.status === 'verified' ? `
-          <div class="p-5 rounded-3xl border border-emerald-200 bg-emerald-50/60 space-y-3">
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold">
+        ${v?.status === 'verified' ? `
+          <div class="p-5 rounded-3xl bg-emerald-50 border border-emerald-200 space-y-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold">
               ✓ VERIFIED IDENTICAL — 0% QUALITY LOSS
             </div>
-            <h2 class="text-lg font-bold text-zinc-950 break-all">${escapeHTML(res.filename)}</h2>
-            <p class="text-xs text-zinc-700">
-              Saved with original filename & extension. SHA-256 digest and byte length match the sender's file byte for byte.
-            </p>
-            <div class="space-y-2 pt-1 text-xs">
+            <h2 class="text-lg font-bold text-emerald-950">${escapeHTML(v.filename)}</h2>
+            <p class="text-xs text-emerald-800">Every single byte downloaded matches the sender's original file checksum.</p>
+            <div class="space-y-2 pt-2 text-[11px]">
               <div>
-                <span class="text-[11px] font-semibold text-zinc-600">Sender SHA-256</span>
-                <div class="mono text-[10px] bg-white p-2 rounded-xl border border-emerald-200 break-all mt-0.5">${escapeHTML(res.expectedHash)}</div>
+                <span class="text-emerald-700 font-semibold">Sender Original SHA-256:</span>
+                <div class="mono text-[10px] bg-white p-2 rounded-xl break-all border border-emerald-200 mt-0.5">${v.expectedHash}</div>
               </div>
               <div>
-                <span class="text-[11px] font-semibold text-zinc-600">Downloaded SHA-256</span>
-                <div class="mono text-[10px] bg-white p-2 rounded-xl border border-emerald-200 break-all mt-0.5">${escapeHTML(res.actualHash)}</div>
+                <span class="text-emerald-700 font-semibold">Downloaded File SHA-256:</span>
+                <div class="mono text-[10px] bg-white p-2 rounded-xl break-all border border-emerald-200 mt-0.5">${v.actualHash}</div>
               </div>
-              <div class="flex justify-between font-semibold text-zinc-900 pt-1 tabular">
-                <span>Byte Count</span>
-                <span class="mono">${res.actualBytes.toLocaleString()} / ${res.expectedBytes.toLocaleString()} B</span>
+              <div class="flex justify-between font-semibold text-emerald-900 pt-1">
+                <span>Exact Byte Count:</span>
+                <span class="mono">${v.actualBytes.toLocaleString()} / ${v.expectedBytes.toLocaleString()} bytes</span>
               </div>
             </div>
           </div>
-        ` : res.status === 'mismatch' ? `
-          <div class="p-5 rounded-3xl border border-red-200 bg-red-50 space-y-2">
-            <div class="text-sm font-bold text-red-700">Checksum Mismatch Detected</div>
-            <p class="text-xs text-red-600">Downloaded bytes did not match the recorded SHA-256 hash.</p>
-          </div>
-        ` : res.status === 'unavailable' ? `
-          <div class="p-5 rounded-3xl border border-zinc-200 bg-zinc-50 space-y-2 text-center">
-            <div class="text-sm font-bold text-zinc-900">Binary Not Present in Local Vault</div>
-            <p class="text-xs text-zinc-500">Connect Supabase Live Cloud in the top bar to download files across separate browsers or devices.</p>
-          </div>
         ` : `
-          <div class="p-6 rounded-3xl border border-zinc-200 text-center text-xs text-zinc-600">
-            Retrieving unmodified binary and computing SHA-256 checksum...
-          </div>
+          <div class="p-6 rounded-3xl border border-zinc-200 text-center text-sm">Verifying SHA-256 binary integrity...</div>
         `}
       </main>
     `;
     return;
   }
 
-  // SCREEN 12: USER PROFILE
   if (State.screen === 'profile') {
     const u = State.currentUser;
-    container.innerHTML = `
-      ${renderHeader()}
-      <main class="flex-1 overflow-y-auto p-5 max-w-md mx-auto w-full space-y-5 screen-enter">
+    app.innerHTML = `
+      ${renderTopHeader()}
+      <main class="flex-1 overflow-y-auto p-6 max-w-md mx-auto w-full space-y-5 screen-enter">
         <div class="flex items-center gap-4">
-          <div class="w-16 h-16 rounded-full bg-zinc-950 text-white text-xl font-bold flex items-center justify-center shrink-0">
-            ${initials(u.display_name)}
-          </div>
-          <div class="min-w-0">
-            <h2 class="text-lg font-bold text-zinc-950 truncate">${escapeHTML(u.display_name)}</h2>
-            <p class="text-xs text-zinc-500 mono truncate">${escapeHTML(u.phone_number)}</p>
-            <span class="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-zinc-100 text-zinc-700">
-              ${escapeHTML(u.device_platform || CryptoEngine.detectPlatform())}
-            </span>
+          <div class="w-16 h-16 rounded-full bg-zinc-950 text-white text-xl font-bold flex items-center justify-center">${getInitials(u.display_name)}</div>
+          <div>
+            <h2 class="text-lg font-bold">${escapeHTML(u.display_name)}</h2>
+            <p class="text-sm font-semibold text-zinc-800 mono">${escapeHTML(u.phone_number || 'No number')}</p>
+            <span class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded bg-zinc-100 text-zinc-700">${escapeHTML(u.device || CryptoEngine.detectPlatform())}</span>
           </div>
         </div>
 
-        <form onsubmit="saveProfileChanges(event)" class="p-4 rounded-3xl border border-zinc-200 bg-white space-y-3.5">
-          <div>
-            <label class="block text-xs font-semibold text-zinc-700 mb-1">Display Name</label>
-            <input id="prof-name" type="text" required value="${escapeHTML(u.display_name)}" class="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-zinc-700 mb-1">Bio</label>
-            <input id="prof-bio" type="text" value="${escapeHTML(u.bio || '')}" class="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
-          </div>
-          <button type="submit" class="w-full py-3 rounded-2xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800 transition">
-            Save Profile
-          </button>
-        </form>
+        <div class="p-4 rounded-3xl border border-zinc-200 space-y-3 text-xs">
+          <div class="flex justify-between"><span class="text-zinc-500">Mobile Number</span><span class="mono font-semibold">${escapeHTML(u.phone_number || '')}</span></div>
+          <div class="flex justify-between"><span class="text-zinc-500">Account ID</span><span class="mono">${u.id.slice(0, 14)}...</span></div>
+          <div class="flex justify-between"><span class="text-zinc-500">Transfer Engine</span><span class="font-semibold text-emerald-700">Raw Binary (0% Compression)</span></div>
+        </div>
 
-        <button type="button" onclick="logoutUser(true)" class="w-full py-3.5 rounded-2xl border border-red-200 text-red-600 text-xs font-bold hover:bg-red-50 transition">
-          Log Out of This Device
+        <button onclick="logoutUser()" class="w-full py-3.5 rounded-2xl border border-red-200 text-red-600 text-sm font-semibold hover:bg-red-50">
+          Log Out of Device
         </button>
       </main>
-      ${renderBottomTabs()}
+      ${renderBottomNav()}
     `;
     return;
   }
 
-  // SCREEN 13: PRIVACY & SECURITY SETTINGS
   if (State.screen === 'security') {
     const u = State.currentUser;
-    const mySessions = State.db.sessions.filter(s => s.user_id === u.id && !s.revoked);
-
-    container.innerHTML = `
-      ${renderHeader()}
+    app.innerHTML = `
+      ${renderTopHeader()}
       <main class="flex-1 overflow-y-auto p-4 max-w-lg mx-auto w-full space-y-4 screen-enter">
-        <div>
-          <h2 class="text-lg font-bold tracking-tight">Privacy & Security</h2>
-          <p class="text-xs text-zinc-500">Control discoverability, receipts, sessions, and cloud storage.</p>
-        </div>
+        <h2 class="text-lg font-bold tracking-tight">Privacy & Security</h2>
 
-        <div class="border border-zinc-200 rounded-3xl divide-y divide-zinc-100 overflow-hidden bg-white text-xs">
-          <label class="p-4 flex items-center justify-between gap-3 cursor-pointer">
+        <div class="border border-zinc-200 rounded-3xl divide-y divide-zinc-100 overflow-hidden text-xs">
+          <label class="p-4 flex items-center justify-between cursor-pointer">
             <div>
-              <div class="font-semibold text-sm text-zinc-950">Discoverable by Mobile Number</div>
-              <div class="text-zinc-500">Allow users who search your exact number to find you</div>
+              <div class="font-semibold text-sm">Discoverable by Mobile Number</div>
+              <div class="text-zinc-500">Allow users who search ${escapeHTML(u.phone_number || 'your number')} to find you</div>
             </div>
-            <input type="checkbox" ${u.allow_phone_discovery !== false ? 'checked' : ''} onchange="updatePrivacyFlag('allow_phone_discovery', this.checked)" class="w-4 h-4 accent-zinc-950 shrink-0" />
+            <input type="checkbox" ${u.allow_phone_discovery !== false ? 'checked' : ''} onchange="togglePrivacy('allow_phone_discovery', this.checked)" class="w-4 h-4 accent-zinc-950" />
           </label>
 
-          <label class="p-4 flex items-center justify-between gap-3 cursor-pointer">
+          <label class="p-4 flex items-center justify-between cursor-pointer">
             <div>
-              <div class="font-semibold text-sm text-zinc-950">Online Status</div>
-              <div class="text-zinc-500">Show active status to your contacts</div>
+              <div class="font-semibold text-sm">Online Status</div>
+              <div class="text-zinc-500">Show when you are active in chats</div>
             </div>
-            <input type="checkbox" ${u.show_online_status !== false ? 'checked' : ''} onchange="updatePrivacyFlag('show_online_status', this.checked)" class="w-4 h-4 accent-zinc-950 shrink-0" />
+            <input type="checkbox" ${u.show_online_status !== false ? 'checked' : ''} onchange="togglePrivacy('show_online_status', this.checked)" class="w-4 h-4 accent-zinc-950" />
           </label>
 
-          <label class="p-4 flex items-center justify-between gap-3 cursor-pointer">
+          <label class="p-4 flex items-center justify-between cursor-pointer">
             <div>
-              <div class="font-semibold text-sm text-zinc-950">Read Receipts</div>
+              <div class="font-semibold text-sm">Read Receipts (Seen Ticks)</div>
               <div class="text-zinc-500">Send seen confirmation when opening messages</div>
             </div>
-            <input type="checkbox" ${u.show_read_receipts !== false ? 'checked' : ''} onchange="updatePrivacyFlag('show_read_receipts', this.checked)" class="w-4 h-4 accent-zinc-950 shrink-0" />
+            <input type="checkbox" ${u.show_read_receipts !== false ? 'checked' : ''} onchange="togglePrivacy('show_read_receipts', this.checked)" class="w-4 h-4 accent-zinc-950" />
           </label>
         </div>
 
-        <div class="p-4 rounded-3xl border border-zinc-200 bg-white space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-zinc-950">Active Device Sessions (${mySessions.length})</span>
-            <button type="button" onclick="openCloudModal()" class="text-[11px] font-semibold text-zinc-700 underline">
-              Cloud & SQL Setup
-            </button>
-          </div>
-          <div class="divide-y divide-zinc-100 text-xs">
-            ${mySessions.map(s => `
-              <div class="py-2.5 flex items-center justify-between gap-2">
-                <div>
-                  <div class="font-semibold text-zinc-900">${escapeHTML(s.device_label || s.platform || 'Session')} ${s.id === tabId ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 ml-1">Current</span>' : ''}</div>
-                  <div class="text-[11px] text-zinc-400 mono">ID: ${escapeHTML(s.id.slice(0, 16))}</div>
-                </div>
-                <button type="button" onclick="revokeDeviceSession('${s.id}')" class="px-3 py-1.5 rounded-xl border border-zinc-200 hover:bg-red-50 hover:border-red-200 hover:text-red-600 text-[11px] font-semibold transition">
-                  Revoke
-                </button>
-              </div>
-            `).join('')}
-          </div>
+        <div class="p-4 rounded-3xl border border-zinc-200 bg-zinc-50 space-y-2 text-xs">
+          <div class="font-bold text-zinc-900">Production Security Architecture</div>
+          <p class="text-zinc-600">• Registered mobile numbers displayed on your profile, contacts, and active chats.</p>
+          <p class="text-zinc-600">• Private storage bucket with zero transcoding or compression.</p>
+          <p class="text-zinc-600">• Client-side Web Crypto SHA-256 verification on every transfer.</p>
         </div>
       </main>
-      ${renderBottomTabs()}
+      ${renderBottomNav()}
     `;
   }
 }
 
-// ============================================================================
-// 11. BOOTSTRAP & SESSION RESTORATION
-// ============================================================================
-(async function initApp() {
-  loadDB();
-  initSupabase();
+function togglePrivacy(key, val) {
+  if (!State.currentUser) return;
+  State.currentUser[key] = val;
+  const u = State.localDB.users.find(x => x.id === State.currentUser.id);
+  if (u) { u[key] = val; saveLocalDB(); }
+  toast('Privacy setting updated');
+}
 
-  const sessionRaw = localStorage.getItem(KEYS.SESSION) || sessionStorage.getItem(KEYS.SESSION);
-  if (sessionRaw) {
-    try {
-      const parsed = JSON.parse(sessionRaw);
-      const user = State.db.users.find(u => u.id === parsed.userId);
-      if (user) {
-        State.currentUser = user;
-        if (!isCurrentSessionRevoked()) {
-          user.is_online = true;
-          user.last_seen = Date.now();
-          user.device_platform = CryptoEngine.detectPlatform();
-          registerCurrentSessionRecord(user);
-          State.screen = 'home';
-          if (State.supabase) await syncFromSupabase();
-        } else {
-          localStorage.removeItem(KEYS.SESSION);
-          sessionStorage.removeItem(KEYS.SESSION);
-          State.currentUser = null;
-        }
-      }
-    } catch (err) {
-      console.error('Session restore error:', err);
+(function bootstrap() {
+  initLocalDB();
+  initSupabaseClient();
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION) || sessionStorage.getItem(STORAGE_KEYS.SESSION) || 'null');
+  if (saved?.userId) {
+    const found = State.localDB.users.find(u => u.id === saved.userId);
+    if (found) {
+      found.is_online = true;
+      saveLocalDB();
+      State.currentUser = found;
+      State.screen = 'home';
     }
   }
-
-  window.addEventListener('beforeunload', () => {
-    if (State.currentUser) {
-      const u = State.db.users.find(x => x.id === State.currentUser.id);
-      if (u) {
-        u.last_seen = Date.now();
-        persistDB(true);
-      }
-    }
-  });
-
   render();
 })();
 </script>
 </body>
 </html>
-```
