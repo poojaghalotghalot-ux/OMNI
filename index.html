@@ -193,32 +193,35 @@ const CryptoEngine = {
   }
 };
 
+function cleanToken(str) {
+  return String(str || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 24);
+}
+
 function makePairThreadId(userA, userB) {
-  const kA = CryptoEngine.phoneKey10(userA?.phone_number) || String(userA?.id || userA).replace(/[^a-zA-Z0-9]/g, '');
-  const kB = CryptoEngine.phoneKey10(userB?.phone_number) || String(userB?.id || userB).replace(/[^a-zA-Z0-9]/g, '');
+  const kA = CryptoEngine.phoneKey10(userA?.phone_number) || cleanToken(userA?.id || userA);
+  const kB = CryptoEngine.phoneKey10(userB?.phone_number) || cleanToken(userB?.id || userB);
   const [first, second] = [kA, kB].sort();
-  return `orig_chat_${first}_${second}`;
+  return `origroom${first}x${second}`;
 }
 
 function makeInboxTopic(user) {
-  const k = CryptoEngine.phoneKey10(user?.phone_number) || String(user?.id || '').replace(/[^a-zA-Z0-9]/g, '');
-  return `orig_inbox_${k}`;
+  const k = CryptoEngine.phoneKey10(user?.phone_number) || cleanToken(user?.id || '');
+  return `originbox${k}`;
 }
 
 function makeProfileTopic(phoneOrKey) {
-  const k = CryptoEngine.phoneKey10(phoneOrKey) || String(phoneOrKey || '').replace(/[^a-zA-Z0-9]/g, '');
-  return `orig_prof_${k}`;
+  const k = CryptoEngine.phoneKey10(phoneOrKey) || cleanToken(phoneOrKey || '');
+  return `origprof${k}`;
 }
 
 const RelaySync = {
   seenEnvelopeIds: new Set(),
-  eventSource: null,
-  activeStreamTopic: null,
+  lastPollUnixSec: Math.floor((Date.now() - 86400000) / 1000),
 
   async publishJson(topic, obj) {
     if (!topic) return false;
     try {
-      const res = await fetch(`${NTFY_BASE}/${encodeURIComponent(topic)}`, {
+      const res = await fetch(`${NTFY_BASE}/${topic}`, {
         method: 'POST',
         body: JSON.stringify(obj)
       });
@@ -235,7 +238,7 @@ const RelaySync = {
       kind: 'profile',
       id: user.id,
       display_name: user.display_name,
-      phone_number: user.phone_number,
+      phone_number: CryptoEngine.normalizePhone(user.phone_number),
       is_online: true,
       updated_at: Date.now()
     });
@@ -243,9 +246,9 @@ const RelaySync = {
 
   async lookupProfile(rawQuery) {
     const topic = makeProfileTopic(rawQuery);
-    if (!topic || topic.length < 12) return null;
+    if (!topic || topic.length < 10) return null;
     try {
-      const res = await fetch(`${NTFY_BASE}/${encodeURIComponent(topic)}/json?poll=1&since=48h`);
+      const res = await fetch(`${NTFY_BASE}/${topic}/json?poll=1&since=all`);
       if (!res.ok) return null;
       const text = await res.text();
       const lines = text.trim().split('\n').filter(Boolean);
@@ -254,7 +257,9 @@ const RelaySync = {
           const pkt = JSON.parse(lines[i]);
           if (pkt.event === 'message' && pkt.message) {
             const inner = JSON.parse(pkt.message);
-            if (inner && inner.id && inner.phone_number) return inner;
+            if (inner && inner.id && inner.phone_number) {
+              return { ...inner, phone_number: CryptoEngine.normalizePhone(inner.phone_number) };
+            }
           }
         } catch (_) {}
       }
@@ -263,18 +268,20 @@ const RelaySync = {
   },
 
   async sendEnvelope(targetUser, envelope) {
-    const threadId = makePairThreadId(State.currentUser, targetUser);
-    const inboxTopic = makeInboxTopic(targetUser);
+    const normTargetPhone = CryptoEngine.normalizePhone(targetUser?.phone_number);
+    const targetObj = { ...targetUser, phone_number: normTargetPhone };
+    const threadId = makePairThreadId(State.currentUser, targetObj);
+    const inboxTopic = makeInboxTopic(targetObj);
     const senderInboxTopic = makeInboxTopic(State.currentUser);
     const payload = {
-      kind: 'chat_msg',
+      kind: 'chatmsg',
       thread_id: threadId,
       sender_id: State.currentUser.id,
       sender_name: State.currentUser.display_name,
-      sender_phone: State.currentUser.phone_number,
-      recipient_id: targetUser?.id || '',
-      recipient_name: targetUser?.display_name || '',
-      recipient_phone: targetUser?.phone_number || '',
+      sender_phone: CryptoEngine.normalizePhone(State.currentUser.phone_number),
+      recipient_id: targetObj?.id || '',
+      recipient_name: targetObj?.display_name || '',
+      recipient_phone: normTargetPhone,
       ...envelope
     };
     this.seenEnvelopeIds.add(payload.id);
@@ -285,56 +292,38 @@ const RelaySync = {
     ]);
   },
 
-  async pollTopic(topic, sinceParam = '2h') {
+  async pollTopic(topic, sinceParam = null) {
     if (!topic) return [];
+    const sinceVal = sinceParam || String(Math.max(0, this.lastPollUnixSec - 30));
     try {
-      const res = await fetch(`${NTFY_BASE}/${encodeURIComponent(topic)}/json?poll=1&since=${encodeURIComponent(sinceParam)}`);
+      const res = await fetch(`${NTFY_BASE}/${topic}/json?poll=1&since=${encodeURIComponent(sinceVal)}`);
       if (!res.ok) return [];
       const text = await res.text();
       const out = [];
+      let maxTime = this.lastPollUnixSec;
       for (const line of text.split('\n')) {
         const trimmed = line.trim();
         if (!trimmed) continue;
         try {
           const pkt = JSON.parse(trimmed);
+          if (typeof pkt.time === 'number' && pkt.time > maxTime) {
+            maxTime = pkt.time;
+          }
           if (pkt.event === 'message' && pkt.message) {
             const inner = JSON.parse(pkt.message);
-            if (inner && inner.id && inner.kind === 'chat_msg') {
+            if (inner && inner.id && inner.kind === 'chatmsg') {
               out.push(inner);
             }
           }
         } catch (_) {}
       }
+      if (maxTime > this.lastPollUnixSec) {
+        this.lastPollUnixSec = maxTime;
+      }
       return out;
     } catch (_) {
       return [];
     }
-  },
-
-  connectLiveStream() {
-    if (!State.currentUser) return;
-    const myInbox = makeInboxTopic(State.currentUser);
-    if (this.eventSource && this.activeStreamTopic === myInbox) return;
-    if (this.eventSource) {
-      this.eventSource.close();
-      this.eventSource = null;
-    }
-    this.activeStreamTopic = myInbox;
-    try {
-      const es = new EventSource(`${NTFY_BASE}/${encodeURIComponent(myInbox)}/sse?since=5m`);
-      es.onmessage = (evt) => {
-        try {
-          const pkt = JSON.parse(evt.data);
-          if (pkt.event === 'message' && pkt.message) {
-            const inner = JSON.parse(pkt.message);
-            if (inner && inner.id && inner.kind === 'chat_msg') {
-              ingestIncomingEnvelope(inner);
-            }
-          }
-        } catch (_) {}
-      };
-      this.eventSource = es;
-    } catch (_) {}
   }
 };
 
@@ -469,29 +458,30 @@ function isTypingNow() {
 
 function ingestIncomingEnvelope(item) {
   if (!State.currentUser || !item || !item.id) return false;
+  if (State.localDB.messages.some(m => m.id === item.id)) return false;
+
   const me = State.currentUser;
   const myKey = CryptoEngine.phoneKey10(me.phone_number);
   const senderKey = CryptoEngine.phoneKey10(item.sender_phone);
   const recipientKey = CryptoEngine.phoneKey10(item.recipient_phone);
 
-  const isForMe =
-    item.recipient_id === me.id ||
-    (myKey && recipientKey && myKey === recipientKey) ||
+  const iAmSender =
     item.sender_id === me.id ||
-    (myKey && senderKey && myKey === senderKey);
+    (myKey && senderKey && myKey === senderKey && (!recipientKey || recipientKey !== myKey));
 
-  if (!isForMe) return false;
-
-  const iAmSender = item.sender_id === me.id || (myKey && senderKey && myKey === senderKey);
+  const peerKey = iAmSender ? recipientKey : senderKey;
   const peerId = iAmSender
-    ? (item.recipient_id || ('usr_' + (recipientKey || crypto.randomUUID())))
-    : (item.sender_id || ('usr_' + (senderKey || crypto.randomUUID())));
-  const peerName = iAmSender ? (item.recipient_name || item.recipient_phone || 'User') : (item.sender_name || item.sender_phone || 'User');
-  const peerPhone = iAmSender ? (item.recipient_phone || '') : (item.sender_phone || '');
+    ? (item.recipient_id || ('usr_' + (peerKey || crypto.randomUUID())))
+    : (item.sender_id || ('usr_' + (peerKey || crypto.randomUUID())));
+  const peerName = iAmSender
+    ? (item.recipient_name || item.recipient_phone || 'User')
+    : (item.sender_name || item.sender_phone || 'User');
+  const peerPhone = CryptoEngine.normalizePhone(iAmSender ? (item.recipient_phone || '') : (item.sender_phone || ''));
 
   let peerUser = State.localDB.users.find(u =>
-    u.id === peerId || (peerPhone && CryptoEngine.phoneKey10(u.phone_number) === CryptoEngine.phoneKey10(peerPhone))
+    (peerKey && CryptoEngine.phoneKey10(u.phone_number) === peerKey) || u.id === peerId
   );
+
   if (!peerUser) {
     peerUser = {
       id: peerId,
@@ -522,6 +512,7 @@ function ingestIncomingEnvelope(item) {
     (c.participant_one === me.id && c.participant_two === peerUser.id) ||
     (c.participant_one === peerUser.id && c.participant_two === me.id)
   );
+
   if (!conv) {
     conv = {
       id: threadId,
@@ -531,22 +522,27 @@ function ingestIncomingEnvelope(item) {
       last_message_preview: item.preview || item.body || ''
     };
     State.localDB.conversations.push(conv);
+  } else {
+    conv.id = threadId;
   }
-
-  if (State.localDB.messages.some(m => m.id === item.id)) return false;
 
   if (item.media && !State.localDB.media.some(x => x.id === item.media.id)) {
-    State.localDB.media.push(item.media);
+    State.localDB.media.push({ ...item.media, conversation_id: threadId });
   }
+
+  const isViewingThisThread = State.screen === 'chat' && (
+    State.activeConversationId === threadId ||
+    CryptoEngine.phoneKey10(State.localDB.users.find(u => u.id === State.activePeerId)?.phone_number) === peerKey
+  );
 
   State.localDB.messages.push({
     id: item.id,
-    conversation_id: conv.id,
+    conversation_id: threadId,
     sender_id: iAmSender ? me.id : peerUser.id,
     message_type: item.message_type || 'text',
     body: item.body || '',
     media_file_id: item.media_file_id || null,
-    status: iAmSender ? 'delivered' : (State.screen === 'chat' && State.activeConversationId === conv.id ? 'seen' : 'delivered'),
+    status: iAmSender ? 'delivered' : (isViewingThisThread ? 'seen' : 'delivered'),
     created_at: item.created_at || Date.now()
   });
 
@@ -556,12 +552,14 @@ function ingestIncomingEnvelope(item) {
 
   if (!iAmSender && !RelaySync.seenEnvelopeIds.has(item.id)) {
     RelaySync.seenEnvelopeIds.add(item.id);
-    toast(`New message from ${peerUser.display_name}`, 'info');
+    if (!isViewingThisThread) {
+      toast(`New message from ${peerUser.display_name}`, 'info');
+    }
   }
   return true;
 }
 
-async function pullIncomingCrossDeviceMessages() {
+async function pullIncomingCrossDeviceMessages(forceFullWindow = false) {
   if (!State.currentUser) return false;
   const myInbox = makeInboxTopic(State.currentUser);
   const topics = new Set([myInbox]);
@@ -580,8 +578,9 @@ async function pullIncomingCrossDeviceMessages() {
   });
 
   let addedAny = false;
+  const sinceOverride = forceFullWindow ? '24h' : null;
   for (const t of topics) {
-    const items = await RelaySync.pollTopic(t, '6h');
+    const items = await RelaySync.pollTopic(t, sinceOverride);
     for (const item of items) {
       if (ingestIncomingEnvelope(item)) addedAny = true;
     }
@@ -589,27 +588,25 @@ async function pullIncomingCrossDeviceMessages() {
 
   if (addedAny && !isTypingNow()) {
     const prevScroll = document.getElementById('chat-scroll');
-    const wasAtBottom = prevScroll ? (prevScroll.scrollHeight - prevScroll.scrollTop - prevScroll.clientHeight < 120) : true;
+    const wasAtBottom = prevScroll ? (prevScroll.scrollHeight - prevScroll.scrollTop - prevScroll.clientHeight < 140) : true;
     render();
     if (wasAtBottom) {
       setTimeout(() => {
         const box = document.getElementById('chat-scroll');
         if (box) box.scrollTop = box.scrollHeight;
-      }, 25);
+      }, 20);
     }
   }
   return addedAny;
 }
 
 function startBackgroundSyncLoop() {
-  RelaySync.connectLiveStream();
   if (syncTimer) clearInterval(syncTimer);
   syncTimer = setInterval(() => {
     if (State.currentUser) {
-      RelaySync.connectLiveStream();
-      pullIncomingCrossDeviceMessages();
+      pullIncomingCrossDeviceMessages(false);
     }
-  }, 2000);
+  }, 1000);
 }
 
 function buildUserQRPayload(user) {
@@ -617,7 +614,7 @@ function buildUserQRPayload(user) {
     app: 'ORIGINAL_ID_V1',
     id: user.id,
     display_name: user.display_name,
-    phone_number: user.phone_number
+    phone_number: CryptoEngine.normalizePhone(user.phone_number)
   });
 }
 
@@ -656,7 +653,7 @@ async function handleDecodedQRText(rawText) {
   const peerPhone = parsed?.phone_number ? CryptoEngine.normalizePhone(parsed.phone_number) : '';
   const peerName = parsed?.display_name || peerPhone || 'ORIGINAL User';
 
-  if (State.currentUser && (peerId === State.currentUser.id || (peerPhone && peerPhone === State.currentUser.phone_number))) {
+  if (State.currentUser && (peerId === State.currentUser.id || (peerPhone && CryptoEngine.phoneKey10(peerPhone) === CryptoEngine.phoneKey10(State.currentUser.phone_number)))) {
     stopQRScanner();
     render();
     return toast('Yeh aapki khud ki ID ka QR code hai', 'info');
@@ -684,10 +681,12 @@ async function handleDecodedQRText(rawText) {
     matchedUser = {
       id: peerId || ('usr_qr_' + crypto.randomUUID()),
       display_name: peerName,
-      phone_number: peerPhone || '',
+      phone_number: peerPhone,
       is_online: true,
       created_at: Date.now()
     };
+  } else {
+    matchedUser.phone_number = CryptoEngine.normalizePhone(matchedUser.phone_number || peerPhone);
   }
 
   if (!State.localDB.users.some(u => u.id === matchedUser.id)) {
@@ -985,7 +984,7 @@ async function handleDirectRegister(e) {
   localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: existing.id, remember: true }));
   State.screen = 'home';
   startBackgroundSyncLoop();
-  await pullIncomingCrossDeviceMessages();
+  await pullIncomingCrossDeviceMessages(true);
   toast('Account ready! Search by number or scan QR.', 'success');
   render();
 }
@@ -1028,7 +1027,7 @@ async function handleLogin(e) {
       if (remember) localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: State.currentUser.id, remember: true }));
       State.screen = 'home';
       startBackgroundSyncLoop();
-      await pullIncomingCrossDeviceMessages();
+      await pullIncomingCrossDeviceMessages(true);
       toast('Logged in!', 'success');
       return render();
     }
@@ -1053,7 +1052,7 @@ async function handleLogin(e) {
   }
   State.screen = 'home';
   startBackgroundSyncLoop();
-  await pullIncomingCrossDeviceMessages();
+  await pullIncomingCrossDeviceMessages(true);
   toast(`Welcome back, ${user.display_name}`, 'success');
   render();
 }
@@ -1077,10 +1076,6 @@ async function handleDirectResetPassword(e) {
 async function logoutUser() {
   stopQRScanner();
   State.scannedProfile = null;
-  if (RelaySync.eventSource) {
-    RelaySync.eventSource.close();
-    RelaySync.eventSource = null;
-  }
   if (State.currentUser) {
     const u = State.localDB.users.find(x => x.id === State.currentUser.id);
     if (u) { u.is_online = false; u.last_seen = Date.now(); saveLocalDB(); }
@@ -1119,6 +1114,7 @@ async function searchUserByPhone(e) {
           String(p.display_name || '').toLowerCase().includes(raw.toLowerCase());
       });
       if (match) {
+        match.phone_number = CryptoEngine.normalizePhone(match.phone_number);
         if (!State.localDB.users.some(u => u.id === match.id)) {
           State.localDB.users.push({ ...match, created_at: Date.now() });
           saveLocalDB();
@@ -1140,7 +1136,7 @@ async function searchUserByPhone(e) {
   if (!found && queryKey10.length >= 7) {
     const relayed = await RelaySync.lookupProfile(raw);
     if (relayed && relayed.id !== State.currentUser.id) {
-      found = { ...relayed, created_at: Date.now() };
+      found = { ...relayed, phone_number: CryptoEngine.normalizePhone(relayed.phone_number), created_at: Date.now() };
       if (!State.localDB.users.some(u => u.id === found.id)) {
         State.localDB.users.push(found);
         saveLocalDB();
@@ -1182,20 +1178,23 @@ async function addContactAndOpenChat(peerId) {
       last_message_preview: 'Same quality chat ready'
     };
     State.localDB.conversations.push(conv);
+  } else {
+    conv.id = threadId;
   }
   saveLocalDB();
-  await pullIncomingCrossDeviceMessages();
-  openConversation(conv.id, peerId);
+  openConversation(threadId, peerId);
 }
 
 function openConversation(convId, peerId) {
   stopQRScanner();
-  State.activeConversationId = convId;
+  const peer = State.localDB.users.find(u => u.id === peerId) || { id: peerId };
+  const threadId = makePairThreadId(State.currentUser, peer) || convId;
+  State.activeConversationId = threadId;
   State.activePeerId = peerId;
   State.screen = 'chat';
-  markConversationSeen(convId);
+  markConversationSeen(threadId);
   render();
-  pullIncomingCrossDeviceMessages();
+  pullIncomingCrossDeviceMessages(true);
   setTimeout(() => {
     const box = document.getElementById('chat-scroll');
     if (box) box.scrollTop = box.scrollHeight;
@@ -1218,13 +1217,15 @@ async function sendTextMessage(e) {
   e.preventDefault();
   const input = document.getElementById('chat-msg-input');
   const text = input.value.trim();
-  if (!text || !State.activeConversationId) return;
+  if (!text || !State.activePeerId) return;
 
+  const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId };
+  const threadId = makePairThreadId(State.currentUser, peer);
   const msgId = 'msg_' + crypto.randomUUID();
   const createdAt = Date.now();
   const msg = {
     id: msgId,
-    conversation_id: State.activeConversationId,
+    conversation_id: threadId,
     sender_id: State.currentUser.id,
     message_type: 'text',
     body: text,
@@ -1233,14 +1234,24 @@ async function sendTextMessage(e) {
   };
 
   State.localDB.messages.push(msg);
-  const conv = State.localDB.conversations.find(c => c.id === State.activeConversationId);
-  if (conv) {
+  let conv = State.localDB.conversations.find(c => c.id === threadId || c.id === State.activeConversationId);
+  if (!conv) {
+    conv = {
+      id: threadId,
+      participant_one: State.currentUser.id,
+      participant_two: peer.id,
+      last_message_at: createdAt,
+      last_message_preview: text
+    };
+    State.localDB.conversations.push(conv);
+  } else {
+    conv.id = threadId;
     conv.last_message_at = createdAt;
     conv.last_message_preview = text;
   }
+  State.activeConversationId = threadId;
   saveLocalDB();
 
-  const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId };
   await RelaySync.sendEnvelope(peer, {
     id: msgId,
     message_type: 'text',
@@ -1258,10 +1269,6 @@ async function sendTextMessage(e) {
       body: text,
       status: 'delivered'
     });
-    await State.supabase.from('conversations').update({
-      last_message_at: new Date().toISOString(),
-      last_message_preview: text
-    }).eq('id', State.activeConversationId);
   }
 
   input.value = '';
@@ -1283,7 +1290,7 @@ function handleFileChosen(files) {
 
 async function executeLosslessUpload() {
   const file = State.pendingUploadFile;
-  if (!file || !State.activeConversationId) return;
+  if (!file || !State.activePeerId) return;
 
   try {
     State.uploadStage = 'Computing SHA-256 original file fingerprint...';
@@ -1294,7 +1301,9 @@ async function executeLosslessUpload() {
     const ext = file.name.includes('.') ? '.' + file.name.split('.').pop() : '';
     const category = CryptoEngine.classifyFile(file);
     const mediaId = 'med_' + crypto.randomUUID();
-    const storagePath = `${State.activeConversationId}/${mediaId}_${file.name}`;
+    const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId };
+    const threadId = makePairThreadId(State.currentUser, peer);
+    const storagePath = `${threadId}/${mediaId}_${file.name}`;
 
     State.uploadStage = 'Uploading exact original bytes (0% compression)...';
     State.uploadProgress = 45;
@@ -1350,7 +1359,7 @@ async function executeLosslessUpload() {
     const mediaRecord = {
       id: mediaId,
       uploader_id: State.currentUser.id,
-      conversation_id: State.activeConversationId,
+      conversation_id: threadId,
       storage_path: storagePath,
       original_filename: file.name,
       file_extension: ext,
@@ -1368,7 +1377,7 @@ async function executeLosslessUpload() {
     const previewText = `Same Quality ${category.toUpperCase()}: ${file.name}`;
     const msg = {
       id: msgId,
-      conversation_id: State.activeConversationId,
+      conversation_id: threadId,
       sender_id: State.currentUser.id,
       message_type: category,
       body: file.name,
@@ -1378,15 +1387,16 @@ async function executeLosslessUpload() {
     };
 
     State.localDB.messages.push(msg);
-    const conv = State.localDB.conversations.find(c => c.id === State.activeConversationId);
+    const conv = State.localDB.conversations.find(c => c.id === threadId || c.id === State.activeConversationId);
     if (conv) {
+      conv.id = threadId;
       conv.last_message_at = createdAt;
       conv.last_message_preview = previewText;
     }
+    State.activeConversationId = threadId;
 
     saveLocalDB();
 
-    const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId };
     await RelaySync.sendEnvelope(peer, {
       id: msgId,
       message_type: category,
@@ -1408,10 +1418,6 @@ async function executeLosslessUpload() {
         media_file_id: mediaId,
         status: 'delivered'
       });
-      await State.supabase.from('conversations').update({
-        last_message_at: new Date().toISOString(),
-        last_message_preview: previewText
-      }).eq('id', State.activeConversationId);
     }
 
     State.pendingUploadFile = null;
@@ -1579,7 +1585,7 @@ function renderTopHeader() {
             <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-zinc-100 text-zinc-700">SAME QUALITY</span>
           </div>
           <p class="text-[11px] text-zinc-500 leading-none">
-            ${State.currentUser ? escapeHTML(State.currentUser.phone_number || '') : 'Login · Search · QR · 0% Loss'}
+            ${State.currentUser ? escapeHTML(State.currentUser.phone_number || '') : 'iPhone & Android · Search · QR · 0% Loss'}
           </p>
         </div>
       </div>
@@ -1633,10 +1639,10 @@ function render() {
         <div class="space-y-6 my-auto">
           <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-medium text-zinc-700">
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>Login · Search · QR Scan · Same Quality Media</span>
+            <span>iPhone & Android · Login · QR Scan · Same Quality</span>
           </div>
           <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-950 leading-tight">
-            Login, search or scan QR, chat & send exact same quality photos and videos.
+            iPhone ho ya Android—chat aur exact same quality photos/videos bhejein.
           </h1>
           <p class="text-sm text-zinc-600 leading-relaxed">
             Every photo and video keeps its original resolution, bitrate, metadata, and byte count with SHA-256 verification.
@@ -1767,9 +1773,14 @@ function render() {
             ${myConvs.map(c => {
               const peerId = c.participant_one === me ? c.participant_two : c.participant_one;
               const peer = State.localDB.users.find(u => u.id === peerId) || { display_name: 'User', phone_number: '', is_online: false };
-              const unread = State.localDB.messages.filter(m => m.conversation_id === c.id && m.sender_id === peerId && m.status !== 'seen').length;
+              const peerThread = makePairThreadId(State.currentUser, peer);
+              const unread = State.localDB.messages.filter(m =>
+                (m.conversation_id === c.id || m.conversation_id === peerThread) &&
+                m.sender_id !== me &&
+                m.status !== 'seen'
+              ).length;
               return `
-                <div onclick="openConversation('${c.id}', '${peerId}')" class="p-4 hover:bg-zinc-50 cursor-pointer flex items-center justify-between gap-3 transition">
+                <div onclick="openConversation('${peerThread}', '${peerId}')" class="p-4 hover:bg-zinc-50 cursor-pointer flex items-center justify-between gap-3 transition">
                   <div class="flex items-center gap-3 min-w-0">
                     <div class="relative shrink-0">
                       <div class="w-11 h-11 rounded-full bg-zinc-900 text-white font-semibold text-sm flex items-center justify-center">${getInitials(peer.display_name)}</div>
@@ -1877,10 +1888,10 @@ function render() {
 
   if (State.screen === 'chat') {
     const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { display_name: 'Contact', phone_number: '' };
+    const threadId = makePairThreadId(State.currentUser, peer);
     const msgs = State.localDB.messages.filter(m =>
-      m.conversation_id === State.activeConversationId ||
-      (m.sender_id === State.activePeerId && m.conversation_id === makePairThreadId(State.currentUser, peer)) ||
-      (m.sender_id === State.currentUser.id && m.conversation_id === makePairThreadId(State.currentUser, peer))
+      m.conversation_id === threadId ||
+      m.conversation_id === State.activeConversationId
     ).sort((a, b) => a.created_at - b.created_at);
 
     app.innerHTML = `
@@ -1893,7 +1904,7 @@ function render() {
             <div class="text-[11px] mono text-zinc-600">${escapeHTML(peer.phone_number || '')}</div>
           </div>
         </div>
-        <button onclick="pullIncomingCrossDeviceMessages().then(got => toast(got ? 'New messages loaded!' : 'Up to date', 'success'))" class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">Live Sync</button>
+        <button onclick="pullIncomingCrossDeviceMessages(true).then(got => toast(got ? 'New messages loaded!' : 'Synced', 'success'))" class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">Live Sync</button>
       </header>
 
       <div id="chat-scroll" class="flex-1 overflow-y-auto p-4 space-y-3 bg-zinc-50/40">
@@ -1962,7 +1973,7 @@ function render() {
         <div>
           <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">100% SAME QUALITY · ZERO COMPRESSION</span>
           <h2 class="text-xl font-bold mt-2">Send Original Photo / Video</h2>
-          <p class="text-xs text-zinc-500 mt-1">Exact original bytes and quality preserved.</p>
+          <p class="text-xs text-zinc-500 mt-1">iPhone/Android raw file bytes preserved without re-encoding.</p>
         </div>
 
         <div class="p-4 rounded-3xl border border-zinc-200 bg-zinc-50 space-y-2 text-xs">
@@ -2077,7 +2088,7 @@ function render() {
 
         <div class="p-4 rounded-3xl border border-zinc-200 bg-zinc-50/70 space-y-3 text-center">
           <div class="text-xs font-bold uppercase tracking-wider text-zinc-700">Meri ID Ka QR Code</div>
-          <p class="text-[11px] text-zinc-500">Doosre phone se is QR ko scan karke seedha chat shuru karein.</p>
+          <p class="text-[11px] text-zinc-500">Doosre phone (iPhone ya Android) se is QR ko scan karke seedha chat shuru karein.</p>
           <div class="bg-white p-3 rounded-2xl border border-zinc-200 inline-flex items-center justify-center mx-auto">
             ${myQrImg || '<span class="text-xs text-zinc-400">QR unavailable</span>'}
           </div>
@@ -2147,13 +2158,14 @@ function render() {
   if (saved?.userId) {
     const found = State.localDB.users.find(u => u.id === saved.userId);
     if (found) {
+      found.phone_number = CryptoEngine.normalizePhone(found.phone_number);
       found.is_online = true;
       saveLocalDB();
       RelaySync.publishProfile(found);
       State.currentUser = found;
       State.screen = 'home';
       startBackgroundSyncLoop();
-      pullIncomingCrossDeviceMessages();
+      pullIncomingCrossDeviceMessages(true);
       if (State.supabase) syncCloudDataForUser(found.id).then(render);
     }
   }
