@@ -411,8 +411,8 @@ let qrScanRafId = null;
 let syncTimer = null;
 
 const SAMPLE_FEED = [
-  { id: 'p1', author: 'aarav.raw', caption: '4K RAW Sunset Frame · Same Quality', img: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=85', likes: 124, liked: false },
-  { id: 'p2', author: 'riya.frames', caption: 'No compression · Original colors', img: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&q=85', likes: 89, liked: false }
+  { id: 'p1', author: 'aarav.raw', caption: 'Same Quality Frame · Zero Loss', img: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=85', likes: 124, liked: false },
+  { id: 'p2', author: 'riya.frames', caption: 'Original resolution · Uncompressed transfer', img: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&q=85', likes: 89, liked: false }
 ];
 
 const State = {
@@ -437,6 +437,7 @@ const State = {
   lightboxType: 'photo',
   lightboxTitle: '',
   peerSheetOpen: false,
+  settingsOpen: false,
   feedPosts: SAMPLE_FEED,
   prefs: JSON.parse(localStorage.getItem(STORAGE_KEYS.PREFS) || 'null') || {
     darkMode: true,
@@ -1078,6 +1079,7 @@ async function logoutUser() {
   stopQRScanner();
   State.scannedProfile = null;
   State.peerSheetOpen = false;
+  State.settingsOpen = false;
   if (State.currentUser) {
     const u = State.localDB.users.find(x => x.id === State.currentUser.id);
     if (u) { u.is_online = false; u.last_seen = Date.now(); saveLocalDB(); }
@@ -1140,6 +1142,7 @@ async function addContactAndOpenChat(peerId) {
   stopQRScanner();
   State.scannedProfile = null;
   State.peerSheetOpen = false;
+  State.settingsOpen = false;
   const me = State.currentUser;
   const peer = State.localDB.users.find(u => u.id === peerId) || { id: peerId };
   if (!State.localDB.contacts.some(c => c.owner_id === me.id && c.contact_id === peerId)) {
@@ -1244,6 +1247,7 @@ function handleMyAvatarUpload(files) {
 function openConversation(convId, peerId) {
   stopQRScanner();
   State.peerSheetOpen = false;
+  State.settingsOpen = false;
   State.replyToMsg = null;
   const peer = State.localDB.users.find(u => u.id === peerId) || { id: peerId };
   const threadId = makePairThreadId(State.currentUser, peer) || convId;
@@ -1518,6 +1522,7 @@ function togglePostLike(postId) {
 }
 
 function openCloudModal() {
+  State.settingsOpen = false;
   const root = document.getElementById('modal-root');
   const url = State.cloudConfig?.url || '';
   const key = State.cloudConfig?.anonKey || '';
@@ -1571,6 +1576,41 @@ function disconnectCloud() {
   closeModal();
   toast('Relay mode active');
   render();
+}
+
+function renderSettingsSheet() {
+  if (!State.settingsOpen || !State.currentUser) return '';
+  const dark = State.prefs.darkMode;
+  return `
+    <div class="fixed inset-0 bg-black/70 z-50 flex items-end justify-center" onclick="if(event.target===this){State.settingsOpen=false; render();}">
+      <div class="w-full max-w-md rounded-t-3xl p-5 space-y-3 pop-in border-t ${dark ? 'bg-zinc-950 border-zinc-800 text-white' : 'bg-white border-zinc-200 text-zinc-950'}">
+        <div class="w-10 h-1 rounded-full bg-zinc-600/40 mx-auto"></div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold">Settings and activity</h3>
+          <button onclick="State.settingsOpen=false; render();" class="w-8 h-8 rounded-full bg-zinc-500/15 text-xs font-bold">✕</button>
+        </div>
+
+        <button onclick="State.prefs.darkMode=!State.prefs.darkMode; savePrefs(); render();" class="w-full p-3.5 rounded-2xl border flex items-center justify-between text-xs font-semibold ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
+          <span>Appearance (Dark / Light)</span>
+          <span>${dark ? 'Dark' : 'Light'}</span>
+        </button>
+
+        <button onclick="openCloudModal()" class="w-full p-3.5 rounded-2xl border flex items-center justify-between text-xs font-semibold ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
+          <span>Sync & Cloud Storage</span>
+          <span class="opacity-65">${State.supabase ? 'Supabase' : 'Relay'}</span>
+        </button>
+
+        <button onclick="State.settingsOpen=false; State.screen='profile'; render();" class="w-full p-3.5 rounded-2xl border flex items-center justify-between text-xs font-semibold ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
+          <span>Edit Profile & QR Code</span>
+          <span>→</span>
+        </button>
+
+        <button onclick="logoutUser()" class="w-full py-3 rounded-2xl bg-rose-600 text-white text-xs font-bold">
+          Log Out (${escapeHTML(State.currentUser.phone_number || '')})
+        </button>
+      </div>
+    </div>
+  `;
 }
 
 function renderIGBottomNav() {
@@ -1752,9 +1792,8 @@ function render() {
       <header class="safe-top px-4 py-2.5 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black border-zinc-800' : 'bg-white border-zinc-200'}">
         <span class="ig-logo text-3xl leading-none">Instagram</span>
         <div class="flex items-center gap-2">
-          <button onclick="State.prefs.darkMode = !State.prefs.darkMode; savePrefs(); render();" class="w-8 h-8 rounded-full flex items-center justify-center text-xs ${dark ? 'bg-zinc-900' : 'bg-zinc-100'}">${dark ? '☀️' : '🌙'}</button>
           <button onclick="State.screen='dm'; render();" class="px-2.5 py-1 rounded-full text-xs font-bold border ${dark ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200 bg-zinc-50'}">DM</button>
-          <button onclick="openCloudModal()" class="px-2 py-1 rounded-full text-[10px] font-semibold border ${dark ? 'border-zinc-800' : 'border-zinc-200'}">${State.supabase ? 'Cloud' : 'Relay'}</button>
+          <button onclick="State.settingsOpen=true; render();" class="w-8 h-8 rounded-full flex items-center justify-center text-sm ${dark ? 'bg-zinc-900' : 'bg-zinc-100'}" title="Settings">⚙️</button>
         </div>
       </header>
 
@@ -1795,6 +1834,7 @@ function render() {
           </article>
         `).join('')}
       </main>
+      ${renderSettingsSheet()}
       ${renderIGBottomNav()}
     `;
     return;
@@ -2093,7 +2133,10 @@ function render() {
     app.innerHTML = `
       <header class="safe-top px-4 py-3 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black border-zinc-800' : 'bg-white border-zinc-200'}">
         <span class="font-bold text-base">${escapeHTML(u.display_name)}</span>
-        <button onclick="logoutUser()" class="text-xs font-bold text-rose-500">Log Out</button>
+        <div class="flex items-center gap-2">
+          <button onclick="State.settingsOpen=true; render();" class="px-2.5 py-1 rounded-full text-xs font-semibold border ${dark ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200 bg-zinc-50'}">Settings</button>
+          <button onclick="logoutUser()" class="text-xs font-bold text-rose-500">Log Out</button>
+        </div>
       </header>
 
       <main class="flex-1 overflow-y-auto p-4 space-y-4 pop-in">
@@ -2168,6 +2211,7 @@ function render() {
 
         <button onclick="logoutUser()" class="w-full py-3 rounded-xl border border-rose-500/40 text-rose-500 text-xs font-bold">Log Out</button>
       </main>
+      ${renderSettingsSheet()}
       ${renderIGBottomNav()}
     `;
   }
