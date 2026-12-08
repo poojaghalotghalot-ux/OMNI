@@ -29,13 +29,17 @@
     .ig-btn {
       background: linear-gradient(90deg, #4f5bd5, #962fbf, #d62976, #fa7e1e);
     }
+    .glass-bar {
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-thumb { background: rgba(113,113,122,0.35); border-radius: 9999px; }
     @keyframes fadePop {
-      from { opacity: 0; transform: translateY(5px); }
-      to { opacity: 1; transform: translateY(0); }
+      from { opacity: 0; transform: translateY(7px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .pop-in { animation: fadePop 0.15s ease-out forwards; }
+    .pop-in { animation: fadePop 0.16s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
   </style>
 </head>
 <body class="antialiased">
@@ -45,6 +49,26 @@
 <div id="toast-root" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92%] max-w-sm"></div>
 
 <script>
+const Icons = {
+  home: (active) => `<svg class="w-6 h-6 transition-transform duration-150 ${active ? 'scale-105' : ''}" viewBox="0 0 24 24" fill="${active ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>`,
+  search: (active) => `<svg class="w-6 h-6 transition-transform duration-150 ${active ? 'scale-105' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${active ? '2.6' : '2'}" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
+  dm: (active) => `<svg class="w-6 h-6 transition-transform duration-150 ${active ? 'scale-105' : ''}" viewBox="0 0 24 24" fill="${active ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`,
+  friends: (active) => `<svg class="w-6 h-6 transition-transform duration-150 ${active ? 'scale-105' : ''}" viewBox="0 0 24 24" fill="${active ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  settings: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+  back: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>`,
+  plus: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  send: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>`,
+  more: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>`,
+  edit: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+  trash: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`,
+  reply: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>`,
+  copy: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  heart: (liked) => `<svg class="w-6 h-6 transition-transform duration-150 ${liked ? 'scale-110 text-rose-500' : ''}" viewBox="0 0 24 24" fill="${liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+  sync: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>`,
+  qr: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`,
+  close: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`
+};
+
 const SQL_SETUP_SCRIPT = `CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
@@ -99,6 +123,8 @@ CREATE TABLE IF NOT EXISTS public.messages (
   body TEXT,
   media_file_id UUID REFERENCES public.media_files(id) ON DELETE SET NULL,
   status TEXT NOT NULL DEFAULT 'sent',
+  edited_at TIMESTAMPTZ,
+  is_deleted BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -302,7 +328,7 @@ const RelaySync = {
     const inboxTopic = makeInboxTopic(targetObj);
     const senderInboxTopic = makeInboxTopic(State.currentUser);
     const payload = {
-      kind: 'chatmsg',
+      kind: envelope.kind || 'chatmsg',
       thread_id: threadId,
       sender_id: State.currentUser.id,
       sender_name: State.currentUser.display_name,
@@ -312,18 +338,14 @@ const RelaySync = {
       recipient_phone: normTargetPhone,
       ...envelope
     };
-    this.seenEnvelopeIds.add(payload.id);
+    this.seenEnvelopeIds.add(`${payload.kind}:${payload.id}:${payload.edited_at || ''}:${payload.deleted ? '1' : '0'}`);
 
     const results = await Promise.all([
       this.publishJson(threadId, payload),
       this.publishJson(inboxTopic, payload),
       this.publishJson(senderInboxTopic, payload)
     ]);
-    const anyDelivered = results.some(Boolean);
-    if (!anyDelivered && !State.supabase) {
-      toast('Relay unreachable. Supabase connect karein ya network check karein.', 'error');
-    }
-    return anyDelivered;
+    return results.some(Boolean);
   },
 
   async pollTopic(topic, sinceParam = null) {
@@ -343,7 +365,9 @@ const RelaySync = {
             if (typeof pkt.time === 'number' && pkt.time > maxTime) maxTime = pkt.time;
             if (pkt.event === 'message' && pkt.message) {
               const inner = JSON.parse(pkt.message);
-              if (inner && inner.id && inner.kind === 'chatmsg') out.push(inner);
+              if (inner && inner.id && (inner.kind === 'chatmsg' || inner.kind === 'msgedit' || inner.kind === 'msgdel')) {
+                out.push(inner);
+              }
             }
           } catch (_) {}
         }
@@ -355,7 +379,7 @@ const RelaySync = {
       const r2 = await fetch(`${TEXTDB_BASE}/${encodeURIComponent(topic)}`);
       if (r2.ok) {
         const data = await r2.json();
-        if (data && data.id && data.kind === 'chatmsg') out.push(data);
+        if (data && data.id && (data.kind === 'chatmsg' || data.kind === 'msgedit' || data.kind === 'msgdel')) out.push(data);
       }
     } catch (_) {}
     return out;
@@ -400,9 +424,46 @@ const BinaryVault = {
 const STORAGE_KEYS = {
   CLOUD_CFG: 'jamin_cloud_cfg_v1',
   SESSION: 'jamin_session_v1',
+  ACTIVE_SESSION: 'jamin_active_session_v1',
   DB: 'jamin_local_db_v1',
   PREFS: 'jamin_prefs_v1'
 };
+
+function persistActiveSession(user) {
+  if (!user) return;
+  const payload = JSON.stringify({
+    userId: user.id,
+    phone_number: CryptoEngine.normalizePhone(user.phone_number),
+    remember: true,
+    lockedUntilLogout: true,
+    savedAt: Date.now()
+  });
+  localStorage.setItem(STORAGE_KEYS.SESSION, payload);
+  localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, payload);
+  sessionStorage.setItem(STORAGE_KEYS.SESSION, payload);
+}
+
+function clearPersistedSession() {
+  localStorage.removeItem(STORAGE_KEYS.SESSION);
+  localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
+  sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+}
+
+function readPersistedSession() {
+  const candidates = [
+    localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION),
+    localStorage.getItem(STORAGE_KEYS.SESSION),
+    sessionStorage.getItem(STORAGE_KEYS.SESSION)
+  ];
+  for (const raw of candidates) {
+    if (!raw) continue;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && (parsed.userId || parsed.phone_number)) return parsed;
+    } catch (_) {}
+  }
+  return null;
+}
 
 const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('jamin_bus') : null;
 let realtimeSub = null;
@@ -433,6 +494,8 @@ const State = {
   scannerOpen: false,
   scannerStatus: '',
   replyToMsg: null,
+  msgMenuMsgId: null,
+  editingMsgId: null,
   lightboxUrl: null,
   lightboxType: 'photo',
   lightboxTitle: '',
@@ -476,7 +539,10 @@ if (channel) {
       State.localDB = JSON.parse(localStorage.getItem(STORAGE_KEYS.DB) || '{}');
       if (State.currentUser) {
         const fresh = State.localDB.users.find(u => u.id === State.currentUser.id);
-        if (fresh) State.currentUser = fresh;
+        if (fresh) {
+          State.currentUser = fresh;
+          persistActiveSession(fresh);
+        }
         if (State.screen === 'chat' && State.activeConversationId) {
           markConversationSeen(State.activeConversationId);
         }
@@ -497,7 +563,7 @@ function toast(msg, type = 'info') {
   el.className = `${colors} px-4 py-2.5 rounded-2xl shadow-lg text-xs font-medium flex items-center justify-between gap-3 pointer-events-auto pop-in`;
   el.innerHTML = `<span>${escapeHTML(msg)}</span>`;
   root.appendChild(el);
-  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 200); }, 3000);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 200); }, 2800);
 }
 
 function escapeHTML(str) {
@@ -529,6 +595,30 @@ function isTypingNow() {
 
 function ingestIncomingEnvelope(item) {
   if (!State.currentUser || !item || !item.id) return false;
+
+  if (item.kind === 'msgedit') {
+    const target = State.localDB.messages.find(m => m.id === item.id);
+    if (target && !target.is_deleted && target.body !== item.body) {
+      target.body = item.body;
+      target.edited_at = item.edited_at || Date.now();
+      saveLocalDB();
+      return true;
+    }
+    return false;
+  }
+
+  if (item.kind === 'msgdel') {
+    const target = State.localDB.messages.find(m => m.id === item.id);
+    if (target && !target.is_deleted) {
+      target.is_deleted = true;
+      target.body = 'Message removed';
+      target.media_file_id = null;
+      saveLocalDB();
+      return true;
+    }
+    return false;
+  }
+
   if (State.localDB.messages.some(m => m.id === item.id)) return false;
 
   const me = State.currentUser;
@@ -615,6 +705,8 @@ function ingestIncomingEnvelope(item) {
     reply_preview: item.reply_preview || null,
     media_file_id: item.media_file_id || null,
     status: iAmSender ? 'delivered' : (isViewingThisThread ? 'seen' : 'delivered'),
+    edited_at: item.edited_at || null,
+    is_deleted: false,
     created_at: item.created_at || Date.now()
   });
 
@@ -656,7 +748,7 @@ async function pullIncomingCrossDeviceMessages(forceFullWindow = false) {
     }
   }
 
-  if (addedAny && !isTypingNow()) {
+  if (addedAny && !isTypingNow() && !State.editingMsgId && !State.msgMenuMsgId) {
     const prevScroll = document.getElementById('chat-scroll');
     const wasAtBottom = prevScroll ? (prevScroll.scrollHeight - prevScroll.scrollTop - prevScroll.clientHeight < 140) : true;
     render();
@@ -673,7 +765,10 @@ async function pullIncomingCrossDeviceMessages(forceFullWindow = false) {
 function startBackgroundSyncLoop() {
   if (syncTimer) clearInterval(syncTimer);
   syncTimer = setInterval(() => {
-    if (State.currentUser) pullIncomingCrossDeviceMessages(false);
+    if (State.currentUser) {
+      persistActiveSession(State.currentUser);
+      pullIncomingCrossDeviceMessages(false);
+    }
   }, 1000);
 }
 
@@ -827,9 +922,21 @@ function setupRealtimeCloud() {
   realtimeSub = State.supabase
     .channel('jamin-live-sync')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, async (payload) => {
+      if (payload.eventType === 'DELETE' && payload.old?.id) {
+        State.localDB.messages = State.localDB.messages.filter(m => m.id !== payload.old.id);
+        saveLocalDB();
+        render();
+        return;
+      }
       const row = payload.new;
       if (!row) return;
-      if (!State.localDB.messages.some(m => m.id === row.id)) {
+      const existing = State.localDB.messages.find(m => m.id === row.id);
+      if (existing) {
+        existing.body = row.body ?? existing.body;
+        existing.status = row.status ?? existing.status;
+        existing.edited_at = row.edited_at || existing.edited_at;
+        existing.is_deleted = Boolean(row.is_deleted);
+      } else {
         State.localDB.messages.push({
           id: row.id,
           conversation_id: row.conversation_id,
@@ -838,6 +945,8 @@ function setupRealtimeCloud() {
           body: row.body || '',
           media_file_id: row.media_file_id || null,
           status: row.status || 'delivered',
+          edited_at: row.edited_at || null,
+          is_deleted: Boolean(row.is_deleted),
           created_at: row.created_at ? new Date(row.created_at).getTime() : Date.now()
         });
       }
@@ -932,6 +1041,8 @@ async function syncCloudDataForUser(userId) {
             body: row.body || '',
             media_file_id: row.media_file_id || null,
             status: row.status || 'delivered',
+            edited_at: row.edited_at || null,
+            is_deleted: Boolean(row.is_deleted),
             created_at: row.created_at ? new Date(row.created_at).getTime() : Date.now()
           });
         }
@@ -996,11 +1107,11 @@ async function handleDirectRegister(e) {
   if (State.supabase) await syncCloudDataForUser(existing.id);
 
   State.currentUser = existing;
-  localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: existing.id, remember: true }));
+  persistActiveSession(existing);
   State.screen = 'feed';
   startBackgroundSyncLoop();
   await pullIncomingCrossDeviceMessages(true);
-  toast('Account ready!', 'success');
+  toast('Account ready! Logout karne tak ID save rahegi.', 'success');
   render();
 }
 
@@ -1008,7 +1119,6 @@ async function handleLogin(e) {
   e.preventDefault();
   const phone = CryptoEngine.normalizePhone(document.getElementById('login-phone').value);
   const password = document.getElementById('login-pass').value;
-  const remember = document.getElementById('login-remember').checked;
   const passHash = await CryptoEngine.sha256Text(password);
   const phoneHash = await CryptoEngine.sha256Text(phone);
 
@@ -1032,11 +1142,11 @@ async function handleLogin(e) {
       saveLocalDB();
       await RelaySync.publishProfile(State.currentUser);
       await syncCloudDataForUser(State.currentUser.id);
-      if (remember) localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: State.currentUser.id, remember: true }));
+      persistActiveSession(State.currentUser);
       State.screen = 'feed';
       startBackgroundSyncLoop();
       await pullIncomingCrossDeviceMessages(true);
-      toast('Logged in!', 'success');
+      toast('Logged in! Logout karne tak ID save rahegi.', 'success');
       return render();
     }
   }
@@ -1052,12 +1162,11 @@ async function handleLogin(e) {
   await RelaySync.publishProfile(user);
 
   State.currentUser = user;
-  if (remember) localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: user.id, remember: true }));
-  else sessionStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: user.id }));
+  persistActiveSession(user);
   State.screen = 'feed';
   startBackgroundSyncLoop();
   await pullIncomingCrossDeviceMessages(true);
-  toast(`Welcome, ${user.display_name}`, 'success');
+  toast(`Welcome, ${user.display_name} — ID active rahegi`, 'success');
   render();
 }
 
@@ -1080,13 +1189,14 @@ async function logoutUser() {
   State.scannedProfile = null;
   State.peerSheetOpen = false;
   State.settingsOpen = false;
+  State.msgMenuMsgId = null;
+  State.editingMsgId = null;
   if (State.currentUser) {
     const u = State.localDB.users.find(x => x.id === State.currentUser.id);
     if (u) { u.is_online = false; u.last_seen = Date.now(); saveLocalDB(); }
   }
   if (State.supabase) await State.supabase.auth.signOut();
-  localStorage.removeItem(STORAGE_KEYS.SESSION);
-  sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+  clearPersistedSession();
   State.currentUser = null;
   State.activeConversationId = null;
   State.screen = 'welcome';
@@ -1222,6 +1332,7 @@ function handleMyProfileUpdate(e) {
   const u = State.localDB.users.find(x => x.id === State.currentUser.id);
   if (u) { u.display_name = State.currentUser.display_name; u.bio = State.currentUser.bio; u.avatar_url = State.currentUser.avatar_url; }
   saveLocalDB();
+  persistActiveSession(State.currentUser);
   RelaySync.publishProfile(State.currentUser);
   if (State.supabase) {
     State.supabase.from('profiles').update({ display_name: State.currentUser.display_name, bio: State.currentUser.bio }).eq('id', State.currentUser.id).then(() => {});
@@ -1249,6 +1360,8 @@ function openConversation(convId, peerId) {
   State.peerSheetOpen = false;
   State.settingsOpen = false;
   State.replyToMsg = null;
+  State.msgMenuMsgId = null;
+  State.editingMsgId = null;
   const peer = State.localDB.users.find(u => u.id === peerId) || { id: peerId };
   const threadId = makePairThreadId(State.currentUser, peer) || convId;
   State.activeConversationId = threadId;
@@ -1273,12 +1386,96 @@ function markConversationSeen(convId) {
 }
 
 function setReplyMessage(msgId) {
+  State.msgMenuMsgId = null;
   const m = State.localDB.messages.find(x => x.id === msgId);
-  if (!m) return;
+  if (!m || m.is_deleted) return;
   const sender = State.localDB.users.find(u => u.id === m.sender_id);
   State.replyToMsg = { id: m.id, senderName: m.sender_id === State.currentUser.id ? 'You' : getPeerLabel(sender), text: m.body || m.message_type };
   render();
   setTimeout(() => { const inp = document.getElementById('chat-msg-input'); if (inp) inp.focus(); }, 20);
+}
+
+function startEditMessage(msgId) {
+  State.msgMenuMsgId = null;
+  const m = State.localDB.messages.find(x => x.id === msgId);
+  if (!m || m.sender_id !== State.currentUser.id || m.is_deleted || m.message_type !== 'text') {
+    return toast('Sirf apna text message edit ho sakta hai', 'info');
+  }
+  State.editingMsgId = msgId;
+  render();
+  setTimeout(() => {
+    const inp = document.getElementById('edit-msg-input');
+    if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  }, 20);
+}
+
+async function saveEditedMessage(e, msgId) {
+  e.preventDefault();
+  const inp = document.getElementById('edit-msg-input');
+  const nextBody = (inp?.value || '').trim();
+  if (!nextBody) return toast('Message khali nahi ho sakta', 'error');
+
+  const m = State.localDB.messages.find(x => x.id === msgId);
+  if (!m) return;
+  m.body = nextBody;
+  m.edited_at = Date.now();
+  State.editingMsgId = null;
+  saveLocalDB();
+
+  const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId };
+  await RelaySync.sendEnvelope(peer, {
+    kind: 'msgedit',
+    id: m.id,
+    body: nextBody,
+    edited_at: m.edited_at,
+    preview: nextBody
+  });
+
+  if (State.supabase) {
+    await State.supabase.from('messages').update({ body: nextBody, edited_at: new Date(m.edited_at).toISOString() }).eq('id', m.id);
+  }
+
+  toast('Message edited', 'success');
+  render();
+}
+
+async function deleteMessageAction(msgId, mode = 'me') {
+  State.msgMenuMsgId = null;
+  const m = State.localDB.messages.find(x => x.id === msgId);
+  if (!m) return;
+
+  if (mode === 'everyone') {
+    m.is_deleted = true;
+    m.body = 'Message removed';
+    m.media_file_id = null;
+    saveLocalDB();
+
+    const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId };
+    await RelaySync.sendEnvelope(peer, {
+      kind: 'msgdel',
+      id: m.id,
+      deleted: true
+    });
+
+    if (State.supabase) {
+      await State.supabase.from('messages').update({ is_deleted: true, body: 'Message removed' }).eq('id', m.id);
+    }
+    toast('Unsent message', 'info');
+  } else {
+    State.localDB.messages = State.localDB.messages.filter(x => x.id !== msgId);
+    saveLocalDB();
+    toast('Deleted for you', 'info');
+  }
+  render();
+}
+
+function copyMessageText(msgId) {
+  State.msgMenuMsgId = null;
+  const m = State.localDB.messages.find(x => x.id === msgId);
+  if (!m || m.is_deleted) return;
+  navigator.clipboard?.writeText(m.body || '');
+  toast('Copied', 'success');
+  render();
 }
 
 async function sendTextMessage(e) {
@@ -1534,7 +1731,7 @@ function openCloudModal() {
             <h3 class="text-sm font-bold">Supabase Cloud & Storage</h3>
             <p class="text-[11px] text-zinc-400">Cross-device sync & large original files</p>
           </div>
-          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-zinc-900 flex items-center justify-center text-xs font-bold">✕</button>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-zinc-900 flex items-center justify-center">${Icons.close}</button>
         </div>
 
         <div class="p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-xs flex items-center justify-between">
@@ -1578,6 +1775,57 @@ function disconnectCloud() {
   render();
 }
 
+function renderMessageActionSheet() {
+  if (!State.msgMenuMsgId) return '';
+  const m = State.localDB.messages.find(x => x.id === State.msgMenuMsgId);
+  if (!m) { State.msgMenuMsgId = null; return ''; }
+  const isMine = m.sender_id === State.currentUser.id;
+  const canEdit = isMine && !m.is_deleted && m.message_type === 'text';
+  const dark = State.prefs.darkMode;
+
+  return `
+    <div class="fixed inset-0 bg-black/70 z-50 flex items-end justify-center" onclick="if(event.target===this){State.msgMenuMsgId=null; render();}">
+      <div class="w-full max-w-md rounded-t-3xl p-4 space-y-2 pop-in border-t ${dark ? 'bg-zinc-950 border-zinc-800 text-white' : 'bg-white border-zinc-200 text-zinc-950'}">
+        <div class="w-10 h-1 rounded-full bg-zinc-600/40 mx-auto mb-1"></div>
+
+        ${!m.is_deleted ? `
+          <button onclick="setReplyMessage('${m.id}')" class="w-full px-4 py-3 rounded-2xl flex items-center gap-3 text-xs font-semibold ${dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-50 hover:bg-zinc-100'}">
+            ${Icons.reply}
+            <span>Reply</span>
+          </button>
+          ${m.message_type === 'text' ? `
+            <button onclick="copyMessageText('${m.id}')" class="w-full px-4 py-3 rounded-2xl flex items-center gap-3 text-xs font-semibold ${dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-50 hover:bg-zinc-100'}">
+              ${Icons.copy}
+              <span>Copy Text</span>
+            </button>
+          ` : ''}
+        ` : ''}
+
+        ${canEdit ? `
+          <button onclick="startEditMessage('${m.id}')" class="w-full px-4 py-3 rounded-2xl flex items-center gap-3 text-xs font-semibold ${dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-50 hover:bg-zinc-100'}">
+            ${Icons.edit}
+            <span>Edit Message</span>
+          </button>
+        ` : ''}
+
+        ${isMine && !m.is_deleted ? `
+          <button onclick="deleteMessageAction('${m.id}', 'everyone')" class="w-full px-4 py-3 rounded-2xl flex items-center gap-3 text-xs font-bold text-rose-500 ${dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-50 hover:bg-zinc-100'}">
+            ${Icons.trash}
+            <span>Unsend for Everyone</span>
+          </button>
+        ` : ''}
+
+        <button onclick="deleteMessageAction('${m.id}', 'me')" class="w-full px-4 py-3 rounded-2xl flex items-center gap-3 text-xs font-bold text-rose-400 ${dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-50 hover:bg-zinc-100'}">
+          ${Icons.trash}
+          <span>Delete for Me</span>
+        </button>
+
+        <button onclick="State.msgMenuMsgId=null; render();" class="w-full py-2.5 rounded-2xl text-xs font-semibold opacity-70">Cancel</button>
+      </div>
+    </div>
+  `;
+}
+
 function renderSettingsSheet() {
   if (!State.settingsOpen || !State.currentUser) return '';
   const dark = State.prefs.darkMode;
@@ -1587,7 +1835,12 @@ function renderSettingsSheet() {
         <div class="w-10 h-1 rounded-full bg-zinc-600/40 mx-auto"></div>
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-bold">Settings and activity</h3>
-          <button onclick="State.settingsOpen=false; render();" class="w-8 h-8 rounded-full bg-zinc-500/15 text-xs font-bold">✕</button>
+          <button onclick="State.settingsOpen=false; render();" class="w-8 h-8 rounded-full bg-zinc-500/15 flex items-center justify-center">${Icons.close}</button>
+        </div>
+
+        <div class="p-3 rounded-2xl border flex items-center justify-between text-xs ${dark ? 'bg-zinc-900/70 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
+          <span class="opacity-70">Saved Login ID</span>
+          <span class="font-semibold mono">${escapeHTML(State.currentUser.phone_number || State.currentUser.display_name)}</span>
         </div>
 
         <button onclick="State.prefs.darkMode=!State.prefs.darkMode; savePrefs(); render();" class="w-full p-3.5 rounded-2xl border flex items-center justify-between text-xs font-semibold ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
@@ -1616,22 +1869,22 @@ function renderSettingsSheet() {
 function renderIGBottomNav() {
   if (!State.currentUser) return '';
   const dark = State.prefs.darkMode;
-  const unread = State.localDB.messages.filter(m => m.sender_id !== State.currentUser.id && m.status !== 'seen').length;
+  const unread = State.localDB.messages.filter(m => !m.is_deleted && m.sender_id !== State.currentUser.id && m.status !== 'seen').length;
 
   return `
-    <nav class="safe-bottom border-t px-2 py-2 flex items-center justify-around shrink-0 ${dark ? 'bg-black border-zinc-800 text-white' : 'bg-white border-zinc-200 text-zinc-950'}">
-      <button onclick="stopQRScanner(); State.screen='feed'; render();" class="p-2 flex flex-col items-center ${State.screen === 'feed' ? 'opacity-100 scale-105' : 'opacity-60'}">
-        <span class="text-xl leading-none">🏠</span>
+    <nav class="safe-bottom glass-bar border-t px-2 py-2 flex items-center justify-around shrink-0 ${dark ? 'bg-black/90 border-zinc-800 text-white' : 'bg-white/90 border-zinc-200 text-zinc-950'}">
+      <button onclick="stopQRScanner(); State.screen='feed'; render();" class="p-2 flex flex-col items-center ${State.screen === 'feed' ? 'opacity-100' : 'opacity-60'}">
+        ${Icons.home(State.screen === 'feed')}
       </button>
-      <button onclick="stopQRScanner(); State.screen='search'; render();" class="p-2 flex flex-col items-center ${State.screen === 'search' ? 'opacity-100 scale-105' : 'opacity-60'}">
-        <span class="text-xl leading-none">🔍</span>
+      <button onclick="stopQRScanner(); State.screen='search'; render();" class="p-2 flex flex-col items-center ${State.screen === 'search' ? 'opacity-100' : 'opacity-60'}">
+        ${Icons.search(State.screen === 'search')}
       </button>
-      <button onclick="stopQRScanner(); State.screen='dm'; render();" class="p-2 flex flex-col items-center relative ${State.screen === 'dm' ? 'opacity-100 scale-105' : 'opacity-60'}">
-        <span class="text-xl leading-none">💬</span>
+      <button onclick="stopQRScanner(); State.screen='dm'; render();" class="p-2 flex flex-col items-center relative ${State.screen === 'dm' ? 'opacity-100' : 'opacity-60'}">
+        ${Icons.dm(State.screen === 'dm')}
         ${unread > 0 ? `<span class="absolute top-1 right-0.5 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">${unread}</span>` : ''}
       </button>
-      <button onclick="stopQRScanner(); State.screen='contacts'; render();" class="p-2 flex flex-col items-center ${State.screen === 'contacts' ? 'opacity-100 scale-105' : 'opacity-60'}">
-        <span class="text-xl leading-none">👥</span>
+      <button onclick="stopQRScanner(); State.screen='contacts'; render();" class="p-2 flex flex-col items-center ${State.screen === 'contacts' ? 'opacity-100' : 'opacity-60'}">
+        ${Icons.friends(State.screen === 'contacts')}
       </button>
       <button onclick="stopQRScanner(); State.screen='profile'; render();" class="p-2 flex flex-col items-center ${State.screen === 'profile' ? 'opacity-100 scale-105' : 'opacity-60'}">
         ${renderAvatar(State.currentUser, 'w-6 h-6 text-[10px]', State.screen === 'profile')}
@@ -1660,7 +1913,7 @@ function renderPeerSheet(peer) {
               <div class="text-xs mono opacity-75">${escapeHTML(peer.phone_number || '')}</div>
             </div>
           </div>
-          <button onclick="State.peerSheetOpen=false; render();" class="w-8 h-8 rounded-full bg-zinc-500/15 text-xs font-bold">✕</button>
+          <button onclick="State.peerSheetOpen=false; render();" class="w-8 h-8 rounded-full bg-zinc-500/15 flex items-center justify-center">${Icons.close}</button>
         </div>
 
         <div class="p-3.5 rounded-2xl border space-y-2 ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
@@ -1696,7 +1949,7 @@ function renderLightbox() {
     <div class="fixed inset-0 bg-black z-50 flex flex-col justify-between p-4 pop-in">
       <div class="flex items-center justify-between text-white">
         <span class="text-xs font-semibold truncate max-w-[75%]">${escapeHTML(State.lightboxTitle)}</span>
-        <button onclick="closeLightbox()" class="px-3.5 py-1.5 rounded-full bg-white/15 text-xs font-bold">✕</button>
+        <button onclick="closeLightbox()" class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">${Icons.close}</button>
       </div>
       <div class="my-auto flex items-center justify-center">
         ${State.lightboxType === 'video'
@@ -1736,7 +1989,7 @@ function render() {
   if (State.screen === 'register') {
     app.innerHTML = `
       <main class="flex-1 p-6 flex flex-col justify-center pop-in">
-        <button onclick="State.screen='welcome'; render();" class="text-xs opacity-60 mb-6 self-start">← Back</button>
+        <button onclick="State.screen='welcome'; render();" class="inline-flex items-center gap-1 text-xs opacity-60 mb-6 self-start">${Icons.back}<span>Back</span></button>
         <div class="ig-logo text-4xl mb-2">jamin</div>
         <form onsubmit="handleDirectRegister(event)" class="space-y-3 mt-3">
           <input id="reg-name" type="text" placeholder="Full Name" required class="w-full px-3.5 py-3 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}" />
@@ -1752,16 +2005,13 @@ function render() {
   if (State.screen === 'login') {
     app.innerHTML = `
       <main class="flex-1 p-6 flex flex-col justify-center pop-in">
-        <button onclick="State.screen='welcome'; render();" class="text-xs opacity-60 mb-6 self-start">← Back</button>
+        <button onclick="State.screen='welcome'; render();" class="inline-flex items-center gap-1 text-xs opacity-60 mb-6 self-start">${Icons.back}<span>Back</span></button>
         <div class="ig-logo text-4xl mb-2">jamin</div>
         <form onsubmit="handleLogin(event)" class="space-y-3 mt-3">
           <input id="login-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-3.5 py-3 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}" />
           <input id="login-pass" type="password" placeholder="Password" required class="w-full px-3.5 py-3 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}" />
           <div class="flex items-center justify-between text-xs">
-            <label class="flex items-center gap-2 opacity-75 cursor-pointer">
-              <input id="login-remember" type="checkbox" checked />
-              <span>Keep logged in</span>
-            </label>
+            <span class="opacity-70">ID stays logged in until Log Out</span>
             <button type="button" onclick="State.screen='forgot'; render();" class="opacity-60 hover:opacity-100">Forgot?</button>
           </div>
           <button type="submit" class="w-full py-3 rounded-xl ig-btn text-white text-xs font-bold mt-2">Log In</button>
@@ -1774,7 +2024,7 @@ function render() {
   if (State.screen === 'forgot') {
     app.innerHTML = `
       <main class="flex-1 p-6 flex flex-col justify-center pop-in">
-        <button onclick="State.screen='login'; render();" class="text-xs opacity-60 mb-6 self-start">← Back</button>
+        <button onclick="State.screen='login'; render();" class="inline-flex items-center gap-1 text-xs opacity-60 mb-6 self-start">${Icons.back}<span>Back</span></button>
         <h2 class="text-xl font-bold mb-4">Reset Password</h2>
         <form onsubmit="handleDirectResetPassword(event)" class="space-y-3">
           <input id="forgot-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-3.5 py-3 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}" />
@@ -1789,11 +2039,11 @@ function render() {
   if (State.screen === 'feed') {
     const friends = State.localDB.contacts.map(c => State.localDB.users.find(u => u.id === c.contact_id)).filter(Boolean);
     app.innerHTML = `
-      <header class="safe-top px-4 py-2.5 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black border-zinc-800' : 'bg-white border-zinc-200'}">
+      <header class="safe-top glass-bar px-4 py-2.5 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
         <span class="ig-logo text-3xl leading-none">jamin</span>
         <div class="flex items-center gap-2">
-          <button onclick="State.screen='dm'; render();" class="px-2.5 py-1 rounded-full text-xs font-bold border ${dark ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200 bg-zinc-50'}">DM</button>
-          <button onclick="State.settingsOpen=true; render();" class="w-8 h-8 rounded-full flex items-center justify-center text-sm ${dark ? 'bg-zinc-900' : 'bg-zinc-100'}" title="Settings">⚙️</button>
+          <button onclick="State.screen='dm'; render();" class="px-3 py-1.5 rounded-full text-xs font-bold border ${dark ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200 bg-zinc-50'}">DM</button>
+          <button onclick="State.settingsOpen=true; render();" class="w-8 h-8 rounded-full flex items-center justify-center ${dark ? 'bg-zinc-900' : 'bg-zinc-100'}" title="Settings">${Icons.settings}</button>
         </div>
       </header>
 
@@ -1824,9 +2074,9 @@ function render() {
             </div>
             <img src="${p.img}" alt="${escapeHTML(p.caption)}" class="w-full aspect-square object-cover bg-zinc-900" />
             <div class="px-4 pt-2.5 space-y-1">
-              <div class="flex items-center gap-4 text-lg">
-                <button onclick="togglePostLike('${p.id}')">${p.liked ? '❤️' : '🤍'}</button>
-                <button onclick="State.screen='dm'; render();">💬</button>
+              <div class="flex items-center gap-4">
+                <button onclick="togglePostLike('${p.id}')" class="flex items-center">${Icons.heart(p.liked)}</button>
+                <button onclick="State.screen='dm'; render();" class="flex items-center">${Icons.dm(false)}</button>
               </div>
               <div class="text-xs font-bold">${p.likes} likes</div>
               <div class="text-xs"><span class="font-bold mr-1.5">${escapeHTML(p.author)}</span><span class="opacity-80">${escapeHTML(p.caption)}</span></div>
@@ -1847,12 +2097,12 @@ function render() {
       .sort((a, b) => b.last_message_at - a.last_message_at);
 
     app.innerHTML = `
-      <header class="safe-top px-4 py-3 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black border-zinc-800' : 'bg-white border-zinc-200'}">
+      <header class="safe-top glass-bar px-4 py-3 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
         <div class="flex items-center gap-2">
-          <button onclick="State.screen='feed'; render();" class="text-sm mr-1">←</button>
+          <button onclick="State.screen='feed'; render();" class="w-8 h-8 rounded-full flex items-center justify-center">${Icons.back}</button>
           <span class="font-bold text-base">${escapeHTML(State.currentUser.display_name)}</span>
         </div>
-        <button onclick="State.screen='search'; render();" class="text-xs font-bold text-sky-500">+ New Chat</button>
+        <button onclick="State.screen='search'; render();" class="inline-flex items-center gap-1 text-xs font-bold text-sky-500">${Icons.plus}<span>New Chat</span></button>
       </header>
 
       <main class="flex-1 overflow-y-auto pop-in">
@@ -1868,7 +2118,7 @@ function render() {
               const peerId = c.participant_one === me ? c.participant_two : c.participant_one;
               const peer = State.localDB.users.find(u => u.id === peerId) || { id: peerId, display_name: 'User', phone_number: '' };
               const peerThread = makePairThreadId(State.currentUser, peer);
-              const unread = State.localDB.messages.filter(m => (m.conversation_id === c.id || m.conversation_id === peerThread) && m.sender_id !== me && m.status !== 'seen').length;
+              const unread = State.localDB.messages.filter(m => !m.is_deleted && (m.conversation_id === c.id || m.conversation_id === peerThread) && m.sender_id !== me && m.status !== 'seen').length;
               return `
                 <div onclick="openConversation('${peerThread}', '${peerId}')" class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer ${dark ? 'hover:bg-zinc-900/70' : 'hover:bg-zinc-50'}">
                   <div class="flex items-center gap-3 min-w-0">
@@ -1895,9 +2145,9 @@ function render() {
 
   if (State.screen === 'search') {
     app.innerHTML = `
-      <header class="safe-top px-4 py-3 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black border-zinc-800' : 'bg-white border-zinc-200'}">
+      <header class="safe-top glass-bar px-4 py-3 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
         <span class="font-bold text-base">Search</span>
-        <button onclick="State.screen='profile'; startLiveQRScanner();" class="text-xs font-semibold text-sky-500">Scan QR</button>
+        <button onclick="State.screen='profile'; startLiveQRScanner();" class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-500">${Icons.qr}<span>Scan QR</span></button>
       </header>
       <main class="flex-1 overflow-y-auto p-4 space-y-4 pop-in">
         <form onsubmit="searchUserByPhone(event)" class="flex gap-2">
@@ -1928,9 +2178,9 @@ function render() {
   if (State.screen === 'contacts') {
     const myContacts = State.localDB.contacts.filter(c => c.owner_id === State.currentUser.id);
     app.innerHTML = `
-      <header class="safe-top px-4 py-3 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black border-zinc-800' : 'bg-white border-zinc-200'}">
+      <header class="safe-top glass-bar px-4 py-3 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
         <span class="font-bold text-base">Friends (${myContacts.length})</span>
-        <button onclick="State.screen='search'; render();" class="text-xs font-semibold text-sky-500">+ Add</button>
+        <button onclick="State.screen='search'; render();" class="inline-flex items-center gap-1 text-xs font-semibold text-sky-500">${Icons.plus}<span>Add</span></button>
       </header>
       <main class="flex-1 overflow-y-auto divide-y pop-in ${dark ? 'divide-zinc-900' : 'divide-zinc-100'}">
         ${myContacts.length === 0 ? `
@@ -1967,11 +2217,12 @@ function render() {
     const msgs = State.localDB.messages.filter(m => m.conversation_id === threadId || m.conversation_id === State.activeConversationId).sort((a, b) => a.created_at - b.created_at);
     const wallUrl = State.prefs.wallpapers?.[peer.id] || '';
     const wallStyle = wallUrl ? `background-image: url('${wallUrl}'); background-size: cover; background-position: center;` : '';
+    const editingMsg = State.editingMsgId ? State.localDB.messages.find(x => x.id === State.editingMsgId) : null;
 
     app.innerHTML = `
-      <header class="safe-top px-3 py-2.5 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black border-zinc-800' : 'bg-white border-zinc-200'}">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <button onclick="State.screen='dm'; render();" class="w-8 h-8 rounded-full flex items-center justify-center text-base">←</button>
+      <header class="safe-top glass-bar px-3 py-2.5 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
+        <div class="flex items-center gap-2 min-w-0">
+          <button onclick="State.screen='dm'; render();" class="w-8 h-8 rounded-full flex items-center justify-center">${Icons.back}</button>
           <div onclick="State.peerSheetOpen=true; render();" class="cursor-pointer shrink-0">
             ${renderAvatar(peer, 'w-9 h-9 text-xs', true)}
           </div>
@@ -1980,14 +2231,25 @@ function render() {
             <div class="text-[10px] opacity-60 truncate">${escapeHTML(peer.phone_number || 'Tap for ID & wallpaper')}</div>
           </div>
         </div>
-        <button onclick="pullIncomingCrossDeviceMessages(true).then(g => toast(g ? 'New messages!' : 'Synced', 'success'))" class="text-[10px] font-semibold px-2.5 py-1 rounded-full border ${dark ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200 bg-zinc-50'}">Sync</button>
+        <button onclick="pullIncomingCrossDeviceMessages(true).then(g => toast(g ? 'New messages!' : 'Synced', 'success'))" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1.5 rounded-full border ${dark ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200 bg-zinc-50'}">${Icons.sync}<span>Sync</span></button>
       </header>
 
       <div id="chat-scroll" style="${wallStyle}" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 ${wallUrl ? '' : (dark ? 'bg-black' : 'bg-white')}">
         ${msgs.map(m => {
           const isMine = m.sender_id === State.currentUser.id;
-          const media = m.media_file_id ? State.localDB.media.find(x => x.id === m.media_file_id) : null;
+          const media = !m.is_deleted && m.media_file_id ? State.localDB.media.find(x => x.id === m.media_file_id) : null;
           const ticks = m.status === 'seen' ? 'Seen' : 'Sent';
+          const editedTag = m.edited_at && !m.is_deleted ? ' · Edited' : '';
+
+          if (m.is_deleted) {
+            return `
+              <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+                <div onclick="State.msgMenuMsgId='${m.id}'; render();" class="px-3.5 py-2 rounded-2xl border italic text-xs opacity-60 cursor-pointer ${dark ? 'bg-zinc-950/90 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
+                  Message removed
+                </div>
+              </div>
+            `;
+          }
 
           const replyHtml = m.reply_preview
             ? `<div class="text-[10px] px-2.5 py-1 rounded-xl mb-1 border-l-2 border-pink-500 ${isMine ? 'bg-white/15' : (dark ? 'bg-zinc-800' : 'bg-zinc-100')}">
@@ -1995,6 +2257,15 @@ function render() {
                 <div class="truncate opacity-75">${escapeHTML(m.reply_preview.text)}</div>
                </div>`
             : '';
+
+          const actionBarHtml = `
+            <div class="flex items-center gap-2 mt-1 text-[10px] opacity-60">
+              <span>${formatTime(m.created_at)}${editedTag}${isMine ? ' · ' + ticks : ''}</span>
+              <button onclick="setReplyMessage('${m.id}')" class="font-semibold hover:opacity-100">Reply</button>
+              ${isMine && m.message_type === 'text' ? `<button onclick="startEditMessage('${m.id}')" class="font-semibold hover:opacity-100">Edit</button>` : ''}
+              <button onclick="State.msgMenuMsgId='${m.id}'; render();" class="inline-flex items-center font-semibold hover:opacity-100" title="More">${Icons.more}</button>
+            </div>
+          `;
 
           if (media) {
             const thumb = media.inline_thumb
@@ -2015,45 +2286,49 @@ function render() {
                     <button onclick="triggerOriginalDownload('${media.id}')" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500 text-white">Save Original</button>
                   </div>
                 </div>
-                <div class="flex items-center gap-2 mt-1 text-[10px] opacity-50">
-                  <span>${formatTime(m.created_at)} ${isMine ? '· ' + ticks : ''}</span>
-                  <button onclick="setReplyMessage('${m.id}')" class="font-semibold">Reply</button>
-                </div>
+                ${actionBarHtml}
               </div>
             `;
           }
 
           return `
             <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
-              <div class="max-w-[78%] px-3.5 py-2 rounded-2xl text-sm ${isMine ? 'ig-btn text-white' : (dark ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-950')}">
+              <div onclick="State.msgMenuMsgId='${m.id}'; render();" class="max-w-[78%] px-3.5 py-2 rounded-2xl text-sm cursor-pointer ${isMine ? 'ig-btn text-white' : (dark ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-950')}">
                 ${replyHtml}
                 <p class="leading-snug break-words">${escapeHTML(m.body)}</p>
               </div>
-              <div class="flex items-center gap-2 mt-1 text-[10px] opacity-50">
-                <span>${formatTime(m.created_at)} ${isMine ? '· ' + ticks : ''}</span>
-                <button onclick="setReplyMessage('${m.id}')" class="font-semibold">Reply</button>
-              </div>
+              ${actionBarHtml}
             </div>
           `;
         }).join('')}
       </div>
 
-      <div class="safe-bottom border-t shrink-0 ${dark ? 'bg-black border-zinc-800' : 'bg-white border-zinc-200'}">
+      <div class="safe-bottom glass-bar border-t shrink-0 ${dark ? 'bg-black/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
+        ${editingMsg ? `
+          <form onsubmit="saveEditedMessage(event, '${editingMsg.id}')" class="px-3 py-2 flex items-center gap-2 border-b ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
+            <input id="edit-msg-input" type="text" value="${escapeHTML(editingMsg.body)}" class="flex-1 px-3 py-1.5 rounded-xl border text-xs ${dark ? 'bg-zinc-900 border-zinc-700 text-white' : 'bg-white border-zinc-300 text-zinc-950'}" required />
+            <button type="submit" class="px-3 py-1.5 rounded-xl ig-btn text-white text-xs font-bold">Save</button>
+            <button type="button" onclick="State.editingMsgId=null; render();" class="p-1.5 opacity-60">${Icons.close}</button>
+          </form>
+        ` : ''}
+
         ${State.replyToMsg ? `
           <div class="px-3.5 py-1.5 text-[11px] flex items-center justify-between border-b ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-100'}">
             <span class="truncate">Replying to <b>${escapeHTML(State.replyToMsg.senderName)}</b>: ${escapeHTML(State.replyToMsg.text)}</span>
-            <button onclick="State.replyToMsg=null; render();" class="font-bold ml-2">✕</button>
+            <button onclick="State.replyToMsg=null; render();" class="ml-2 opacity-70">${Icons.close}</button>
           </div>
         ` : ''}
+
         <form onsubmit="sendTextMessage(event)" class="p-2.5 flex items-center gap-2">
-          <label class="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer shrink-0 font-bold text-base ${dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-100 hover:bg-zinc-200'}" title="Send Exact Same Quality Photo or Video">
-            +
+          <label class="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer shrink-0 ${dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-100 hover:bg-zinc-200'}" title="Send Exact Same Quality Photo or Video">
+            ${Icons.plus}
             <input type="file" accept="*/*" multiple class="hidden" onchange="handleFilesChosen(this.files)" />
           </label>
           <input id="chat-msg-input" type="text" placeholder="Message..." class="flex-1 px-4 py-2 rounded-full border text-xs ${dark ? 'bg-zinc-950 border-zinc-800 text-white' : 'bg-zinc-50 border-zinc-200 text-zinc-950'}" />
-          <button type="submit" class="px-3.5 py-2 rounded-full text-xs font-bold text-sky-500 shrink-0">Send</button>
+          <button type="submit" class="w-9 h-9 rounded-full ig-btn text-white flex items-center justify-center shrink-0" title="Send">${Icons.send}</button>
         </form>
       </div>
+      ${renderMessageActionSheet()}
       ${renderPeerSheet(peer)}
       ${renderLightbox()}
     `;
@@ -2065,7 +2340,7 @@ function render() {
     const totalBytes = list.reduce((s, f) => s + (f.size || 0), 0);
     app.innerHTML = `
       <main class="flex-1 p-6 flex flex-col justify-center space-y-5 pop-in">
-        <button onclick="State.pendingUploadFiles=[]; State.screen='chat'; render();" class="text-xs opacity-60 self-start">← Cancel</button>
+        <button onclick="State.pendingUploadFiles=[]; State.screen='chat'; render();" class="inline-flex items-center gap-1 text-xs opacity-60 self-start">${Icons.back}<span>Cancel</span></button>
         <div>
           <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500">0% COMPRESSION · EXACT SAME QUALITY</span>
           <h2 class="text-lg font-bold mt-2">Send ${list.length} Original File(s)</h2>
@@ -2092,7 +2367,7 @@ function render() {
     const media = State.localDB.media.find(m => m.id === State.selectedMediaId);
     app.innerHTML = `
       <main class="flex-1 overflow-y-auto p-5 space-y-4 pop-in">
-        <button onclick="State.screen='chat'; render();" class="text-xs opacity-60">← Back</button>
+        <button onclick="State.screen='chat'; render();" class="inline-flex items-center gap-1 text-xs opacity-60">${Icons.back}<span>Back</span></button>
         <div id="preview-media-holder" class="p-4 rounded-2xl border text-center text-xs opacity-60 ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">Original file ready.</div>
         ${media ? `
           <div class="p-4 rounded-2xl border space-y-2 text-xs ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
@@ -2111,7 +2386,7 @@ function render() {
     const v = State.downloadVerification;
     app.innerHTML = `
       <main class="flex-1 p-6 flex flex-col justify-center space-y-4 pop-in">
-        <button onclick="State.screen='chat'; render();" class="text-xs opacity-60 self-start">← Back</button>
+        <button onclick="State.screen='chat'; render();" class="inline-flex items-center gap-1 text-xs opacity-60 self-start">${Icons.back}<span>Back</span></button>
         ${v?.status === 'verified' ? `
           <div class="p-5 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 space-y-2.5">
             <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">✓ 100% SAME QUALITY VERIFIED</span>
@@ -2131,11 +2406,11 @@ function render() {
     const scanned = State.scannedProfile;
 
     app.innerHTML = `
-      <header class="safe-top px-4 py-3 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black border-zinc-800' : 'bg-white border-zinc-200'}">
+      <header class="safe-top glass-bar px-4 py-3 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
         <span class="font-bold text-base">${escapeHTML(u.display_name)}</span>
         <div class="flex items-center gap-2">
-          <button onclick="State.settingsOpen=true; render();" class="px-2.5 py-1 rounded-full text-xs font-semibold border ${dark ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200 bg-zinc-50'}">Settings</button>
-          <button onclick="logoutUser()" class="text-xs font-bold text-rose-500">Log Out</button>
+          <button onclick="State.settingsOpen=true; render();" class="w-8 h-8 rounded-full flex items-center justify-center border ${dark ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200 bg-zinc-50'}">${Icons.settings}</button>
+          <button onclick="logoutUser()" class="text-xs font-bold text-rose-500 px-2">Log Out</button>
         </div>
       </header>
 
@@ -2196,7 +2471,7 @@ function render() {
           <div class="p-4 rounded-2xl border-2 border-pink-500 space-y-3 pop-in ${dark ? 'bg-zinc-900' : 'bg-white'}">
             <div class="flex items-center justify-between">
               <span class="text-[10px] font-bold text-pink-500 uppercase">Scanned ID</span>
-              <button onclick="State.scannedProfile=null; render();" class="text-xs opacity-60 font-bold">✕</button>
+              <button onclick="State.scannedProfile=null; render();" class="opacity-60">${Icons.close}</button>
             </div>
             <div class="flex items-center gap-3">
               ${renderAvatar(scanned, 'w-11 h-11 text-xs', true)}
@@ -2217,25 +2492,60 @@ function render() {
   }
 }
 
+function restorePersistedSession() {
+  const saved = readPersistedSession();
+  if (!saved) return;
+  const savedKey10 = CryptoEngine.phoneKey10(saved.phone_number);
+  let found = State.localDB.users.find(u =>
+    (saved.userId && u.id === saved.userId) ||
+    (savedKey10 && CryptoEngine.phoneKey10(u.phone_number) === savedKey10)
+  );
+  if (!found && (saved.userId || savedKey10)) {
+    found = {
+      id: saved.userId || ('usr_' + savedKey10),
+      display_name: saved.phone_number || 'User',
+      phone_number: CryptoEngine.normalizePhone(saved.phone_number || ''),
+      bio: '100% Same Quality · Zero Loss',
+      nicknames: {},
+      is_online: true,
+      last_seen: Date.now(),
+      device: CryptoEngine.detectDevice(),
+      created_at: Date.now()
+    };
+    State.localDB.users.push(found);
+  }
+  if (found) {
+    found.phone_number = CryptoEngine.normalizePhone(found.phone_number);
+    found.nicknames = found.nicknames || {};
+    found.is_online = true;
+    found.last_seen = Date.now();
+    saveLocalDB();
+    persistActiveSession(found);
+    RelaySync.publishProfile(found);
+    State.currentUser = found;
+    State.screen = 'feed';
+    startBackgroundSyncLoop();
+    pullIncomingCrossDeviceMessages(true);
+    if (State.supabase) syncCloudDataForUser(found.id).then(render);
+  }
+}
+
+window.addEventListener('visibilitychange', () => {
+  if (!State.currentUser) return;
+  persistActiveSession(State.currentUser);
+  if (document.visibilityState === 'visible') {
+    pullIncomingCrossDeviceMessages(true);
+  }
+});
+
+window.addEventListener('pagehide', () => {
+  if (State.currentUser) persistActiveSession(State.currentUser);
+});
+
 (function bootstrap() {
   initLocalDB();
   initSupabaseClient();
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION) || sessionStorage.getItem(STORAGE_KEYS.SESSION) || 'null');
-  if (saved?.userId) {
-    const found = State.localDB.users.find(u => u.id === saved.userId);
-    if (found) {
-      found.phone_number = CryptoEngine.normalizePhone(found.phone_number);
-      found.nicknames = found.nicknames || {};
-      found.is_online = true;
-      saveLocalDB();
-      RelaySync.publishProfile(found);
-      State.currentUser = found;
-      State.screen = 'feed';
-      startBackgroundSyncLoop();
-      pullIncomingCrossDeviceMessages(true);
-      if (State.supabase) syncCloudDataForUser(found.id).then(render);
-    }
-  }
+  restorePersistedSession();
   render();
 })();
 </script>
