@@ -400,46 +400,9 @@ const BinaryVault = {
 const STORAGE_KEYS = {
   CLOUD_CFG: 'jamin_cloud_cfg_v1',
   SESSION: 'jamin_session_v1',
-  ACTIVE_SESSION: 'jamin_active_session_v1',
   DB: 'jamin_local_db_v1',
   PREFS: 'jamin_prefs_v1'
 };
-
-function persistActiveSession(user) {
-  if (!user) return;
-  const payload = JSON.stringify({
-    userId: user.id,
-    phone_number: CryptoEngine.normalizePhone(user.phone_number),
-    remember: true,
-    lockedUntilLogout: true,
-    savedAt: Date.now()
-  });
-  localStorage.setItem(STORAGE_KEYS.SESSION, payload);
-  localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, payload);
-  sessionStorage.setItem(STORAGE_KEYS.SESSION, payload);
-}
-
-function clearPersistedSession() {
-  localStorage.removeItem(STORAGE_KEYS.SESSION);
-  localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
-  sessionStorage.removeItem(STORAGE_KEYS.SESSION);
-}
-
-function readPersistedSession() {
-  const candidates = [
-    localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION),
-    localStorage.getItem(STORAGE_KEYS.SESSION),
-    sessionStorage.getItem(STORAGE_KEYS.SESSION)
-  ];
-  for (const raw of candidates) {
-    if (!raw) continue;
-    try {
-      const parsed = JSON.parse(raw);
-      if (parsed && (parsed.userId || parsed.phone_number)) return parsed;
-    } catch (_) {}
-  }
-  return null;
-}
 
 const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('jamin_bus') : null;
 let realtimeSub = null;
@@ -513,10 +476,7 @@ if (channel) {
       State.localDB = JSON.parse(localStorage.getItem(STORAGE_KEYS.DB) || '{}');
       if (State.currentUser) {
         const fresh = State.localDB.users.find(u => u.id === State.currentUser.id);
-        if (fresh) {
-          State.currentUser = fresh;
-          persistActiveSession(fresh);
-        }
+        if (fresh) State.currentUser = fresh;
         if (State.screen === 'chat' && State.activeConversationId) {
           markConversationSeen(State.activeConversationId);
         }
@@ -713,10 +673,7 @@ async function pullIncomingCrossDeviceMessages(forceFullWindow = false) {
 function startBackgroundSyncLoop() {
   if (syncTimer) clearInterval(syncTimer);
   syncTimer = setInterval(() => {
-    if (State.currentUser) {
-      persistActiveSession(State.currentUser);
-      pullIncomingCrossDeviceMessages(false);
-    }
+    if (State.currentUser) pullIncomingCrossDeviceMessages(false);
   }, 1000);
 }
 
@@ -1039,11 +996,11 @@ async function handleDirectRegister(e) {
   if (State.supabase) await syncCloudDataForUser(existing.id);
 
   State.currentUser = existing;
-  persistActiveSession(existing);
+  localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: existing.id, remember: true }));
   State.screen = 'feed';
   startBackgroundSyncLoop();
   await pullIncomingCrossDeviceMessages(true);
-  toast('Account ready! Logout karne tak ID save rahegi.', 'success');
+  toast('Account ready!', 'success');
   render();
 }
 
@@ -1051,6 +1008,7 @@ async function handleLogin(e) {
   e.preventDefault();
   const phone = CryptoEngine.normalizePhone(document.getElementById('login-phone').value);
   const password = document.getElementById('login-pass').value;
+  const remember = document.getElementById('login-remember').checked;
   const passHash = await CryptoEngine.sha256Text(password);
   const phoneHash = await CryptoEngine.sha256Text(phone);
 
@@ -1074,11 +1032,11 @@ async function handleLogin(e) {
       saveLocalDB();
       await RelaySync.publishProfile(State.currentUser);
       await syncCloudDataForUser(State.currentUser.id);
-      persistActiveSession(State.currentUser);
+      if (remember) localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: State.currentUser.id, remember: true }));
       State.screen = 'feed';
       startBackgroundSyncLoop();
       await pullIncomingCrossDeviceMessages(true);
-      toast('Logged in! Logout karne tak ID save rahegi.', 'success');
+      toast('Logged in!', 'success');
       return render();
     }
   }
@@ -1094,11 +1052,12 @@ async function handleLogin(e) {
   await RelaySync.publishProfile(user);
 
   State.currentUser = user;
-  persistActiveSession(user);
+  if (remember) localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: user.id, remember: true }));
+  else sessionStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: user.id }));
   State.screen = 'feed';
   startBackgroundSyncLoop();
   await pullIncomingCrossDeviceMessages(true);
-  toast(`Welcome, ${user.display_name} — ID active rahegi`, 'success');
+  toast(`Welcome, ${user.display_name}`, 'success');
   render();
 }
 
@@ -1126,7 +1085,8 @@ async function logoutUser() {
     if (u) { u.is_online = false; u.last_seen = Date.now(); saveLocalDB(); }
   }
   if (State.supabase) await State.supabase.auth.signOut();
-  clearPersistedSession();
+  localStorage.removeItem(STORAGE_KEYS.SESSION);
+  sessionStorage.removeItem(STORAGE_KEYS.SESSION);
   State.currentUser = null;
   State.activeConversationId = null;
   State.screen = 'welcome';
@@ -1262,7 +1222,6 @@ function handleMyProfileUpdate(e) {
   const u = State.localDB.users.find(x => x.id === State.currentUser.id);
   if (u) { u.display_name = State.currentUser.display_name; u.bio = State.currentUser.bio; u.avatar_url = State.currentUser.avatar_url; }
   saveLocalDB();
-  persistActiveSession(State.currentUser);
   RelaySync.publishProfile(State.currentUser);
   if (State.supabase) {
     State.supabase.from('profiles').update({ display_name: State.currentUser.display_name, bio: State.currentUser.bio }).eq('id', State.currentUser.id).then(() => {});
@@ -1631,11 +1590,6 @@ function renderSettingsSheet() {
           <button onclick="State.settingsOpen=false; render();" class="w-8 h-8 rounded-full bg-zinc-500/15 text-xs font-bold">✕</button>
         </div>
 
-        <div class="p-3 rounded-2xl border flex items-center justify-between text-xs ${dark ? 'bg-zinc-900/70 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-          <span class="opacity-70">Saved Login ID</span>
-          <span class="font-semibold mono">${escapeHTML(State.currentUser.phone_number || State.currentUser.display_name)}</span>
-        </div>
-
         <button onclick="State.prefs.darkMode=!State.prefs.darkMode; savePrefs(); render();" class="w-full p-3.5 rounded-2xl border flex items-center justify-between text-xs font-semibold ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
           <span>Appearance (Dark / Light)</span>
           <span>${dark ? 'Dark' : 'Light'}</span>
@@ -1804,7 +1758,10 @@ function render() {
           <input id="login-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-3.5 py-3 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}" />
           <input id="login-pass" type="password" placeholder="Password" required class="w-full px-3.5 py-3 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}" />
           <div class="flex items-center justify-between text-xs">
-            <span class="opacity-70">ID stays logged in until Log Out</span>
+            <label class="flex items-center gap-2 opacity-75 cursor-pointer">
+              <input id="login-remember" type="checkbox" checked />
+              <span>Keep logged in</span>
+            </label>
             <button type="button" onclick="State.screen='forgot'; render();" class="opacity-60 hover:opacity-100">Forgot?</button>
           </div>
           <button type="submit" class="w-full py-3 rounded-xl ig-btn text-white text-xs font-bold mt-2">Log In</button>
@@ -2260,60 +2217,25 @@ function render() {
   }
 }
 
-function restorePersistedSession() {
-  const saved = readPersistedSession();
-  if (!saved) return;
-  const savedKey10 = CryptoEngine.phoneKey10(saved.phone_number);
-  let found = State.localDB.users.find(u =>
-    (saved.userId && u.id === saved.userId) ||
-    (savedKey10 && CryptoEngine.phoneKey10(u.phone_number) === savedKey10)
-  );
-  if (!found && (saved.userId || savedKey10)) {
-    found = {
-      id: saved.userId || ('usr_' + savedKey10),
-      display_name: saved.phone_number || 'User',
-      phone_number: CryptoEngine.normalizePhone(saved.phone_number || ''),
-      bio: '100% Same Quality · Zero Loss',
-      nicknames: {},
-      is_online: true,
-      last_seen: Date.now(),
-      device: CryptoEngine.detectDevice(),
-      created_at: Date.now()
-    };
-    State.localDB.users.push(found);
-  }
-  if (found) {
-    found.phone_number = CryptoEngine.normalizePhone(found.phone_number);
-    found.nicknames = found.nicknames || {};
-    found.is_online = true;
-    found.last_seen = Date.now();
-    saveLocalDB();
-    persistActiveSession(found);
-    RelaySync.publishProfile(found);
-    State.currentUser = found;
-    State.screen = 'feed';
-    startBackgroundSyncLoop();
-    pullIncomingCrossDeviceMessages(true);
-    if (State.supabase) syncCloudDataForUser(found.id).then(render);
-  }
-}
-
-window.addEventListener('visibilitychange', () => {
-  if (!State.currentUser) return;
-  persistActiveSession(State.currentUser);
-  if (document.visibilityState === 'visible') {
-    pullIncomingCrossDeviceMessages(true);
-  }
-});
-
-window.addEventListener('pagehide', () => {
-  if (State.currentUser) persistActiveSession(State.currentUser);
-});
-
 (function bootstrap() {
   initLocalDB();
   initSupabaseClient();
-  restorePersistedSession();
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION) || sessionStorage.getItem(STORAGE_KEYS.SESSION) || 'null');
+  if (saved?.userId) {
+    const found = State.localDB.users.find(u => u.id === saved.userId);
+    if (found) {
+      found.phone_number = CryptoEngine.normalizePhone(found.phone_number);
+      found.nicknames = found.nicknames || {};
+      found.is_online = true;
+      saveLocalDB();
+      RelaySync.publishProfile(found);
+      State.currentUser = found;
+      State.screen = 'feed';
+      startBackgroundSyncLoop();
+      pullIncomingCrossDeviceMessages(true);
+      if (State.supabase) syncCloudDataForUser(found.id).then(render);
+    }
+  }
   render();
 })();
 </script>
