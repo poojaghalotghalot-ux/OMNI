@@ -15,7 +15,7 @@
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0; padding: 0; background-color: #ffffff; color: #09090b;
+      margin: 0; padding: 0;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       height: 100dvh; overflow: hidden; overscroll-behavior: none;
     }
@@ -23,7 +23,7 @@
     .safe-top { padding-top: env(safe-area-inset-top); }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
     ::-webkit-scrollbar { width: 5px; height: 5px; }
-    ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(113,113,122,0.35); border-radius: 9999px; }
     @keyframes fadeSlide {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
@@ -31,9 +31,9 @@
     .screen-enter { animation: fadeSlide 0.18s ease-out forwards; }
   </style>
 </head>
-<body class="bg-white text-zinc-950 antialiased selection:bg-zinc-900 selection:text-white">
+<body class="antialiased selection:bg-zinc-900 selection:text-white">
 
-<div id="app" class="h-full w-full flex flex-col bg-white max-w-6xl mx-auto md:border-x md:border-zinc-200 relative overflow-hidden"></div>
+<div id="app" class="h-full w-full flex flex-col max-w-6xl mx-auto md:border-x relative overflow-hidden"></div>
 <div id="modal-root"></div>
 <div id="toast-root" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92%] max-w-sm"></div>
 
@@ -218,15 +218,17 @@ function makeProfileTopic(phoneOrKey) {
 const RelaySync = {
   seenEnvelopeIds: new Set(),
   lastPollUnixSec: Math.floor((Date.now() - 86400000) / 1000),
-  lastRelayOk: true,
+  lastPingMs: null,
 
   async publishNtfy(topic, obj) {
     if (!topic) return false;
+    const t0 = performance.now();
     try {
       const res = await fetch(`${NTFY_BASE}/${topic}`, {
         method: 'POST',
         body: JSON.stringify(obj)
       });
+      if (res.ok) RelaySync.lastPingMs = Math.round(performance.now() - t0);
       return res.ok;
     } catch (_) {
       return false;
@@ -235,12 +237,14 @@ const RelaySync = {
 
   async publishTextDb(key, obj) {
     if (!key) return false;
+    const t0 = performance.now();
     try {
       const res = await fetch(`${TEXTDB_BASE}/${encodeURIComponent(key)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(obj)
       });
+      if (res.ok && !RelaySync.lastPingMs) RelaySync.lastPingMs = Math.round(performance.now() - t0);
       return res.ok;
     } catch (_) {
       return false;
@@ -252,9 +256,7 @@ const RelaySync = {
       this.publishNtfy(topic, obj),
       this.publishTextDb(topic, obj)
     ]);
-    const ok = ok1 || ok2;
-    this.lastRelayOk = ok;
-    return ok;
+    return ok1 || ok2;
   },
 
   async publishProfile(user) {
@@ -331,7 +333,7 @@ const RelaySync = {
     ]);
     const anyDelivered = results.some(Boolean);
     if (!anyDelivered && !State.supabase) {
-      toast('Network relay unreachable. Check internet/firewall or connect Supabase.', 'error');
+      toast('Network relay unreachable. Check connection or connect Supabase.', 'error');
     }
     return anyDelivered;
   },
@@ -414,7 +416,8 @@ const BinaryVault = {
 const STORAGE_KEYS = {
   CLOUD_CFG: 'original_cloud_cfg_v1',
   SESSION: 'original_active_session_v1',
-  DB: 'original_local_db_v1'
+  DB: 'original_local_db_v1',
+  UI_PREFS: 'original_ui_prefs_v1'
 };
 
 const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('original_realtime_bus') : null;
@@ -422,6 +425,9 @@ let realtimeSub = null;
 let qrScanStream = null;
 let qrScanRafId = null;
 let syncTimer = null;
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecordingVoice = false;
 
 const State = {
   screen: 'welcome',
@@ -431,7 +437,7 @@ const State = {
   activeConversationId: null,
   activePeerId: null,
   selectedMediaId: null,
-  pendingUploadFile: null,
+  pendingUploadFiles: [],
   uploadProgress: 0,
   uploadStage: '',
   downloadVerification: null,
@@ -440,8 +446,28 @@ const State = {
   scannedProfile: null,
   scannerOpen: false,
   scannerStatus: '',
+  replyToMsg: null,
+  lightboxUrl: null,
+  lightboxType: 'photo',
+  lightboxTitle: '',
+  vaultFilter: 'all',
+  peerSheetOpen: false,
+  uiPrefs: JSON.parse(localStorage.getItem(STORAGE_KEYS.UI_PREFS) || 'null') || {
+    darkMode: false,
+    wallpapers: {} // peerId -> dataUrl
+  },
   localDB: null
 };
+
+function savePrefs() {
+  localStorage.setItem(STORAGE_KEYS.UI_PREFS, JSON.stringify(State.uiPrefs));
+}
+
+function getPeerLabel(peer) {
+  if (!peer) return 'User';
+  const nick = State.currentUser?.nicknames?.[peer.id];
+  return nick && nick.trim() ? nick.trim() : peer.display_name;
+}
 
 function initLocalDB() {
   let db = JSON.parse(localStorage.getItem(STORAGE_KEYS.DB) || 'null');
@@ -500,6 +526,14 @@ function getInitials(name) {
   return (name || 'U').split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
 }
 
+function renderAvatar(user, sizeClass = 'w-11 h-11 text-sm') {
+  const label = getPeerLabel(user);
+  if (user?.avatar_url) {
+    return `<img src="${user.avatar_url}" alt="${escapeHTML(label)}" class="${sizeClass} rounded-full object-cover shrink-0 border border-zinc-200 dark:border-zinc-700" />`;
+  }
+  return `<div class="${sizeClass} rounded-full bg-zinc-900 text-white font-semibold flex items-center justify-center shrink-0">${getInitials(label)}</div>`;
+}
+
 function isTypingNow() {
   const active = document.activeElement;
   return active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
@@ -507,6 +541,18 @@ function isTypingNow() {
 
 function ingestIncomingEnvelope(item) {
   if (!State.currentUser || !item || !item.id) return false;
+
+  // Reaction sync
+  if (item.kind === 'reaction' && item.target_msg_id) {
+    const targetMsg = State.localDB.messages.find(m => m.id === item.target_msg_id);
+    if (targetMsg) {
+      targetMsg.reaction = item.emoji || null;
+      saveLocalDB();
+      return true;
+    }
+    return false;
+  }
+
   if (State.localDB.messages.some(m => m.id === item.id)) return false;
 
   const me = State.currentUser;
@@ -590,6 +636,8 @@ function ingestIncomingEnvelope(item) {
     sender_id: iAmSender ? me.id : peerUser.id,
     message_type: item.message_type || 'text',
     body: item.body || '',
+    reply_preview: item.reply_preview || null,
+    audio_data_url: item.audio_data_url || null,
     media_file_id: item.media_file_id || null,
     status: iAmSender ? 'delivered' : (isViewingThisThread ? 'seen' : 'delivered'),
     created_at: item.created_at || Date.now()
@@ -602,7 +650,7 @@ function ingestIncomingEnvelope(item) {
   if (!iAmSender && !RelaySync.seenEnvelopeIds.has(item.id)) {
     RelaySync.seenEnvelopeIds.add(item.id);
     if (!isViewingThisThread) {
-      toast(`New message from ${peerUser.display_name}`, 'info');
+      toast(`New message from ${getPeerLabel(peerUser)}`, 'info');
     }
   }
   return true;
@@ -694,9 +742,7 @@ function stopQRScanner() {
 async function handleDecodedQRText(rawText) {
   if (!rawText) return;
   let parsed = null;
-  try {
-    parsed = JSON.parse(rawText);
-  } catch (_) {}
+  try { parsed = JSON.parse(rawText); } catch (_) {}
 
   const peerId = parsed?.id || rawText.trim();
   const peerPhone = parsed?.phone_number ? CryptoEngine.normalizePhone(parsed.phone_number) : '';
@@ -816,11 +862,8 @@ function handleQRImageFile(files) {
       ctx.drawImage(img, 0, 0);
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const code = jsQR(data.data, data.width, data.height, { inversionAttempts: 'attemptBoth' });
-      if (code && code.data) {
-        handleDecodedQRText(code.data);
-      } else {
-        toast('Is image mein QR code clear nahi mila', 'error');
-      }
+      if (code && code.data) handleDecodedQRText(code.data);
+      else toast('Is image mein QR code clear nahi mila', 'error');
     };
     img.src = reader.result;
   };
@@ -1014,6 +1057,7 @@ async function handleDirectRegister(e) {
       phone_hash: phoneHash,
       password_hash: passHash,
       bio: 'Sharing 100% same quality media',
+      nicknames: {},
       is_online: true,
       last_seen: Date.now(),
       show_online_status: true,
@@ -1062,6 +1106,7 @@ async function handleLogin(e) {
       }, { onConflict: 'id', ignoreDuplicates: false });
       const { data: profile } = await State.supabase.from('profiles').select('*').eq('id', data.user.id).single();
       State.currentUser = {
+        nicknames: {},
         ...(profile || { id: data.user.id, display_name: phone }),
         phone_number: profile?.phone_number || phone,
         is_online: true,
@@ -1087,6 +1132,7 @@ async function handleLogin(e) {
     return toast('Invalid mobile number or password', 'error');
   }
 
+  user.nicknames = user.nicknames || {};
   user.is_online = true;
   user.last_seen = Date.now();
   user.device = CryptoEngine.detectPlatform();
@@ -1094,11 +1140,8 @@ async function handleLogin(e) {
   await RelaySync.publishProfile(user);
 
   State.currentUser = user;
-  if (remember) {
-    localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: user.id, remember: true }));
-  } else {
-    sessionStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: user.id }));
-  }
+  if (remember) localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: user.id, remember: true }));
+  else sessionStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: user.id }));
   State.screen = 'home';
   startBackgroundSyncLoop();
   await pullIncomingCrossDeviceMessages(true);
@@ -1125,6 +1168,7 @@ async function handleDirectResetPassword(e) {
 async function logoutUser() {
   stopQRScanner();
   State.scannedProfile = null;
+  State.peerSheetOpen = false;
   if (State.currentUser) {
     const u = State.localDB.users.find(x => x.id === State.currentUser.id);
     if (u) { u.is_online = false; u.last_seen = Date.now(); saveLocalDB(); }
@@ -1200,6 +1244,7 @@ async function searchUserByPhone(e) {
 async function addContactAndOpenChat(peerId) {
   stopQRScanner();
   State.scannedProfile = null;
+  State.peerSheetOpen = false;
   const me = State.currentUser;
   const peer = State.localDB.users.find(u => u.id === peerId) || { id: peerId };
   const exists = State.localDB.contacts.find(c => c.owner_id === me.id && c.contact_id === peerId);
@@ -1234,8 +1279,110 @@ async function addContactAndOpenChat(peerId) {
   openConversation(threadId, peerId);
 }
 
+function unfriendPeer(peerId) {
+  if (!State.currentUser || !peerId) return;
+  const me = State.currentUser.id;
+  State.localDB.contacts = State.localDB.contacts.filter(c => !(c.owner_id === me && c.contact_id === peerId));
+  State.localDB.conversations = State.localDB.conversations.filter(c =>
+    !((c.participant_one === me && c.participant_two === peerId) || (c.participant_one === peerId && c.participant_two === me))
+  );
+  if (State.currentUser.nicknames && State.currentUser.nicknames[peerId]) {
+    delete State.currentUser.nicknames[peerId];
+    const u = State.localDB.users.find(x => x.id === me);
+    if (u && u.nicknames) delete u.nicknames[peerId];
+  }
+  saveLocalDB();
+  State.peerSheetOpen = false;
+  if (State.activePeerId === peerId) {
+    State.activePeerId = null;
+    State.activeConversationId = null;
+    State.screen = 'home';
+  }
+  toast('Unfriended & removed chat', 'info');
+  render();
+}
+
+function savePeerNickname(peerId, newNick) {
+  if (!State.currentUser || !peerId) return;
+  State.currentUser.nicknames = State.currentUser.nicknames || {};
+  const trimmed = String(newNick || '').trim();
+  if (trimmed) State.currentUser.nicknames[peerId] = trimmed;
+  else delete State.currentUser.nicknames[peerId];
+
+  const u = State.localDB.users.find(x => x.id === State.currentUser.id);
+  if (u) u.nicknames = { ...State.currentUser.nicknames };
+  saveLocalDB();
+  toast(trimmed ? `Nickname set: ${trimmed}` : 'Nickname reset to original name', 'success');
+  render();
+}
+
+function handleWallpaperUpload(peerId, files) {
+  if (!files || !files.length || !peerId) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    State.uiPrefs.wallpapers[peerId] = reader.result;
+    savePrefs();
+    toast('Chat wallpaper updated from gallery!', 'success');
+    render();
+  };
+  reader.readAsDataURL(files[0]);
+}
+
+function clearPeerWallpaper(peerId) {
+  if (State.uiPrefs.wallpapers[peerId]) {
+    delete State.uiPrefs.wallpapers[peerId];
+    savePrefs();
+    toast('Default wallpaper restored');
+    render();
+  }
+}
+
+function handleMyProfileUpdate(e) {
+  e.preventDefault();
+  if (!State.currentUser) return;
+  const newName = document.getElementById('my-edit-name').value.trim();
+  const newBio = document.getElementById('my-edit-bio').value.trim();
+  if (!newName) return toast('Name empty nahi ho sakta', 'error');
+
+  State.currentUser.display_name = newName;
+  State.currentUser.bio = newBio || State.currentUser.bio || 'Sharing 100% same quality media';
+
+  const u = State.localDB.users.find(x => x.id === State.currentUser.id);
+  if (u) {
+    u.display_name = State.currentUser.display_name;
+    u.bio = State.currentUser.bio;
+    u.avatar_url = State.currentUser.avatar_url;
+  }
+  saveLocalDB();
+  RelaySync.publishProfile(State.currentUser);
+  if (State.supabase) {
+    State.supabase.from('profiles').update({
+      display_name: State.currentUser.display_name,
+      bio: State.currentUser.bio
+    }).eq('id', State.currentUser.id).then(() => {});
+  }
+  toast('Apni ID profile update ho gayi!', 'success');
+  render();
+}
+
+function handleMyAvatarUpload(files) {
+  if (!files || !files.length || !State.currentUser) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    State.currentUser.avatar_url = reader.result;
+    const u = State.localDB.users.find(x => x.id === State.currentUser.id);
+    if (u) u.avatar_url = reader.result;
+    saveLocalDB();
+    toast('DP photo lag gayi!', 'success');
+    render();
+  };
+  reader.readAsDataURL(files[0]);
+}
+
 function openConversation(convId, peerId) {
   stopQRScanner();
+  State.peerSheetOpen = false;
+  State.replyToMsg = null;
   const peer = State.localDB.users.find(u => u.id === peerId) || { id: peerId };
   const threadId = makePairThreadId(State.currentUser, peer) || convId;
   State.activeConversationId = threadId;
@@ -1262,6 +1409,38 @@ function markConversationSeen(convId) {
   if (changed) saveLocalDB();
 }
 
+function setReplyMessage(msgId) {
+  const m = State.localDB.messages.find(x => x.id === msgId);
+  if (!m) return;
+  const sender = State.localDB.users.find(u => u.id === m.sender_id);
+  State.replyToMsg = {
+    id: m.id,
+    senderName: m.sender_id === State.currentUser.id ? 'You' : getPeerLabel(sender),
+    text: m.body || m.message_type
+  };
+  render();
+  setTimeout(() => {
+    const inp = document.getElementById('chat-msg-input');
+    if (inp) inp.focus();
+  }, 20);
+}
+
+async function toggleMessageReaction(msgId, emoji = '❤️') {
+  const m = State.localDB.messages.find(x => x.id === msgId);
+  if (!m || !State.activePeerId) return;
+  m.reaction = m.reaction === emoji ? null : emoji;
+  saveLocalDB();
+  render();
+
+  const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId };
+  await RelaySync.sendEnvelope(peer, {
+    id: 'rxn_' + crypto.randomUUID(),
+    kind: 'reaction',
+    target_msg_id: msgId,
+    emoji: m.reaction
+  });
+}
+
 async function sendTextMessage(e) {
   e.preventDefault();
   const input = document.getElementById('chat-msg-input');
@@ -1272,16 +1451,20 @@ async function sendTextMessage(e) {
   const threadId = makePairThreadId(State.currentUser, peer);
   const msgId = 'msg_' + crypto.randomUUID();
   const createdAt = Date.now();
+  const replySnapshot = State.replyToMsg ? { ...State.replyToMsg } : null;
+
   const msg = {
     id: msgId,
     conversation_id: threadId,
     sender_id: State.currentUser.id,
     message_type: 'text',
     body: text,
+    reply_preview: replySnapshot,
     status: 'delivered',
     created_at: createdAt
   };
 
+  State.replyToMsg = null;
   State.localDB.messages.push(msg);
   let conv = State.localDB.conversations.find(c => c.id === threadId || c.id === State.activeConversationId);
   if (!conv) {
@@ -1305,6 +1488,7 @@ async function sendTextMessage(e) {
     id: msgId,
     message_type: 'text',
     body: text,
+    reply_preview: replySnapshot,
     preview: text,
     created_at: createdAt
   });
@@ -1328,154 +1512,242 @@ async function sendTextMessage(e) {
   }, 20);
 }
 
-function handleFileChosen(files) {
+async function toggleVoiceRecording() {
+  if (!State.activePeerId) return;
+  if (!isRecordingVoice) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioChunks = [];
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+      };
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const dataUrl = reader.result;
+          const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId };
+          const threadId = makePairThreadId(State.currentUser, peer);
+          const msgId = 'msg_v_' + crypto.randomUUID();
+          const createdAt = Date.now();
+          const msg = {
+            id: msgId,
+            conversation_id: threadId,
+            sender_id: State.currentUser.id,
+            message_type: 'voice',
+            body: `Voice Note (${CryptoEngine.formatBytes(blob.size)})`,
+            audio_data_url: dataUrl,
+            status: 'delivered',
+            created_at: createdAt
+          };
+          State.localDB.messages.push(msg);
+          const conv = State.localDB.conversations.find(c => c.id === threadId);
+          if (conv) {
+            conv.last_message_at = createdAt;
+            conv.last_message_preview = '🎤 Voice Note';
+          }
+          saveLocalDB();
+          await RelaySync.sendEnvelope(peer, {
+            id: msgId,
+            message_type: 'voice',
+            body: msg.body,
+            audio_data_url: dataUrl,
+            preview: '🎤 Voice Note',
+            created_at: createdAt
+          });
+          render();
+        };
+        reader.readAsDataURL(blob);
+      };
+      mediaRecorder.start();
+      isRecordingVoice = true;
+      toast('Recording voice note... Tap Mic again to send', 'info');
+      render();
+    } catch (_) {
+      toast('Mic permission required for voice notes', 'error');
+    }
+  } else {
+    isRecordingVoice = false;
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+    }
+    render();
+  }
+}
+
+function handleFilesChosen(files) {
   if (!files || !files.length) return;
-  State.pendingUploadFile = files[0];
+  State.pendingUploadFiles = Array.from(files);
   State.uploadProgress = 0;
-  State.uploadStage = 'Ready for same-quality transfer';
+  State.uploadStage = `Ready to send ${State.pendingUploadFiles.length} original file(s)`;
   State.screen = 'upload';
   render();
 }
 
-async function executeLosslessUpload() {
-  const file = State.pendingUploadFile;
-  if (!file || !State.activePeerId) return;
+async function executeLosslessBatchUpload() {
+  const fileList = State.pendingUploadFiles || [];
+  if (!fileList.length || !State.activePeerId) return;
 
   try {
-    State.uploadStage = 'Computing SHA-256 original file fingerprint...';
-    State.uploadProgress = 18;
-    render();
-
-    const sha256 = await CryptoEngine.sha256Blob(file);
-    const ext = file.name.includes('.') ? '.' + file.name.split('.').pop() : '';
-    const category = CryptoEngine.classifyFile(file);
-    const mediaId = 'med_' + crypto.randomUUID();
     const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId };
     const threadId = makePairThreadId(State.currentUser, peer);
-    const storagePath = `${threadId}/${mediaId}_${file.name}`;
 
-    State.uploadStage = 'Uploading exact original bytes (0% compression)...';
-    State.uploadProgress = 45;
-    render();
+    for (let idx = 0; idx < fileList.length; idx++) {
+      const file = fileList[idx];
+      State.uploadStage = `File ${idx + 1}/${fileList.length}: SHA-256 & 0% loss transfer...`;
+      State.uploadProgress = Math.round(((idx + 0.35) / fileList.length) * 100);
+      render();
 
-    if (State.supabase) {
-      const { data: sessionData } = await State.supabase.auth.getSession();
-      const token = sessionData?.session?.access_token;
-      if (token && window.tus) {
-        await new Promise((resolve, reject) => {
-          const upload = new tus.Upload(file, {
-            endpoint: `${State.cloudConfig.url}/storage/v1/upload/resumable`,
-            retryDelays: [0, 1500, 3000],
-            headers: { authorization: `Bearer ${token}`, 'x-upsert': 'true' },
-            uploadDataDuringCreation: true,
-            removeFingerprintOnSuccess: true,
-            metadata: {
-              bucketName: 'original-vault',
-              objectName: storagePath,
-              contentType: 'application/octet-stream',
-              cacheControl: '3600'
-            },
-            chunkSize: 6 * 1024 * 1024,
-            onProgress: (uploaded, total) => {
-              State.uploadProgress = Math.min(95, Math.round((uploaded / total) * 100));
-              render();
-            },
-            onSuccess: resolve,
-            onError: reject
-          });
-          upload.start();
+      const sha256 = await CryptoEngine.sha256Blob(file);
+      const ext = file.name.includes('.') ? '.' + file.name.split('.').pop() : '';
+      const category = CryptoEngine.classifyFile(file);
+      const mediaId = 'med_' + crypto.randomUUID();
+      const storagePath = `${threadId}/${mediaId}_${file.name}`;
+
+      // Keep small inline preview for fast chat display while original raw bytes sit in BinaryVault
+      let inlineThumb = null;
+      if (category === 'photo' && file.size <= 3500000) {
+        inlineThumb = await new Promise((res) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result);
+          r.readAsDataURL(file);
         });
-      } else {
-        await State.supabase.storage.from('original-vault').upload(storagePath, file, {
-          contentType: 'application/octet-stream',
-          upsert: true
+      }
+
+      if (State.supabase) {
+        const { data: sessionData } = await State.supabase.auth.getSession();
+        const token = sessionData?.session?.access_token;
+        if (token && window.tus) {
+          await new Promise((resolve, reject) => {
+            const upload = new tus.Upload(file, {
+              endpoint: `${State.cloudConfig.url}/storage/v1/upload/resumable`,
+              retryDelays: [0, 1500, 3000],
+              headers: { authorization: `Bearer ${token}`, 'x-upsert': 'true' },
+              uploadDataDuringCreation: true,
+              removeFingerprintOnSuccess: true,
+              metadata: {
+                bucketName: 'original-vault',
+                objectName: storagePath,
+                contentType: 'application/octet-stream',
+                cacheControl: '3600'
+              },
+              chunkSize: 6 * 1024 * 1024,
+              onSuccess: resolve,
+              onError: reject
+            });
+            upload.start();
+          });
+        } else {
+          await State.supabase.storage.from('original-vault').upload(storagePath, file, {
+            contentType: 'application/octet-stream',
+            upsert: true
+          });
+        }
+      }
+
+      await BinaryVault.putBlob(mediaId, file, {
+        original_filename: file.name,
+        mime_type: file.type || 'application/octet-stream',
+        byte_size: file.size,
+        sha256_checksum: sha256
+      });
+
+      const createdAt = Date.now() + idx;
+      const mediaRecord = {
+        id: mediaId,
+        uploader_id: State.currentUser.id,
+        conversation_id: threadId,
+        storage_path: storagePath,
+        original_filename: file.name,
+        file_extension: ext,
+        mime_type: file.type || 'application/octet-stream',
+        byte_size: file.size,
+        sha256_checksum: sha256,
+        media_category: category,
+        inline_thumb: inlineThumb,
+        source_device: CryptoEngine.detectPlatform(),
+        created_at: createdAt
+      };
+
+      State.localDB.media.push(mediaRecord);
+
+      const msgId = 'msg_' + crypto.randomUUID();
+      const previewText = `Same Quality ${category.toUpperCase()}: ${file.name}`;
+      const msg = {
+        id: msgId,
+        conversation_id: threadId,
+        sender_id: State.currentUser.id,
+        message_type: category,
+        body: file.name,
+        media_file_id: mediaId,
+        status: 'delivered',
+        created_at: createdAt
+      };
+
+      State.localDB.messages.push(msg);
+      const conv = State.localDB.conversations.find(c => c.id === threadId || c.id === State.activeConversationId);
+      if (conv) {
+        conv.id = threadId;
+        conv.last_message_at = createdAt;
+        conv.last_message_preview = previewText;
+      }
+
+      saveLocalDB();
+
+      await RelaySync.sendEnvelope(peer, {
+        id: msgId,
+        message_type: category,
+        body: file.name,
+        media_file_id: mediaId,
+        media: mediaRecord,
+        preview: previewText,
+        created_at: createdAt
+      });
+
+      if (State.supabase) {
+        await State.supabase.from('media_files').insert(mediaRecord);
+        await State.supabase.from('messages').insert({
+          id: msg.id,
+          conversation_id: msg.conversation_id,
+          sender_id: msg.sender_id,
+          message_type: msg.message_type,
+          body: msg.body,
+          media_file_id: mediaId,
+          status: 'delivered'
         });
       }
     }
 
-    await BinaryVault.putBlob(mediaId, file, {
-      original_filename: file.name,
-      mime_type: file.type || 'application/octet-stream',
-      byte_size: file.size,
-      sha256_checksum: sha256
-    });
-
     State.uploadProgress = 100;
-    State.uploadStage = 'Verified & Delivered!';
-    render();
-
-    const createdAt = Date.now();
-    const mediaRecord = {
-      id: mediaId,
-      uploader_id: State.currentUser.id,
-      conversation_id: threadId,
-      storage_path: storagePath,
-      original_filename: file.name,
-      file_extension: ext,
-      mime_type: file.type || 'application/octet-stream',
-      byte_size: file.size,
-      sha256_checksum: sha256,
-      media_category: category,
-      source_device: CryptoEngine.detectPlatform(),
-      created_at: createdAt
-    };
-
-    State.localDB.media.push(mediaRecord);
-
-    const msgId = 'msg_' + crypto.randomUUID();
-    const previewText = `Same Quality ${category.toUpperCase()}: ${file.name}`;
-    const msg = {
-      id: msgId,
-      conversation_id: threadId,
-      sender_id: State.currentUser.id,
-      message_type: category,
-      body: file.name,
-      media_file_id: mediaId,
-      status: 'delivered',
-      created_at: createdAt
-    };
-
-    State.localDB.messages.push(msg);
-    const conv = State.localDB.conversations.find(c => c.id === threadId || c.id === State.activeConversationId);
-    if (conv) {
-      conv.id = threadId;
-      conv.last_message_at = createdAt;
-      conv.last_message_preview = previewText;
-    }
-    State.activeConversationId = threadId;
-
-    saveLocalDB();
-
-    await RelaySync.sendEnvelope(peer, {
-      id: msgId,
-      message_type: category,
-      body: file.name,
-      media_file_id: mediaId,
-      media: mediaRecord,
-      preview: previewText,
-      created_at: createdAt
-    });
-
-    if (State.supabase) {
-      await State.supabase.from('media_files').insert(mediaRecord);
-      await State.supabase.from('messages').insert({
-        id: msg.id,
-        conversation_id: msg.conversation_id,
-        sender_id: msg.sender_id,
-        message_type: msg.message_type,
-        body: msg.body,
-        media_file_id: mediaId,
-        status: 'delivered'
-      });
-    }
-
-    State.pendingUploadFile = null;
+    State.uploadStage = 'All original files sent!';
+    State.pendingUploadFiles = [];
     State.screen = 'chat';
-    toast(`Sent 100% Same Quality (${CryptoEngine.formatBytes(file.size)})`, 'success');
+    toast(`Sent ${fileList.length} file(s) in 100% Same Quality!`, 'success');
     render();
   } catch (err) {
     toast('Upload interrupted: ' + (err.message || err), 'error');
   }
+}
+
+async function openLightbox(mediaId) {
+  const mediaMeta = State.localDB.media.find(m => m.id === mediaId);
+  if (!mediaMeta) return;
+  const record = await BinaryVault.getBlob(mediaId);
+  let url = mediaMeta.inline_thumb || null;
+  if (record?.blob) url = URL.createObjectURL(record.blob);
+  if (!url) return triggerOriginalDownload(mediaId);
+
+  State.lightboxUrl = url;
+  State.lightboxType = mediaMeta.media_category;
+  State.lightboxTitle = mediaMeta.original_filename;
+  render();
+}
+
+function closeLightbox() {
+  State.lightboxUrl = null;
+  render();
 }
 
 async function openMediaPreview(mediaId) {
@@ -1492,9 +1764,9 @@ async function openMediaPreview(mediaId) {
     const url = URL.createObjectURL(record.blob);
     const mediaMeta = State.localDB.media.find(m => m.id === mediaId);
     if (mediaMeta?.media_category === 'photo') {
-      holder.innerHTML = `<img src="${url}" alt="Original Preview" class="max-h-[46dvh] w-auto mx-auto rounded-2xl object-contain border border-zinc-200" />`;
+      holder.innerHTML = `<img src="${url}" alt="Original Preview" class="max-h-[46dvh] w-auto mx-auto rounded-2xl object-contain" />`;
     } else if (mediaMeta?.media_category === 'video') {
-      holder.innerHTML = `<video src="${url}" controls playsinline class="max-h-[46dvh] w-full rounded-2xl bg-black border border-zinc-200"></video>`;
+      holder.innerHTML = `<video src="${url}" controls playsinline class="max-h-[46dvh] w-full rounded-2xl bg-black"></video>`;
     }
   }
 }
@@ -1554,8 +1826,8 @@ function openCloudModal() {
   const url = State.cloudConfig?.url || '';
   const key = State.cloudConfig?.anonKey || '';
   root.innerHTML = `
-    <div class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div class="bg-white border border-zinc-200 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 screen-enter">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+      <div class="bg-white text-zinc-950 border border-zinc-200 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 screen-enter">
         <div class="flex items-center justify-between">
           <div>
             <h3 class="text-base font-bold">Live Cloud Backend & Storage Setup</h3>
@@ -1624,30 +1896,30 @@ function disconnectCloud() {
 
 function renderTopHeader() {
   const isLive = Boolean(State.supabase);
+  const dark = State.uiPrefs.darkMode;
   return `
-    <header class="safe-top px-4 py-3 border-b border-zinc-200 bg-white flex items-center justify-between shrink-0">
+    <header class="safe-top px-4 py-3 border-b backdrop-blur-md flex items-center justify-between shrink-0 ${dark ? 'bg-zinc-950/85 border-zinc-800 text-white' : 'bg-white/85 border-zinc-200 text-zinc-950'}">
       <div class="flex items-center gap-2.5 cursor-pointer" onclick="stopQRScanner(); State.screen = State.currentUser ? 'home' : 'welcome'; render();">
-        <div class="w-8 h-8 rounded-xl bg-zinc-950 text-white flex items-center justify-center font-bold text-sm tracking-tight">O</div>
+        <div class="w-8 h-8 rounded-xl ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'} flex items-center justify-center font-bold text-sm tracking-tight">O</div>
         <div>
           <div class="flex items-center gap-1.5">
             <span class="font-bold text-sm tracking-tight">ORIGINAL</span>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-zinc-100 text-zinc-700">SAME QUALITY</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${dark ? 'bg-zinc-800 text-zinc-200' : 'bg-zinc-100 text-zinc-700'}">0% LOSS</span>
+            ${RelaySync.lastPingMs ? `<span class="text-[10px] mono text-emerald-500">${RelaySync.lastPingMs}ms</span>` : ''}
           </div>
-          <p class="text-[11px] text-zinc-500 leading-none">
-            ${State.currentUser ? escapeHTML(State.currentUser.phone_number || '') : 'iPhone & Android · Search · QR · 0% Loss'}
+          <p class="text-[11px] opacity-60 leading-none">
+            ${State.currentUser ? escapeHTML(State.currentUser.phone_number || '') : 'iPhone & Android · QR · Same Quality'}
           </p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="openCloudModal()" class="px-2.5 py-1.5 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-xs font-medium flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
-          <span>${isLive ? 'Live Cloud' : 'Local Vault'}</span>
+      <div class="flex items-center gap-1.5">
+        <button onclick="State.uiPrefs.darkMode = !State.uiPrefs.darkMode; savePrefs(); render();" class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold ${dark ? 'border-zinc-700 hover:bg-zinc-800' : 'border-zinc-200 hover:bg-zinc-50'}" title="Toggle Dark/Light Theme">
+          ${dark ? '☀️' : '🌙'}
         </button>
-        ${State.currentUser ? `
-          <button onclick="stopQRScanner(); State.screen='profile'; render();" class="w-8 h-8 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center justify-center">
-            ${getInitials(State.currentUser.display_name)}
-          </button>
-        ` : ''}
+        <button onclick="openCloudModal()" class="px-2.5 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 ${dark ? 'border-zinc-700 hover:bg-zinc-800' : 'border-zinc-200 hover:bg-zinc-50'}">
+          <span class="w-2 h-2 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+          <span>${isLive ? 'Cloud' : 'Relay'}</span>
+        </button>
       </div>
     </header>
   `;
@@ -1655,54 +1927,131 @@ function renderTopHeader() {
 
 function renderBottomNav() {
   if (!State.currentUser) return '';
+  const dark = State.uiPrefs.darkMode;
   const unreadTotal = State.localDB.messages.filter(m =>
     m.sender_id !== State.currentUser.id && m.status !== 'seen'
   ).length;
 
   const tabs = [
     { id: 'home', label: 'Chats', badge: unreadTotal },
-    { id: 'search', label: 'Find User', badge: 0 },
-    { id: 'contacts', label: 'Contacts', badge: 0 },
+    { id: 'search', label: 'Find', badge: 0 },
+    { id: 'contacts', label: 'Friends', badge: 0 },
+    { id: 'vault', label: 'Media', badge: 0 },
     { id: 'profile', label: 'My ID', badge: 0 }
   ];
 
   return `
-    <nav class="safe-bottom border-t border-zinc-200 bg-white px-2 py-1.5 grid grid-cols-4 shrink-0">
-      ${tabs.map(t => `
-        <button onclick="stopQRScanner(); State.screen='${t.id}'; render();" class="py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 relative ${State.screen === t.id ? 'bg-zinc-950 text-white' : 'text-zinc-500 hover:bg-zinc-50'}">
-          <span class="text-xs font-semibold">${t.label}</span>
-          ${t.badge > 0 ? `<span class="absolute top-1.5 right-6 min-w-4 h-4 px-1 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center">${t.badge}</span>` : ''}
-        </button>
-      `).join('')}
+    <nav class="safe-bottom border-t backdrop-blur-md px-1.5 py-1.5 grid grid-cols-5 gap-1 shrink-0 ${dark ? 'bg-zinc-950/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
+      ${tabs.map(t => {
+        const active = State.screen === t.id;
+        return `
+          <button onclick="stopQRScanner(); State.screen='${t.id}'; render();" class="py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 relative transition ${active ? (dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white') : (dark ? 'text-zinc-400 hover:bg-zinc-900' : 'text-zinc-500 hover:bg-zinc-50')}">
+            <span class="text-[11px] font-semibold">${t.label}</span>
+            ${t.badge > 0 ? `<span class="absolute top-1 right-2 min-w-4 h-4 px-1 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center">${t.badge}</span>` : ''}
+          </button>
+        `;
+      }).join('')}
     </nav>
+  `;
+}
+
+function renderPeerProfileSheet(peer) {
+  if (!State.peerSheetOpen || !peer) return '';
+  const dark = State.uiPrefs.darkMode;
+  const currentNick = State.currentUser?.nicknames?.[peer.id] || '';
+  const hasWall = Boolean(State.uiPrefs.wallpapers?.[peer.id]);
+
+  return `
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this){State.peerSheetOpen=false; render();}">
+      <div class="w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 screen-enter border ${dark ? 'bg-zinc-900 border-zinc-800 text-white' : 'bg-white border-zinc-200 text-zinc-950'}">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider opacity-60">Friend ID & Chat Settings</span>
+          <button onclick="State.peerSheetOpen=false; render();" class="w-8 h-8 rounded-full bg-zinc-500/15 flex items-center justify-center text-xs font-bold">✕</button>
+        </div>
+
+        <div class="flex items-center gap-3.5">
+          ${renderAvatar(peer, 'w-14 h-14 text-base')}
+          <div class="min-w-0">
+            <div class="text-base font-bold truncate">${escapeHTML(getPeerLabel(peer))}</div>
+            <div class="text-xs opacity-65 truncate">Original Name: ${escapeHTML(peer.display_name || 'User')}</div>
+            <div class="text-xs mono opacity-75">${escapeHTML(peer.phone_number || '')}</div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl border space-y-2 ${dark ? 'bg-zinc-950/70 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
+          <label class="block text-xs font-bold">Nickname (Apne hisaab se naam badlein)</label>
+          <div class="flex gap-2">
+            <input id="peer-nick-input" type="text" value="${escapeHTML(currentNick)}" placeholder="${escapeHTML(peer.display_name || 'Set nickname...')}" class="flex-1 px-3 py-2 rounded-xl border text-xs ${dark ? 'bg-zinc-900 border-zinc-700 text-white' : 'bg-white border-zinc-200 text-zinc-950'}" />
+            <button onclick="savePeerNickname('${peer.id}', document.getElementById('peer-nick-input').value)" class="px-3.5 py-2 rounded-xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800">Save</button>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl border space-y-2 ${dark ? 'bg-zinc-950/70 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">Chat Wallpaper (Gallery se lagayein)</span>
+            ${hasWall ? `<button onclick="clearPeerWallpaper('${peer.id}')" class="text-[11px] text-red-500 font-semibold">Reset</button>` : ''}
+          </div>
+          <label class="w-full py-2.5 px-3 rounded-xl border border-dashed text-xs font-semibold flex items-center justify-center cursor-pointer ${dark ? 'border-zinc-700 hover:bg-zinc-900' : 'border-zinc-300 hover:bg-white'}">
+            <span>🖼️ Gallery se Wallpaper Chunein</span>
+            <input type="file" accept="image/*" class="hidden" onchange="handleWallpaperUpload('${peer.id}', this.files)" />
+          </label>
+        </div>
+
+        <button onclick="unfriendPeer('${peer.id}')" class="w-full py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">
+          Unfriend
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderLightbox() {
+  if (!State.lightboxUrl) return '';
+  return `
+    <div class="fixed inset-0 bg-black/95 z-50 flex flex-col justify-between p-4 screen-enter">
+      <div class="flex items-center justify-between text-white">
+        <span class="text-xs font-semibold truncate max-w-[75%]">${escapeHTML(State.lightboxTitle)}</span>
+        <button onclick="closeLightbox()" class="px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">Close ✕</button>
+      </div>
+      <div class="my-auto flex items-center justify-center max-h-[80dvh]">
+        ${State.lightboxType === 'video'
+          ? `<video src="${State.lightboxUrl}" controls autoplay playsinline class="max-h-[78dvh] max-w-full rounded-2xl"></video>`
+          : `<img src="${State.lightboxUrl}" alt="Full View" class="max-h-[78dvh] max-w-full object-contain rounded-2xl" />`
+        }
+      </div>
+      <div class="h-4"></div>
+    </div>
   `;
 }
 
 function render() {
   const app = document.getElementById('app');
+  const dark = State.uiPrefs.darkMode;
+  document.body.className = `antialiased selection:bg-zinc-900 selection:text-white ${dark ? 'bg-zinc-950 text-zinc-100' : 'bg-white text-zinc-950'}`;
+  app.className = `h-full w-full flex flex-col max-w-6xl mx-auto md:border-x relative overflow-hidden ${dark ? 'bg-zinc-950 border-zinc-800 text-zinc-100' : 'bg-white border-zinc-200 text-zinc-950'}`;
 
   if (State.screen === 'welcome') {
     app.innerHTML = `
       ${renderTopHeader()}
       <main class="flex-1 overflow-y-auto p-6 flex flex-col justify-between max-w-lg mx-auto w-full screen-enter">
         <div class="space-y-6 my-auto">
-          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-medium text-zinc-700">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium ${dark ? 'bg-zinc-900 text-zinc-200' : 'bg-zinc-100 text-zinc-700'}">
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>iPhone & Android · Login · QR Scan · Same Quality</span>
+            <span>iPhone & Android · QR Scan · Nicknames · Gallery Wallpaper</span>
           </div>
-          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-950 leading-tight">
-            iPhone ho ya Android—chat aur exact same quality photos/videos bhejein.
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
+            Chat, nicknames, custom wallpapers & 100% same quality media.
           </h1>
-          <p class="text-sm text-zinc-600 leading-relaxed">
+          <p class="text-sm opacity-70 leading-relaxed">
             Every photo and video keeps its original resolution, bitrate, metadata, and byte count with SHA-256 verification.
           </p>
         </div>
 
         <div class="space-y-2.5 pt-6">
-          <button onclick="State.screen='register'; render();" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800 transition">
+          <button onclick="State.screen='register'; render();" class="w-full py-3.5 rounded-2xl text-sm font-semibold transition ${dark ? 'bg-white text-zinc-950 hover:bg-zinc-200' : 'bg-zinc-950 text-white hover:bg-zinc-800'}">
             Create Free Account
           </button>
-          <button onclick="State.screen='login'; render();" class="w-full py-3.5 rounded-2xl border border-zinc-200 text-zinc-900 text-sm font-semibold hover:bg-zinc-50 transition">
+          <button onclick="State.screen='login'; render();" class="w-full py-3.5 rounded-2xl border text-sm font-semibold transition ${dark ? 'border-zinc-800 hover:bg-zinc-900' : 'border-zinc-200 hover:bg-zinc-50'}">
             Log In
           </button>
         </div>
@@ -1715,24 +2064,24 @@ function render() {
     app.innerHTML = `
       ${renderTopHeader()}
       <main class="flex-1 overflow-y-auto p-6 max-w-md mx-auto w-full flex flex-col justify-center screen-enter">
-        <button onclick="State.screen='welcome'; render();" class="text-xs font-medium text-zinc-500 hover:text-zinc-900 mb-6 self-start">← Back</button>
+        <button onclick="State.screen='welcome'; render();" class="text-xs font-medium opacity-60 hover:opacity-100 mb-6 self-start">← Back</button>
         <h2 class="text-2xl font-bold tracking-tight">Create your account</h2>
-        <p class="text-xs text-zinc-500 mt-1 mb-6">Instant sign-up—start searching numbers, scanning QR, and chatting right away.</p>
+        <p class="text-xs opacity-60 mt-1 mb-6">Instant sign-up—search numbers, scan QR, and chat right away.</p>
 
         <form onsubmit="handleDirectRegister(event)" class="space-y-4">
           <div>
-            <label class="block text-xs font-medium text-zinc-700 mb-1">Full Name</label>
-            <input id="reg-name" type="text" placeholder="Your Name" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
+            <label class="block text-xs font-medium mb-1">Full Name</label>
+            <input id="reg-name" type="text" placeholder="Your Name" required class="w-full px-4 py-3 rounded-2xl border text-sm ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200'}" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-zinc-700 mb-1">Mobile Number</label>
-            <input id="reg-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
+            <label class="block text-xs font-medium mb-1">Mobile Number</label>
+            <input id="reg-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-4 py-3 rounded-2xl border text-sm ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200'}" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-zinc-700 mb-1">Password (min 6 characters)</label>
-            <input id="reg-pass" type="password" placeholder="••••••••" minlength="6" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
+            <label class="block text-xs font-medium mb-1">Password (min 6 characters)</label>
+            <input id="reg-pass" type="password" placeholder="••••••••" minlength="6" required class="w-full px-4 py-3 rounded-2xl border text-sm ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200'}" />
           </div>
-          <button type="submit" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">Create Account & Start</button>
+          <button type="submit" class="w-full py-3.5 rounded-2xl text-sm font-semibold ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">Create Account & Start</button>
         </form>
       </main>
     `;
@@ -1743,27 +2092,27 @@ function render() {
     app.innerHTML = `
       ${renderTopHeader()}
       <main class="flex-1 overflow-y-auto p-6 max-w-md mx-auto w-full flex flex-col justify-center screen-enter">
-        <button onclick="State.screen='welcome'; render();" class="text-xs font-medium text-zinc-500 hover:text-zinc-900 mb-6 self-start">← Back</button>
+        <button onclick="State.screen='welcome'; render();" class="text-xs font-medium opacity-60 hover:opacity-100 mb-6 self-start">← Back</button>
         <h2 class="text-2xl font-bold tracking-tight">Log In</h2>
-        <p class="text-xs text-zinc-500 mt-1 mb-6">Sign in with your mobile number and password.</p>
+        <p class="text-xs opacity-60 mt-1 mb-6">Sign in with your mobile number and password.</p>
 
         <form onsubmit="handleLogin(event)" class="space-y-4">
           <div>
-            <label class="block text-xs font-medium text-zinc-700 mb-1">Mobile Number</label>
-            <input id="login-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
+            <label class="block text-xs font-medium mb-1">Mobile Number</label>
+            <input id="login-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-4 py-3 rounded-2xl border text-sm ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200'}" />
           </div>
           <div>
             <div class="flex justify-between mb-1">
-              <label class="text-xs font-medium text-zinc-700">Password</label>
-              <button type="button" onclick="State.screen='forgot'; render();" class="text-xs font-medium text-zinc-500 hover:text-zinc-950">Forgot password?</button>
+              <label class="text-xs font-medium">Password</label>
+              <button type="button" onclick="State.screen='forgot'; render();" class="text-xs font-medium opacity-60 hover:opacity-100">Forgot password?</button>
             </div>
-            <input id="login-pass" type="password" placeholder="••••••••" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
+            <input id="login-pass" type="password" placeholder="••••••••" required class="w-full px-4 py-3 rounded-2xl border text-sm ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200'}" />
           </div>
-          <label class="flex items-center gap-2 text-xs text-zinc-600 cursor-pointer">
-            <input id="login-remember" type="checkbox" checked class="rounded border-zinc-300 text-zinc-950 focus:ring-0" />
+          <label class="flex items-center gap-2 text-xs opacity-75 cursor-pointer">
+            <input id="login-remember" type="checkbox" checked class="rounded" />
             <span>Keep me logged in on this device</span>
           </label>
-          <button type="submit" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">Log In</button>
+          <button type="submit" class="w-full py-3.5 rounded-2xl text-sm font-semibold ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">Log In</button>
         </form>
       </main>
     `;
@@ -1774,14 +2123,14 @@ function render() {
     app.innerHTML = `
       ${renderTopHeader()}
       <main class="flex-1 overflow-y-auto p-6 max-w-md mx-auto w-full flex flex-col justify-center screen-enter">
-        <button onclick="State.screen='login'; render();" class="text-xs font-medium text-zinc-500 hover:text-zinc-900 mb-6 self-start">← Back to Login</button>
+        <button onclick="State.screen='login'; render();" class="text-xs font-medium opacity-60 hover:opacity-100 mb-6 self-start">← Back to Login</button>
         <h2 class="text-2xl font-bold tracking-tight">Reset Password</h2>
-        <p class="text-xs text-zinc-500 mt-1 mb-6">Set a new password for your mobile number.</p>
+        <p class="text-xs opacity-60 mt-1 mb-6">Set a new password for your mobile number.</p>
 
         <form onsubmit="handleDirectResetPassword(event)" class="space-y-4">
-          <input id="forgot-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
-          <input id="forgot-newpass" type="password" placeholder="New Password (min 6 chars)" minlength="6" required class="w-full px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
-          <button type="submit" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">Update Password</button>
+          <input id="forgot-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-4 py-3 rounded-2xl border text-sm ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200'}" />
+          <input id="forgot-newpass" type="password" placeholder="New Password (min 6 chars)" minlength="6" required class="w-full px-4 py-3 rounded-2xl border text-sm ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200'}" />
+          <button type="submit" class="w-full py-3.5 rounded-2xl text-sm font-semibold ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">Update Password</button>
         </form>
       </main>
     `;
@@ -1797,31 +2146,34 @@ function render() {
     app.innerHTML = `
       ${renderTopHeader()}
       <main class="flex-1 overflow-y-auto p-4 space-y-3 screen-enter">
-        <div class="p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50/70 flex items-center justify-between">
-          <div>
-            <div class="text-xs font-bold text-zinc-900">${escapeHTML(State.currentUser.display_name)}</div>
-            <div class="text-xs text-zinc-700 mono">${escapeHTML(State.currentUser.phone_number || '')}</div>
+        <div class="p-3.5 rounded-2xl border flex items-center justify-between ${dark ? 'bg-zinc-900/70 border-zinc-800' : 'bg-zinc-50/70 border-zinc-200'}">
+          <div class="flex items-center gap-3">
+            ${renderAvatar(State.currentUser, 'w-10 h-10 text-xs')}
+            <div>
+              <div class="text-xs font-bold">${escapeHTML(State.currentUser.display_name)}</div>
+              <div class="text-xs opacity-70 mono">${escapeHTML(State.currentUser.phone_number || '')}</div>
+            </div>
           </div>
-          <button onclick="State.screen='search'; render();" class="px-3.5 py-2 rounded-xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800">
+          <button onclick="State.screen='search'; render();" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">
             + Search & Chat
           </button>
         </div>
 
         ${myConvs.length === 0 ? `
-          <div class="py-14 text-center space-y-3 border border-dashed border-zinc-200 rounded-3xl p-6">
-            <div class="w-12 h-12 rounded-2xl bg-zinc-100 mx-auto flex items-center justify-center font-bold text-zinc-700">1:1</div>
+          <div class="py-14 text-center space-y-3 border border-dashed rounded-3xl p-6 ${dark ? 'border-zinc-800' : 'border-zinc-200'}">
+            <div class="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center font-bold ${dark ? 'bg-zinc-900' : 'bg-zinc-100'}">1:1</div>
             <h3 class="text-sm font-bold">No chats started yet</h3>
-            <p class="text-xs text-zinc-500 max-w-xs mx-auto">Search someone's mobile number or scan their ID QR code to start chatting.</p>
+            <p class="text-xs opacity-60 max-w-xs mx-auto">Search someone's mobile number or scan their ID QR code to start chatting.</p>
             <div class="flex items-center justify-center gap-2 pt-1">
-              <button onclick="State.screen='search'; render();" class="px-4 py-2.5 rounded-xl bg-zinc-950 text-white text-xs font-semibold">Search Number</button>
-              <button onclick="State.screen='profile'; render();" class="px-4 py-2.5 rounded-xl border border-zinc-200 text-zinc-900 text-xs font-semibold">My ID & QR</button>
+              <button onclick="State.screen='search'; render();" class="px-4 py-2.5 rounded-xl text-xs font-semibold ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">Search Number</button>
+              <button onclick="State.screen='profile'; render();" class="px-4 py-2.5 rounded-xl border text-xs font-semibold ${dark ? 'border-zinc-800' : 'border-zinc-200'}">My ID & QR</button>
             </div>
           </div>
         ` : `
-          <div class="divide-y divide-zinc-100 border border-zinc-200 rounded-3xl overflow-hidden bg-white">
+          <div class="divide-y border rounded-3xl overflow-hidden ${dark ? 'divide-zinc-800 border-zinc-800 bg-zinc-900/40' : 'divide-zinc-100 border-zinc-200 bg-white'}">
             ${myConvs.map(c => {
               const peerId = c.participant_one === me ? c.participant_two : c.participant_one;
-              const peer = State.localDB.users.find(u => u.id === peerId) || { display_name: 'User', phone_number: '', is_online: false };
+              const peer = State.localDB.users.find(u => u.id === peerId) || { id: peerId, display_name: 'User', phone_number: '', is_online: false };
               const peerThread = makePairThreadId(State.currentUser, peer);
               const unread = State.localDB.messages.filter(m =>
                 (m.conversation_id === c.id || m.conversation_id === peerThread) &&
@@ -1829,22 +2181,22 @@ function render() {
                 m.status !== 'seen'
               ).length;
               return `
-                <div onclick="openConversation('${peerThread}', '${peerId}')" class="p-4 hover:bg-zinc-50 cursor-pointer flex items-center justify-between gap-3 transition">
+                <div onclick="openConversation('${peerThread}', '${peerId}')" class="p-4 cursor-pointer flex items-center justify-between gap-3 transition ${dark ? 'hover:bg-zinc-900' : 'hover:bg-zinc-50'}">
                   <div class="flex items-center gap-3 min-w-0">
                     <div class="relative shrink-0">
-                      <div class="w-11 h-11 rounded-full bg-zinc-900 text-white font-semibold text-sm flex items-center justify-center">${getInitials(peer.display_name)}</div>
-                      ${peer.is_online && peer.show_online_status !== false ? `<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white"></span>` : ''}
+                      ${renderAvatar(peer, 'w-11 h-11 text-sm')}
+                      ${peer.is_online && peer.show_online_status !== false ? `<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ${dark ? 'ring-zinc-950' : 'ring-white'}"></span>` : ''}
                     </div>
                     <div class="min-w-0">
                       <div class="flex items-center gap-2 flex-wrap">
-                        <span class="font-semibold text-sm truncate">${escapeHTML(peer.display_name)}</span>
-                        ${peer.phone_number ? `<span class="text-[11px] mono text-zinc-600 bg-zinc-100 px-1.5 py-0.5 rounded">${escapeHTML(peer.phone_number)}</span>` : ''}
+                        <span class="font-semibold text-sm truncate">${escapeHTML(getPeerLabel(peer))}</span>
+                        ${peer.phone_number ? `<span class="text-[11px] mono opacity-70 px-1.5 py-0.5 rounded ${dark ? 'bg-zinc-800' : 'bg-zinc-100'}">${escapeHTML(peer.phone_number)}</span>` : ''}
                       </div>
-                      <p class="text-xs text-zinc-500 truncate mt-0.5">${escapeHTML(c.last_message_preview || '')}</p>
+                      <p class="text-xs opacity-60 truncate mt-0.5">${escapeHTML(c.last_message_preview || '')}</p>
                     </div>
                   </div>
                   <div class="flex flex-col items-end gap-1 shrink-0">
-                    <span class="text-[11px] text-zinc-400">${formatTime(c.last_message_at)}</span>
+                    <span class="text-[11px] opacity-50">${formatTime(c.last_message_at)}</span>
                     ${unread > 0 ? `<span class="min-w-5 h-5 px-1.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center">${unread}</span>` : ''}
                   </div>
                 </div>
@@ -1864,31 +2216,29 @@ function render() {
       <main class="flex-1 overflow-y-auto p-4 max-w-lg mx-auto w-full space-y-4 screen-enter">
         <div>
           <h2 class="text-lg font-bold tracking-tight">Search by Mobile Number</h2>
-          <p class="text-xs text-zinc-500">Find a registered account and start chatting immediately.</p>
+          <p class="text-xs opacity-60">Find a registered account and start chatting immediately.</p>
         </div>
 
         <form onsubmit="searchUserByPhone(event)" class="flex gap-2">
-          <input id="search-phone-input" type="text" value="${escapeHTML(State.searchQuery)}" placeholder="+91 9876543210 or name" class="flex-1 px-4 py-3 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" required />
-          <button type="submit" class="px-5 py-3 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">Search</button>
+          <input id="search-phone-input" type="text" value="${escapeHTML(State.searchQuery)}" placeholder="+91 9876543210 or name" class="flex-1 px-4 py-3 rounded-2xl border text-sm ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200'}" required />
+          <button type="submit" class="px-5 py-3 rounded-2xl text-sm font-semibold ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">Search</button>
         </form>
 
         ${State.searchResult?.status === 'found' ? `
-          <div class="p-4 rounded-3xl border border-zinc-200 bg-zinc-50/60 flex items-center justify-between gap-3">
+          <div class="p-4 rounded-3xl border flex items-center justify-between gap-3 ${dark ? 'bg-zinc-900/70 border-zinc-800' : 'bg-zinc-50/60 border-zinc-200'}">
             <div class="flex items-center gap-3">
-              <div class="w-11 h-11 rounded-full bg-zinc-900 text-white font-semibold text-sm flex items-center justify-center">
-                ${getInitials(State.searchResult.user.display_name)}
-              </div>
+              ${renderAvatar(State.searchResult.user, 'w-11 h-11 text-sm')}
               <div>
                 <div class="font-bold text-sm">${escapeHTML(State.searchResult.user.display_name)}</div>
-                <div class="text-xs mono font-medium text-zinc-700">${escapeHTML(State.searchResult.user.phone_number || '')}</div>
+                <div class="text-xs mono opacity-75">${escapeHTML(State.searchResult.user.phone_number || '')}</div>
               </div>
             </div>
-            <button onclick="addContactAndOpenChat('${State.searchResult.user.id}')" class="px-4 py-2.5 rounded-xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800">
+            <button onclick="addContactAndOpenChat('${State.searchResult.user.id}')" class="px-4 py-2.5 rounded-xl text-xs font-semibold ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">
               Chat
             </button>
           </div>
         ` : State.searchResult?.status === 'not_found' ? `
-          <div class="p-4 rounded-2xl border border-zinc-200 text-xs text-zinc-500 text-center">
+          <div class="p-4 rounded-2xl border text-xs opacity-60 text-center ${dark ? 'border-zinc-800' : 'border-zinc-200'}">
             No account found for this number. Make sure that person has signed up on ORIGINAL.
           </div>
         ` : ''}
@@ -1904,29 +2254,78 @@ function render() {
       ${renderTopHeader()}
       <main class="flex-1 overflow-y-auto p-4 space-y-3 screen-enter">
         <div class="flex items-center justify-between">
-          <h2 class="text-lg font-bold tracking-tight">Contacts (${myContacts.length})</h2>
-          <button onclick="State.screen='search'; render();" class="px-3 py-1.5 rounded-xl border border-zinc-200 text-xs font-semibold">+ Search</button>
+          <h2 class="text-lg font-bold tracking-tight">Friends (${myContacts.length})</h2>
+          <button onclick="State.screen='search'; render();" class="px-3 py-1.5 rounded-xl border text-xs font-semibold ${dark ? 'border-zinc-800' : 'border-zinc-200'}">+ Search</button>
         </div>
         ${myContacts.length === 0 ? `
-          <p class="text-xs text-zinc-500 py-10 text-center">No contacts added yet. Search a number or scan QR to start chatting.</p>
+          <p class="text-xs opacity-60 py-10 text-center">No friends added yet. Search a number or scan QR to start chatting.</p>
         ` : `
-          <div class="divide-y divide-zinc-100 border border-zinc-200 rounded-3xl overflow-hidden">
+          <div class="divide-y border rounded-3xl overflow-hidden ${dark ? 'divide-zinc-800 border-zinc-800 bg-zinc-900/40' : 'divide-zinc-100 border-zinc-200 bg-white'}">
             ${myContacts.map(c => {
               const peer = State.localDB.users.find(u => u.id === c.contact_id);
               if (!peer) return '';
               return `
-                <div onclick="addContactAndOpenChat('${peer.id}')" class="p-4 hover:bg-zinc-50 cursor-pointer flex items-center justify-between">
-                  <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-full bg-zinc-900 text-white text-xs font-bold flex items-center justify-center">${getInitials(peer.display_name)}</div>
-                    <div>
-                      <div class="text-sm font-semibold">${escapeHTML(peer.display_name)}</div>
-                      <div class="text-xs mono text-zinc-600">${escapeHTML(peer.phone_number || '')}</div>
+                <div class="p-4 flex items-center justify-between gap-2 ${dark ? 'hover:bg-zinc-900' : 'hover:bg-zinc-50'}">
+                  <div onclick="addContactAndOpenChat('${peer.id}')" class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+                    ${renderAvatar(peer, 'w-10 h-10 text-xs')}
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold truncate">${escapeHTML(getPeerLabel(peer))}</div>
+                      <div class="text-xs mono opacity-65 truncate">${escapeHTML(peer.phone_number || '')}</div>
                     </div>
                   </div>
-                  <span class="text-xs font-semibold text-zinc-900">Chat →</span>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="State.activePeerId='${peer.id}'; State.peerSheetOpen=true; render();" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold ${dark ? 'border-zinc-700 hover:bg-zinc-800' : 'border-zinc-200 hover:bg-zinc-100'}">ID / Nick</button>
+                    <button onclick="addContactAndOpenChat('${peer.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">Chat</button>
+                  </div>
                 </div>
               `;
             }).join('')}
+          </div>
+        `}
+      </main>
+      ${renderPeerProfileSheet(State.localDB.users.find(u => u.id === State.activePeerId))}
+      ${renderBottomNav()}
+    `;
+    return;
+  }
+
+  if (State.screen === 'vault') {
+    const items = State.localDB.media
+      .filter(m => State.vaultFilter === 'all' || m.media_category === State.vaultFilter)
+      .sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+
+    app.innerHTML = `
+      ${renderTopHeader()}
+      <main class="flex-1 overflow-y-auto p-4 space-y-4 screen-enter">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h2 class="text-lg font-bold tracking-tight">Shared Media Vault</h2>
+            <p class="text-xs opacity-60">100% same-quality files with SHA-256 verification</p>
+          </div>
+          <div class="flex gap-1.5">
+            ${['all', 'photo', 'video', 'document'].map(cat => `
+              <button onclick="State.vaultFilter='${cat}'; render();" class="px-3 py-1.5 rounded-xl text-xs font-semibold capitalize ${State.vaultFilter === cat ? (dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white') : (dark ? 'bg-zinc-900 text-zinc-400' : 'bg-zinc-100 text-zinc-600')}">${cat}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        ${items.length === 0 ? `
+          <p class="text-xs opacity-60 text-center py-12">No media files in this category yet.</p>
+        ` : `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${items.map(m => `
+              <div class="p-3.5 rounded-2xl border space-y-2 ${dark ? 'bg-zinc-900/70 border-zinc-800' : 'bg-zinc-50/70 border-zinc-200'}">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-bold uppercase text-emerald-500">${escapeHTML(m.media_category)}</span>
+                  <span class="mono opacity-70">${CryptoEngine.formatBytes(m.byte_size)}</span>
+                </div>
+                <div class="text-xs font-bold truncate">${escapeHTML(m.original_filename)}</div>
+                <div class="flex gap-2 pt-1">
+                  <button onclick="openMediaPreview('${m.id}')" class="flex-1 py-2 rounded-xl border text-xs font-semibold ${dark ? 'border-zinc-700 hover:bg-zinc-800' : 'border-zinc-200 bg-white hover:bg-zinc-100'}">Inspect</button>
+                  <button onclick="triggerOriginalDownload('${m.id}')" class="flex-1 py-2 rounded-xl text-xs font-semibold ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">Download</button>
+                </div>
+              </div>
+            `).join('')}
           </div>
         `}
       </main>
@@ -1936,99 +2335,165 @@ function render() {
   }
 
   if (State.screen === 'chat') {
-    const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { display_name: 'Contact', phone_number: '' };
+    const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId, display_name: 'Contact', phone_number: '' };
     const threadId = makePairThreadId(State.currentUser, peer);
     const msgs = State.localDB.messages.filter(m =>
       m.conversation_id === threadId ||
       m.conversation_id === State.activeConversationId
     ).sort((a, b) => a.created_at - b.created_at);
 
+    const wallUrl = State.uiPrefs.wallpapers?.[peer.id] || '';
+    const chatBgStyle = wallUrl
+      ? `background-image: url('${wallUrl}'); background-size: cover; background-position: center;`
+      : '';
+
     app.innerHTML = `
-      <header class="safe-top px-4 py-3 border-b border-zinc-200 bg-white flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-3">
-          <button onclick="State.screen='home'; render();" class="w-8 h-8 rounded-full hover:bg-zinc-100 flex items-center justify-center text-sm font-bold">←</button>
-          <div class="w-9 h-9 rounded-full bg-zinc-900 text-white text-xs font-bold flex items-center justify-center">${getInitials(peer.display_name)}</div>
-          <div>
-            <div class="text-sm font-bold leading-tight">${escapeHTML(peer.display_name)}</div>
-            <div class="text-[11px] mono text-zinc-600">${escapeHTML(peer.phone_number || '')}</div>
+      <header class="safe-top px-4 py-3 border-b backdrop-blur-md flex items-center justify-between shrink-0 ${dark ? 'bg-zinc-950/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="State.screen='home'; render();" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${dark ? 'hover:bg-zinc-900' : 'hover:bg-zinc-100'}">←</button>
+          <div onclick="State.peerSheetOpen=true; render();" class="cursor-pointer shrink-0">
+            ${renderAvatar(peer, 'w-9 h-9 text-xs')}
+          </div>
+          <div onclick="State.peerSheetOpen=true; render();" class="cursor-pointer min-w-0">
+            <div class="text-sm font-bold leading-tight truncate">${escapeHTML(getPeerLabel(peer))} <span class="text-[10px] opacity-50">▾</span></div>
+            <div class="text-[11px] mono opacity-65 truncate">${escapeHTML(peer.phone_number || 'Tap name for ID & wallpaper')}</div>
           </div>
         </div>
-        <button onclick="pullIncomingCrossDeviceMessages(true).then(got => toast(got ? 'New messages loaded!' : 'Synced', 'success'))" class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">Live Sync</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="State.peerSheetOpen=true; render();" class="text-[10px] font-semibold px-2 py-1 rounded-lg border ${dark ? 'border-zinc-700 hover:bg-zinc-800' : 'border-zinc-200 hover:bg-zinc-100'}">ID</button>
+          <button onclick="pullIncomingCrossDeviceMessages(true).then(got => toast(got ? 'New messages loaded!' : 'Synced', 'success'))" class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">Sync</button>
+        </div>
       </header>
 
-      <div id="chat-scroll" class="flex-1 overflow-y-auto p-4 space-y-3 bg-zinc-50/40">
+      <div id="chat-scroll" style="${chatBgStyle}" class="flex-1 overflow-y-auto p-4 space-y-3 ${wallUrl ? '' : (dark ? 'bg-zinc-950' : 'bg-zinc-50/50')}">
         ${msgs.map(m => {
           const isMine = m.sender_id === State.currentUser.id;
           const media = m.media_file_id ? State.localDB.media.find(x => x.id === m.media_file_id) : null;
           const ticks = m.status === 'seen' ? '✓✓ Seen' : m.status === 'delivered' ? '✓✓' : '✓';
 
-          if (media) {
+          const replyBox = m.reply_preview
+            ? `<div class="text-[11px] px-2.5 py-1.5 rounded-xl mb-1.5 border-l-2 border-emerald-500 ${isMine ? 'bg-white/10' : (dark ? 'bg-zinc-800' : 'bg-zinc-100')}">
+                <div class="font-bold opacity-80">${escapeHTML(m.reply_preview.senderName)}</div>
+                <div class="truncate opacity-75">${escapeHTML(m.reply_preview.text)}</div>
+               </div>`
+            : '';
+
+          const reactionBadge = m.reaction
+            ? `<button onclick="toggleMessageReaction('${m.id}', '${m.reaction}')" class="mt-1 inline-flex items-center px-2 py-0.5 rounded-full text-xs border ${dark ? 'bg-zinc-900 border-zinc-700' : 'bg-white border-zinc-200 shadow-2xs'}">${m.reaction}</button>`
+            : '';
+
+          const quickActions = `
+            <div class="flex items-center gap-2 mt-1 text-[10px] opacity-60 ${isMine ? 'justify-end' : 'justify-start'}">
+              <span>${formatTime(m.created_at)} ${isMine ? '· ' + ticks : ''}</span>
+              <button onclick="setReplyMessage('${m.id}')" class="hover:opacity-100 font-semibold">Reply</button>
+              <button onclick="toggleMessageReaction('${m.id}', '❤️')" class="hover:opacity-100">❤️</button>
+              <button onclick="toggleMessageReaction('${m.id}', '👍')" class="hover:opacity-100">👍</button>
+            </div>
+          `;
+
+          if (m.message_type === 'voice' && m.audio_data_url) {
             return `
-              <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
-                <div class="max-w-[82%] sm:max-w-sm p-3.5 rounded-3xl border ${isMine ? 'bg-zinc-950 text-white border-zinc-950' : 'bg-white text-zinc-950 border-zinc-200'} shadow-xs space-y-2.5">
+              <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+                <div class="max-w-[82%] sm:max-w-sm p-3 rounded-3xl border ${isMine ? 'bg-zinc-950 text-white border-zinc-800' : (dark ? 'bg-zinc-900 text-white border-zinc-800' : 'bg-white/95 text-zinc-950 border-zinc-200')}">
+                  ${replyBox}
+                  <div class="text-[10px] font-bold mb-1 opacity-75">🎤 ${escapeHTML(m.body || 'Voice Note')}</div>
+                  <audio src="${m.audio_data_url}" controls class="h-9 max-w-full"></audio>
+                </div>
+                ${reactionBadge}
+                ${quickActions}
+              </div>
+            `;
+          }
+
+          if (media) {
+            const thumbHtml = media.inline_thumb
+              ? `<img src="${media.inline_thumb}" onclick="openLightbox('${media.id}')" alt="Preview" class="w-full max-h-56 object-cover rounded-2xl cursor-pointer border border-black/10" />`
+              : '';
+            return `
+              <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+                <div class="max-w-[85%] sm:max-w-sm p-3.5 rounded-3xl border shadow-xs space-y-2.5 ${isMine ? 'bg-zinc-950 text-white border-zinc-800' : (dark ? 'bg-zinc-900 text-white border-zinc-800' : 'bg-white/95 text-zinc-950 border-zinc-200')}">
+                  ${replyBox}
                   <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${isMine ? 'bg-white/15 text-white' : 'bg-emerald-50 text-emerald-700'}">
+                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${isMine ? 'bg-white/15 text-white' : 'bg-emerald-500/15 text-emerald-500'}">
                       SAME QUALITY ${escapeHTML(media.media_category)}
                     </span>
                     <span class="text-[11px] opacity-70 mono">${CryptoEngine.formatBytes(media.byte_size)}</span>
                   </div>
+                  ${thumbHtml}
                   <div class="text-xs font-semibold break-all">${escapeHTML(media.original_filename)}</div>
                   <div class="text-[10px] opacity-65 mono truncate">SHA256: ${media.sha256_checksum.slice(0, 20)}...</div>
                   <div class="flex gap-2 pt-1">
-                    <button onclick="openMediaPreview('${media.id}')" class="flex-1 py-2 rounded-xl text-xs font-semibold ${isMine ? 'bg-white/15 hover:bg-white/25 text-white' : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-900'}">
+                    <button onclick="openMediaPreview('${media.id}')" class="flex-1 py-2 rounded-xl text-xs font-semibold ${isMine ? 'bg-white/15 hover:bg-white/25 text-white' : (dark ? 'bg-zinc-800 hover:bg-zinc-700' : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-900')}">
                       Inspect
                     </button>
-                    <button onclick="triggerOriginalDownload('${media.id}')" class="flex-1 py-2 rounded-xl text-xs font-semibold ${isMine ? 'bg-emerald-500 text-white hover:bg-emerald-400' : 'bg-zinc-950 text-white hover:bg-zinc-800'}">
-                      Download Same Quality
+                    <button onclick="triggerOriginalDownload('${media.id}')" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-emerald-500 text-white hover:bg-emerald-400">
+                      Download
                     </button>
                   </div>
-                  <div class="text-[10px] opacity-60 text-right">${formatTime(m.created_at)} ${isMine ? '· ' + ticks : ''}</div>
                 </div>
+                ${reactionBadge}
+                ${quickActions}
               </div>
             `;
           }
 
           return `
-            <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
-              <div class="max-w-[80%] px-4 py-2.5 rounded-3xl text-sm ${isMine ? 'bg-zinc-950 text-white' : 'bg-white border border-zinc-200 text-zinc-950'}">
+            <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+              <div class="max-w-[82%] px-4 py-2.5 rounded-3xl text-sm border ${isMine ? 'bg-zinc-950 text-white border-zinc-800' : (dark ? 'bg-zinc-900 text-white border-zinc-800' : 'bg-white/95 border-zinc-200 text-zinc-950')}">
+                ${replyBox}
                 <p class="leading-relaxed break-words">${escapeHTML(m.body)}</p>
-                <div class="text-[10px] opacity-60 text-right mt-1">${formatTime(m.created_at)} ${isMine ? '· ' + ticks : ''}</div>
               </div>
+              ${reactionBadge}
+              ${quickActions}
             </div>
           `;
         }).join('')}
       </div>
 
-      <div class="safe-bottom p-3 border-t border-zinc-200 bg-white shrink-0">
-        <form onsubmit="sendTextMessage(event)" class="flex items-center gap-2">
-          <label class="w-10 h-10 rounded-2xl bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center cursor-pointer shrink-0 font-bold text-lg" title="Send Same Quality Photo or Video">
+      <div class="safe-bottom border-t shrink-0 ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-white border-zinc-200'}">
+        ${State.replyToMsg ? `
+          <div class="px-4 py-2 text-xs flex items-center justify-between border-b ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-100'}">
+            <div class="truncate">
+              <span class="font-bold text-emerald-500">Replying to ${escapeHTML(State.replyToMsg.senderName)}:</span>
+              <span class="opacity-75 ml-1">${escapeHTML(State.replyToMsg.text)}</span>
+            </div>
+            <button onclick="State.replyToMsg=null; render();" class="text-xs font-bold opacity-60 hover:opacity-100 ml-2">✕</button>
+          </div>
+        ` : ''}
+        <form onsubmit="sendTextMessage(event)" class="p-3 flex items-center gap-2">
+          <label class="w-10 h-10 rounded-2xl flex items-center justify-center cursor-pointer shrink-0 font-bold text-lg ${dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-100 hover:bg-zinc-200'}" title="Send Same Quality Photo(s) or Video(s)">
             +
-            <input type="file" accept="*/*" class="hidden" onchange="handleFileChosen(this.files)" />
+            <input type="file" accept="*/*" multiple class="hidden" onchange="handleFilesChosen(this.files)" />
           </label>
-          <input id="chat-msg-input" type="text" placeholder="Type a message or tap + for photo/video..." class="flex-1 px-4 py-2.5 rounded-2xl border border-zinc-200 text-sm focus:outline-none focus:border-zinc-950" />
-          <button type="submit" class="px-4 py-2.5 rounded-2xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800 shrink-0">Send</button>
+          <button type="button" onclick="toggleVoiceRecording()" class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 text-sm font-bold ${isRecordingVoice ? 'bg-red-600 text-white animate-pulse' : (dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-100 hover:bg-zinc-200')}" title="Voice Note">
+            ${isRecordingVoice ? '⏹' : '🎤'}
+          </button>
+          <input id="chat-msg-input" type="text" placeholder="Message likhein..." class="flex-1 px-4 py-2.5 rounded-2xl border text-sm ${dark ? 'bg-zinc-900 border-zinc-800 text-white' : 'bg-white border-zinc-200 text-zinc-950'}" />
+          <button type="submit" class="px-4 py-2.5 rounded-2xl text-xs font-semibold shrink-0 ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">Send</button>
         </form>
       </div>
+      ${renderPeerProfileSheet(peer)}
+      ${renderLightbox()}
     `;
     return;
   }
 
-  if (State.screen === 'upload' && State.pendingUploadFile) {
-    const f = State.pendingUploadFile;
+  if (State.screen === 'upload' && State.pendingUploadFiles?.length) {
+    const list = State.pendingUploadFiles;
+    const totalBytes = list.reduce((sum, f) => sum + (f.size || 0), 0);
     app.innerHTML = `
       ${renderTopHeader()}
       <main class="flex-1 overflow-y-auto p-6 max-w-md mx-auto w-full flex flex-col justify-center space-y-5 screen-enter">
-        <button onclick="State.pendingUploadFile=null; State.screen='chat'; render();" class="text-xs font-medium text-zinc-500 self-start">← Cancel</button>
+        <button onclick="State.pendingUploadFiles=[]; State.screen='chat'; render();" class="text-xs font-medium opacity-60 self-start">← Cancel</button>
         <div>
-          <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">100% SAME QUALITY · ZERO COMPRESSION</span>
-          <h2 class="text-xl font-bold mt-2">Send Original Photo / Video</h2>
-          <p class="text-xs text-zinc-500 mt-1">iPhone/Android raw file bytes preserved without re-encoding.</p>
+          <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">100% SAME QUALITY · ZERO COMPRESSION</span>
+          <h2 class="text-xl font-bold mt-2">Send ${list.length} Original File(s)</h2>
+          <p class="text-xs opacity-60 mt-1">Raw file bytes preserved without re-encoding.</p>
         </div>
 
-        <div class="p-4 rounded-3xl border border-zinc-200 bg-zinc-50 space-y-2 text-xs">
-          <div class="flex justify-between"><span class="text-zinc-500">File Name</span><span class="font-semibold break-all text-right max-w-[60%]">${escapeHTML(f.name)}</span></div>
-          <div class="flex justify-between"><span class="text-zinc-500">Exact Size</span><span class="mono font-semibold">${CryptoEngine.formatBytes(f.size)} (${f.size.toLocaleString()} bytes)</span></div>
-          <div class="flex justify-between"><span class="text-zinc-500">Device</span><span class="font-medium">${CryptoEngine.detectPlatform()}</span></div>
+        <div class="p-4 rounded-3xl border space-y-2 text-xs ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
+          ${list.map(f => `<div class="flex justify-between gap-2"><span class="truncate font-semibold">${escapeHTML(f.name)}</span><span class="mono shrink-0">${CryptoEngine.formatBytes(f.size)}</span></div>`).join('')}
+          <div class="flex justify-between pt-2 border-t font-bold ${dark ? 'border-zinc-800' : 'border-zinc-200'}"><span>Total Size</span><span class="mono">${CryptoEngine.formatBytes(totalBytes)}</span></div>
         </div>
 
         ${State.uploadProgress > 0 ? `
@@ -2037,12 +2502,12 @@ function render() {
               <span>${escapeHTML(State.uploadStage)}</span>
               <span class="mono">${State.uploadProgress}%</span>
             </div>
-            <div class="w-full h-2.5 bg-zinc-100 rounded-full overflow-hidden">
-              <div class="h-full bg-zinc-950 transition-all duration-200" style="width: ${State.uploadProgress}%"></div>
+            <div class="w-full h-2.5 rounded-full overflow-hidden ${dark ? 'bg-zinc-800' : 'bg-zinc-100'}">
+              <div class="h-full bg-emerald-500 transition-all duration-200" style="width: ${State.uploadProgress}%"></div>
             </div>
           </div>
         ` : `
-          <button onclick="executeLosslessUpload()" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">
+          <button onclick="executeLosslessBatchUpload()" class="w-full py-3.5 rounded-2xl text-sm font-semibold ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">
             Send Same Quality Now
           </button>
         `}
@@ -2056,20 +2521,20 @@ function render() {
     app.innerHTML = `
       ${renderTopHeader()}
       <main class="flex-1 overflow-y-auto p-5 max-w-lg mx-auto w-full space-y-4 screen-enter">
-        <button onclick="State.screen='chat'; render();" class="text-xs font-medium text-zinc-500">← Back to Chat</button>
-        <div id="preview-media-holder" class="p-4 rounded-3xl border border-zinc-200 bg-zinc-50 text-center text-xs text-zinc-500">
+        <button onclick="State.screen='chat'; render();" class="text-xs font-medium opacity-60">← Back to Chat</button>
+        <div id="preview-media-holder" class="p-4 rounded-3xl border text-center text-xs opacity-70 ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
           Original file ready to download in exact same quality.
         </div>
         ${media ? `
-          <div class="p-4 rounded-3xl border border-zinc-200 space-y-2 text-xs">
-            <div class="flex justify-between"><span class="text-zinc-500">File Name</span><span class="font-semibold">${escapeHTML(media.original_filename)}</span></div>
-            <div class="flex justify-between"><span class="text-zinc-500">Exact Size</span><span class="mono">${CryptoEngine.formatBytes(media.byte_size)}</span></div>
+          <div class="p-4 rounded-3xl border space-y-2 text-xs ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
+            <div class="flex justify-between"><span class="opacity-60">File Name</span><span class="font-semibold">${escapeHTML(media.original_filename)}</span></div>
+            <div class="flex justify-between"><span class="opacity-60">Exact Size</span><span class="mono">${CryptoEngine.formatBytes(media.byte_size)}</span></div>
             <div>
-              <span class="text-zinc-500 block mb-1">SHA-256 Checksum</span>
-              <div class="mono text-[10px] bg-zinc-100 p-2 rounded-xl break-all">${media.sha256_checksum}</div>
+              <span class="opacity-60 block mb-1">SHA-256 Checksum</span>
+              <div class="mono text-[10px] p-2 rounded-xl break-all ${dark ? 'bg-zinc-950' : 'bg-zinc-100'}">${media.sha256_checksum}</div>
             </div>
           </div>
-          <button onclick="triggerOriginalDownload('${media.id}')" class="w-full py-3.5 rounded-2xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">
+          <button onclick="triggerOriginalDownload('${media.id}')" class="w-full py-3.5 rounded-2xl text-sm font-semibold ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">
             Download Same Quality
           </button>
         ` : ''}
@@ -2083,31 +2548,31 @@ function render() {
     app.innerHTML = `
       ${renderTopHeader()}
       <main class="flex-1 overflow-y-auto p-6 max-w-lg mx-auto w-full flex flex-col justify-center space-y-5 screen-enter">
-        <button onclick="State.screen='chat'; render();" class="text-xs font-medium text-zinc-500 self-start">← Back to Chat</button>
+        <button onclick="State.screen='chat'; render();" class="text-xs font-medium opacity-60 self-start">← Back to Chat</button>
 
         ${v?.status === 'verified' ? `
-          <div class="p-5 rounded-3xl bg-emerald-50 border border-emerald-200 space-y-3">
+          <div class="p-5 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 space-y-3">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold">
               ✓ 100% SAME QUALITY VERIFIED
             </div>
-            <h2 class="text-lg font-bold text-emerald-950">${escapeHTML(v.filename)}</h2>
+            <h2 class="text-lg font-bold">${escapeHTML(v.filename)}</h2>
             <div class="space-y-2 pt-2 text-[11px]">
               <div>
-                <span class="text-emerald-700 font-semibold">Original SHA-256:</span>
-                <div class="mono text-[10px] bg-white p-2 rounded-xl break-all border border-emerald-200 mt-0.5">${v.expectedHash}</div>
+                <span class="text-emerald-500 font-semibold">Original SHA-256:</span>
+                <div class="mono text-[10px] p-2 rounded-xl break-all border border-emerald-500/20 mt-0.5 ${dark ? 'bg-zinc-900' : 'bg-white'}">${v.expectedHash}</div>
               </div>
               <div>
-                <span class="text-emerald-700 font-semibold">Downloaded SHA-256:</span>
-                <div class="mono text-[10px] bg-white p-2 rounded-xl break-all border border-emerald-200 mt-0.5">${v.actualHash}</div>
+                <span class="text-emerald-500 font-semibold">Downloaded SHA-256:</span>
+                <div class="mono text-[10px] p-2 rounded-xl break-all border border-emerald-500/20 mt-0.5 ${dark ? 'bg-zinc-900' : 'bg-white'}">${v.actualHash}</div>
               </div>
-              <div class="flex justify-between font-semibold text-emerald-900 pt-1">
+              <div class="flex justify-between font-semibold pt-1">
                 <span>Exact Bytes:</span>
                 <span class="mono">${v.actualBytes.toLocaleString()} / ${v.expectedBytes.toLocaleString()} bytes</span>
               </div>
             </div>
           </div>
         ` : `
-          <div class="p-6 rounded-3xl border border-zinc-200 text-center text-sm">Verifying SHA-256 file integrity...</div>
+          <div class="p-6 rounded-3xl border text-center text-sm ${dark ? 'border-zinc-800' : 'border-zinc-200'}">Verifying SHA-256 file integrity...</div>
         `}
       </main>
     `;
@@ -2122,38 +2587,56 @@ function render() {
     app.innerHTML = `
       ${renderTopHeader()}
       <main class="flex-1 overflow-y-auto p-5 max-w-md mx-auto w-full space-y-5 screen-enter">
-        <div class="flex items-center gap-4">
-          <div class="w-16 h-16 rounded-full bg-zinc-950 text-white text-xl font-bold flex items-center justify-center">${getInitials(u.display_name)}</div>
-          <div>
-            <h2 class="text-lg font-bold">${escapeHTML(u.display_name)}</h2>
-            <p class="text-sm font-semibold text-zinc-800 mono">${escapeHTML(u.phone_number || '')}</p>
-            <p class="text-[11px] text-zinc-500 mono">ID: ${escapeHTML(u.id.slice(0, 16))}</p>
+        <div class="p-4 rounded-3xl border space-y-4 ${dark ? 'bg-zinc-900/70 border-zinc-800' : 'bg-zinc-50/70 border-zinc-200'}">
+          <div class="flex items-center gap-4">
+            <div class="relative shrink-0">
+              ${renderAvatar(u, 'w-16 h-16 text-xl')}
+              <label class="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer shadow ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">
+                DP
+                <input type="file" accept="image/*" class="hidden" onchange="handleMyAvatarUpload(this.files)" />
+              </label>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-lg font-bold truncate">${escapeHTML(u.display_name)}</h2>
+              <p class="text-xs mono opacity-75">${escapeHTML(u.phone_number || '')}</p>
+              <p class="text-[11px] opacity-60 truncate">${escapeHTML(u.bio || 'Sharing 100% same quality media')}</p>
+            </div>
           </div>
+
+          <form onsubmit="handleMyProfileUpdate(event)" class="space-y-2.5 pt-2 border-t ${dark ? 'border-zinc-800' : 'border-zinc-200'}">
+            <div>
+              <label class="block text-[11px] font-semibold opacity-70 mb-1">Apna Naam Badlein</label>
+              <input id="my-edit-name" type="text" value="${escapeHTML(u.display_name || '')}" required class="w-full px-3.5 py-2 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-700' : 'bg-white border-zinc-200'}" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold opacity-70 mb-1">About / Bio</label>
+              <input id="my-edit-bio" type="text" value="${escapeHTML(u.bio || '')}" class="w-full px-3.5 py-2 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-700' : 'bg-white border-zinc-200'}" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl text-xs font-semibold ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">
+              Save Profile Changes
+            </button>
+          </form>
         </div>
 
-        <button onclick="logoutUser()" class="w-full py-3.5 rounded-2xl border border-red-200 text-red-600 text-sm font-semibold hover:bg-red-50">
-          Log Out
-        </button>
-
-        <div class="p-4 rounded-3xl border border-zinc-200 bg-zinc-50/70 space-y-3 text-center">
-          <div class="text-xs font-bold uppercase tracking-wider text-zinc-700">Meri ID Ka QR Code</div>
-          <p class="text-[11px] text-zinc-500">Doosre phone (iPhone ya Android) se is QR ko scan karke seedha chat shuru karein.</p>
+        <div class="p-4 rounded-3xl border space-y-3 text-center ${dark ? 'bg-zinc-900/70 border-zinc-800' : 'bg-zinc-50/70 border-zinc-200'}">
+          <div class="text-xs font-bold uppercase tracking-wider opacity-75">Meri ID Ka QR Code</div>
+          <p class="text-[11px] opacity-60">Doosre phone (iPhone ya Android) se is QR ko scan karke seedha chat shuru karein.</p>
           <div class="bg-white p-3 rounded-2xl border border-zinc-200 inline-flex items-center justify-center mx-auto">
             ${myQrImg || '<span class="text-xs text-zinc-400">QR unavailable</span>'}
           </div>
-          <div class="text-xs font-semibold text-zinc-800">${escapeHTML(u.display_name)} · <span class="mono">${escapeHTML(u.phone_number || '')}</span></div>
+          <div class="text-xs font-semibold">${escapeHTML(u.display_name)} · <span class="mono">${escapeHTML(u.phone_number || '')}</span></div>
         </div>
 
-        <div class="p-4 rounded-3xl border border-zinc-200 bg-white space-y-3">
+        <div class="p-4 rounded-3xl border space-y-3 ${dark ? 'bg-zinc-900/70 border-zinc-800' : 'bg-white border-zinc-200'}">
           <div class="flex items-center justify-between">
             <div>
               <h3 class="text-sm font-bold">Scan Other ID QR</h3>
-              <p class="text-[11px] text-zinc-500">Scan karte hi doosre ki ID card khul jaayegi aur message kar sakenge.</p>
+              <p class="text-[11px] opacity-60">Scan karte hi doosre ki ID card khul jaayegi aur message kar sakenge.</p>
             </div>
             ${State.scannerOpen ? `
-              <button onclick="stopQRScanner(); render();" class="px-3 py-1.5 rounded-xl bg-zinc-100 text-zinc-800 text-xs font-semibold">Stop</button>
+              <button onclick="stopQRScanner(); render();" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${dark ? 'bg-zinc-800' : 'bg-zinc-100'}">Stop</button>
             ` : `
-              <button onclick="startLiveQRScanner()" class="px-3.5 py-2 rounded-xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800">Open Scanner</button>
+              <button onclick="startLiveQRScanner()" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">Open Scanner</button>
             `}
           </div>
 
@@ -2163,37 +2646,38 @@ function render() {
                 <video id="qr-scanner-video" playsinline muted class="w-full h-full object-cover"></video>
                 <div class="pointer-events-none absolute inset-7 border-2 border-white/80 rounded-2xl"></div>
               </div>
-              <p class="text-xs text-zinc-600 text-center">${escapeHTML(State.scannerStatus)}</p>
+              <p class="text-xs opacity-70 text-center">${escapeHTML(State.scannerStatus)}</p>
             </div>
           ` : ''}
 
-          <label class="w-full py-2.5 px-3 rounded-2xl border border-zinc-200 hover:bg-zinc-50 text-xs font-semibold text-zinc-800 flex items-center justify-center cursor-pointer">
+          <label class="w-full py-2.5 px-3 rounded-2xl border text-xs font-semibold flex items-center justify-center cursor-pointer ${dark ? 'border-zinc-700 hover:bg-zinc-800' : 'border-zinc-200 hover:bg-zinc-50'}">
             <span>Scan QR Photo / Screenshot</span>
             <input type="file" accept="image/*" class="hidden" onchange="handleQRImageFile(this.files)" />
           </label>
         </div>
 
         ${scanned ? `
-          <div class="p-4 rounded-3xl border-2 border-zinc-950 bg-white shadow-lg space-y-3 screen-enter">
+          <div class="p-4 rounded-3xl border-2 shadow-lg space-y-3 screen-enter ${dark ? 'bg-zinc-900 border-white' : 'bg-white border-zinc-950'}">
             <div class="flex items-center justify-between">
-              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">Scanned ID Profile</span>
-              <button onclick="State.scannedProfile=null; render();" class="text-xs text-zinc-400 hover:text-zinc-800 font-bold">✕</button>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">Scanned ID Profile</span>
+              <button onclick="State.scannedProfile=null; render();" class="text-xs opacity-60 font-bold">✕</button>
             </div>
             <div class="flex items-center gap-3">
-              <div class="w-12 h-12 rounded-full bg-zinc-950 text-white font-bold text-sm flex items-center justify-center">
-                ${getInitials(scanned.display_name)}
-              </div>
+              ${renderAvatar(scanned, 'w-12 h-12 text-sm')}
               <div class="min-w-0">
-                <div class="text-base font-bold text-zinc-950 truncate">${escapeHTML(scanned.display_name)}</div>
-                <div class="text-xs mono font-semibold text-zinc-700">${escapeHTML(scanned.phone_number || 'ID Scanned')}</div>
-                <div class="text-[10px] mono text-zinc-400 truncate">ID: ${escapeHTML(scanned.id)}</div>
+                <div class="text-base font-bold truncate">${escapeHTML(scanned.display_name)}</div>
+                <div class="text-xs mono opacity-75">${escapeHTML(scanned.phone_number || 'ID Scanned')}</div>
               </div>
             </div>
-            <button onclick="addContactAndOpenChat('${scanned.id}')" class="w-full py-3 rounded-2xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800">
+            <button onclick="addContactAndOpenChat('${scanned.id}')" class="w-full py-3 rounded-2xl text-xs font-semibold ${dark ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-white'}">
               Message Now (Same Quality Chat)
             </button>
           </div>
         ` : ''}
+
+        <button onclick="logoutUser()" class="w-full py-3.5 rounded-2xl border border-red-500/30 text-red-500 text-sm font-semibold hover:bg-red-500/10">
+          Log Out
+        </button>
       </main>
       ${renderBottomNav()}
     `;
@@ -2208,6 +2692,7 @@ function render() {
     const found = State.localDB.users.find(u => u.id === saved.userId);
     if (found) {
       found.phone_number = CryptoEngine.normalizePhone(found.phone_number);
+      found.nicknames = found.nicknames || {};
       found.is_online = true;
       saveLocalDB();
       RelaySync.publishProfile(found);
