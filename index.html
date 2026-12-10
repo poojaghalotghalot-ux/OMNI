@@ -2,2552 +2,1387 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#000000" />
-  <title>jamin — Same Quality Media</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jamin</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.2.3/dist/tus.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Grand+Hotel&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      margin: 0; padding: 0;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      height: 100dvh; overflow: hidden; overscroll-behavior: none;
+    :root {
+      --bg: #000000;
+      --surface: #121212;
+      --surface-2: #1c1c1e;
+      --border: #262626;
+      --text: #f5f5f5;
+      --muted: #a8a8a8;
+      --blue: #0095f6;
+      --red: #ff3040;
+      --green: #00d26a;
     }
-    .ig-logo { font-family: 'Grand Hotel', cursive; letter-spacing: 0.5px; }
-    .mono { font-family: 'JetBrains Mono', monospace; }
-    .safe-top { padding-top: env(safe-area-inset-top); }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
-    .ig-ring {
-      background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
-    .ig-btn {
-      background: linear-gradient(90deg, #4f5bd5, #962fbf, #d62976, #fa7e1e);
+
+    body {
+      background: #080808;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
     }
-    .glass-bar {
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+
+    .app {
+      width: 100%;
+      max-width: 450px;
+      background: var(--bg);
+      min-height: 100vh;
+      padding-bottom: 64px;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      position: relative;
+      overflow-x: hidden;
     }
-    ::-webkit-scrollbar { width: 4px; height: 4px; }
-    ::-webkit-scrollbar-thumb { background: rgba(113,113,122,0.35); border-radius: 9999px; }
-    @keyframes fadePop {
-      from { opacity: 0; transform: translateY(7px) scale(0.985); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.94);
+      backdrop-filter: blur(12px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
     }
-    .pop-in { animation: fadePop 0.16s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .logo-wrap { display: flex; align-items: center; gap: 7px; }
+
+    .logo {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      font-style: italic;
+      background: linear-gradient(45deg, #fff 60%, #d4d4d8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .sync-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: #27272a;
+      color: #a1a1aa;
+      cursor: pointer;
+    }
+
+    .sync-pill.live {
+      background: rgba(0, 210, 106, 0.16);
+      color: var(--green);
+      border: 1px solid rgba(0, 210, 106, 0.4);
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .dot-badge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+    }
+
+    .feed-pills { display: flex; gap: 8px; padding: 10px 14px 4px; }
+
+    .pill {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 5px 13px;
+      border-radius: 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pill.active { background: #fff; color: #000; border-color: #fff; }
+
+    .stories {
+      display: flex;
+      gap: 14px;
+      padding: 10px 14px 12px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .stories::-webkit-scrollbar { display: none; }
+
+    .story {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 70px;
+      cursor: pointer;
+    }
+
+    .story-ring {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      padding: 2.5px;
+      background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+      position: relative;
+    }
+    .story-ring.seen { background: #333; }
+
+    .story-ring img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2.5px solid #000;
+    }
+
+    .plus-badge {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: var(--blue);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #000;
+    }
+
+    .story span {
+      font-size: 11px;
+      margin-top: 5px;
+      max-width: 70px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text);
+    }
+
+    .post { border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+    .post-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; }
+    .post-user { display: flex; align-items: center; gap: 10px; }
+    .post-user img { width: 35px; height: 35px; border-radius: 50%; object-fit: cover; }
+    .username { font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+    .verified { color: var(--blue); font-size: 13px; }
+    .sub-meta { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+
+    .post-media {
+      position: relative;
+      width: 100%;
+      background: #0d0d0d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .post-media img { width: 100%; max-height: 520px; object-fit: cover; display: block; }
+
+    .big-heart {
+      position: absolute;
+      font-size: 82px;
+      opacity: 0;
+      transform: scale(0.4);
+      transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      pointer-events: none;
+    }
+    .big-heart.show { opacity: 1; transform: scale(1.1); }
+
+    .post-actions { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px 6px; }
+    .left-actions { display: flex; align-items: center; gap: 15px; }
+
+    .action-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .liked svg { fill: var(--red); stroke: var(--red); }
+    .reposted svg { stroke: var(--green); }
+    .saved svg { fill: #fff; }
+
+    .post-body { padding: 0 14px; font-size: 13.5px; }
+    .caption { line-height: 1.4; margin-bottom: 5px; }
+    .caption strong { margin-right: 5px; }
+    .comment-list { margin-top: 4px; font-size: 13px; color: #e4e4e7; }
+    .comment-item { margin-bottom: 3px; }
+
+    .add-comment { display: flex; align-items: center; margin-top: 8px; gap: 8px; }
+    .add-comment input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .add-comment button {
+      background: none;
+      border: none;
+      color: var(--blue);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .time-ago { font-size: 10.5px; color: var(--muted); margin-top: 5px; }
+
+    .reels-container {
+      height: calc(100vh - 60px);
+      overflow-y: scroll;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+    }
+    .reels-container::-webkit-scrollbar { display: none; }
+
+    .reel-card {
+      position: relative;
+      height: calc(100vh - 60px);
+      width: 100%;
+      scroll-snap-align: start;
+      background: #111;
+    }
+
+    .reel-card img.reel-bg { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.88); }
+
+    .reel-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 45%, rgba(0,0,0,0.3) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+    }
+
+    .reel-bottom { display: flex; justify-content: space-between; align-items: flex-end; }
+    .reel-info { max-width: 78%; }
+    .reel-user { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+    .reel-user img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1.5px solid #fff; }
+
+    .follow-chip {
+      border: 1px solid rgba(255,255,255,0.7);
+      background: transparent;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .audio-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.16);
+      backdrop-filter: blur(6px);
+      padding: 4px 10px;
+      border-radius: 14px;
+      font-size: 11.5px;
+      margin-top: 8px;
+    }
+
+    .reel-side { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    .reel-side-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .dm-view { padding: 12px 14px; }
+
+    .search-bar {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .search-bar input {
+      background: transparent;
+      border: none;
+      color: #fff;
+      width: 100%;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .notes-row {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      padding: 12px 2px 14px;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .notes-row::-webkit-scrollbar { display: none; }
+
+    .note-item { display: flex; flex-direction: column; align-items: center; min-width: 72px; }
+    .note-bubble {
+      background: var(--surface-2);
+      color: #fff;
+      font-size: 11px;
+      padding: 6px 9px;
+      border-radius: 14px;
+      margin-bottom: -8px;
+      z-index: 2;
+      max-width: 84px;
+      text-align: center;
+      border: 1px solid #2e2e32;
+    }
+    .note-item img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; }
+    .note-item span { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    .chat-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 0; cursor: pointer; }
+    .chat-left { display: flex; align-items: center; gap: 12px; }
+    .chat-left img { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; }
+
+    .explore-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+    .explore-grid img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; cursor: pointer; }
+
+    .profile-wrap { padding: 16px; }
+    .profile-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .profile-head img { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid #262626; }
+    .stats { display: flex; gap: 22px; text-align: center; }
+    .stats strong { display: block; font-size: 16px; }
+    .stats span { font-size: 12px; color: var(--muted); }
+
+    .music-highlight {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 16px;
+      font-size: 12px;
+      margin: 10px 0 12px;
+    }
+
+    .profile-btns { display: flex; gap: 8px; margin-bottom: 14px; }
+    .sec-btn {
+      flex: 1;
+      background: var(--surface-2);
+      color: #fff;
+      border: none;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 450px;
+      background: #000;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 10px 0;
+      z-index: 60;
+    }
+
+    .nav-avatar { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; border: 1.5px solid transparent; }
+    .nav-avatar.active { border-color: #fff; }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.96);
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      max-width: 450px;
+      margin: 0 auto;
+    }
+    .modal.active { display: flex; }
+
+    .sheet-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin: auto 16px;
+    }
+
+    .sheet-box input, .sheet-box textarea {
+      width: 100%;
+      background: #000;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 13.5px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      padding: 11px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .msg-wrap { display: flex; flex-direction: column; max-width: 78%; }
+    .msg-wrap.me { align-self: flex-end; align-items: flex-end; }
+    .msg-wrap.them { align-self: flex-start; align-items: flex-start; }
+    .msg-sender { font-size: 10px; color: var(--muted); margin-bottom: 2px; padding: 0 6px; }
+    .msg { padding: 9px 13px; border-radius: 18px; font-size: 13.5px; line-height: 1.35; word-break: break-word; }
+    .msg.them { background: var(--surface-2); }
+    .msg.me { background: var(--blue); }
+
+    .chat-input-bar {
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: #000;
+    }
+
+    .chat-input-bar input {
+      flex: 1;
+      background: var(--surface-2);
+      border: none;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 20px;
+      outline: none;
+    }
   </style>
 </head>
-<body class="antialiased">
+<body>
 
-<div id="app" class="h-full w-full flex flex-col max-w-md mx-auto sm:border-x relative overflow-hidden"></div>
-<div id="modal-root"></div>
-<div id="toast-root" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92%] max-w-sm"></div>
+<div class="app">
+  <header class="topbar" id="mainTopbar">
+    <button class="icon-btn" onclick="openCreateModal()" title="Create Post">
+      <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+    <div class="logo-wrap">
+      <div class="logo">Jamin</div>
+      <span class="sync-pill" id="syncStatusPill" onclick="openSupabaseModal()">⚡ Setup Sync</span>
+    </div>
+    <button class="icon-btn" onclick="openSupabaseModal()" title="Supabase Real-Time Settings">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+      </svg>
+      <span class="dot-badge" id="syncDot"></span>
+    </button>
+  </header>
+
+  <section id="tab-home">
+    <div class="feed-pills">
+      <button class="pill active" onclick="filterFeed('all', this)">For you</button>
+      <button class="pill" onclick="filterFeed('following', this)">Following</button>
+      <button class="pill" onclick="filterFeed('reposted', this)">Reposts</button>
+    </div>
+    <div class="stories" id="storiesBar"></div>
+    <div id="feedContainer"></div>
+  </section>
+
+  <section id="tab-reels" style="display:none;">
+    <div class="reels-container" id="reelsContainer"></div>
+  </section>
+
+  <section id="tab-dms" style="display:none;" class="dm-view">
+    <div class="search-bar">
+      <span>🔍</span>
+      <input type="text" placeholder="Search Jamin real-time chats..." onkeyup="filterChats(this.value)">
+    </div>
+    <div style="font-size:12px; color:var(--muted); font-weight:600;">Notes</div>
+    <div class="notes-row" id="notesRow"></div>
+    <div style="display:flex; justify-content:space-between; margin:12px 0 4px;">
+      <strong style="font-size:14.5px;">Live Sync Messages</strong>
+      <span style="color:var(--green); font-size:12px; font-weight:600;" id="dmSyncLabel">● Real-Time Ready</span>
+    </div>
+    <div id="chatList"></div>
+  </section>
+
+  <section id="tab-search" style="display:none;">
+    <div style="padding:10px 14px;">
+      <div class="search-bar" style="margin-bottom:0;">
+        <span>🔍</span>
+        <input type="text" placeholder="Search Jamin creators, tags, places..." onkeyup="filterExplore(this.value)">
+      </div>
+    </div>
+    <div class="explore-grid" id="exploreGrid"></div>
+  </section>
+
+  <section id="tab-profile" style="display:none;" class="profile-wrap">
+    <div class="profile-head">
+      <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200" alt="Profile">
+      <div class="stats">
+        <div><strong id="statPosts">2</strong><span>Posts</span></div>
+        <div><strong>24.8K</strong><span>Followers</span></div>
+        <div><strong>412</strong><span>Following</span></div>
+      </div>
+    </div>
+    <div style="font-weight:700; font-size:14.5px;" id="profileDisplayName">jamin.creator <span class="verified">✔</span></div>
+    <div style="font-size:13px; color:#d4d4d8; margin-top:4px; line-height:1.4;" id="profileBioText">
+      4K Video Editor • Visual Storyteller 🎬<br>Creating daily on Jamin ✨
+    </div>
+    <div class="music-highlight">🎵 <span>Midnight City — M83 (Music Highlight)</span></div>
+    <div class="profile-btns">
+      <button class="sec-btn" onclick="openEditProfile()">Edit profile</button>
+      <button class="sec-btn" onclick="openSupabaseModal()">Cloud Sync</button>
+    </div>
+    <div class="feed-pills" style="padding:0 0 10px;">
+      <button class="pill active" onclick="renderProfilePosts('all', this)">Posts (4:5)</button>
+      <button class="pill" onclick="renderProfilePosts('saved', this)">Saved</button>
+    </div>
+    <div class="explore-grid" id="profileGrid"></div>
+  </section>
+
+  <nav class="bottom-nav">
+    <button class="icon-btn" onclick="switchTab('home')">
+      <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M9.005 16.545a2.997 2.997 0 0 1 2.997-2.997A2.997 2.997 0 0 1 15 16.545V22h7V11.543L12 2 2 11.543V22h7.005Z"></path>
+      </svg>
+    </button>
+    <button class="icon-btn" onclick="switchTab('reels')">
+      <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+        <polygon points="10 8 16 12 10 16 10 8" fill="currentColor"></polygon>
+      </svg>
+    </button>
+    <button class="icon-btn" onclick="switchTab('dms')">
+      <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <line x1="22" y1="2" x2="11" y2="13"></line>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+      </svg>
+      <span class="dot-badge"></span>
+    </button>
+    <button class="icon-btn" onclick="switchTab('search')">
+      <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+    </button>
+    <button class="icon-btn" onclick="switchTab('profile')">
+      <img class="nav-avatar" id="navAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100" alt="Profile">
+    </button>
+  </nav>
+</div>
+
+<div class="modal" id="supabaseModal">
+  <div class="sheet-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3>⚡ Supabase Real-Time Sync</h3>
+      <button class="icon-btn" onclick="document.getElementById('supabaseModal').classList.remove('active')">✕</button>
+    </div>
+    <p style="font-size:12px; color:#a1a1aa; margin-bottom:12px; line-height:1.4;">
+      Apna Supabase Project URL aur Anon Key daalein. Same URL/Key doosre phone mein daalte hi messages aur posts live sync honge.
+    </p>
+    <input type="text" id="sbUrlInput" placeholder="https://xxxx.supabase.co">
+    <input type="text" id="sbKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
+    <input type="text" id="myHandleInput" placeholder="Your Username (e.g. jamin_android)">
+    <button class="primary-btn" onclick="saveSupabaseConfig()">Connect & Enable Live Sync</button>
+  </div>
+</div>
+
+<div class="modal" id="storyModal" onclick="closeStory()">
+  <div style="height:3px; background:rgba(255,255,255,0.25); margin:10px; border-radius:2px; overflow:hidden;">
+    <div id="storyBarFill" style="height:100%; width:0%; background:#fff;"></div>
+  </div>
+  <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 14px;">
+    <div class="post-user">
+      <img id="storyAvatar" src="" alt="">
+      <span class="username" id="storyUser"></span>
+    </div>
+    <button class="icon-btn" style="font-size:20px;">✕</button>
+  </div>
+  <img id="storyImage" src="" style="width:100%; max-height:76vh; object-fit:contain; margin:auto 0;">
+  <div style="text-align:center; padding:14px; color:#aaa; font-size:12px;">Jamin Stories • Tap to close</div>
+</div>
+
+<div class="modal" id="createModal">
+  <div class="sheet-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3>New Jamin Post (Live Sync)</h3>
+      <button class="icon-btn" onclick="closeCreateModal()">✕</button>
+    </div>
+    <input type="file" id="postFileInput" accept="image/*" style="padding:7px;">
+    <input type="text" id="postUrlInput" placeholder="Or paste image URL...">
+    <input type="text" id="postLocInput" placeholder="Location (e.g. Ghaziabad, India)">
+    <input type="text" id="postMusicInput" placeholder="Add Music (e.g. Kesariya • Arijit Singh)">
+    <textarea id="postCapInput" rows="3" placeholder="Write a caption for Jamin..."></textarea>
+    <button class="primary-btn" id="sharePostBtn" onclick="createPost()">Share to Jamin</button>
+  </div>
+</div>
+
+<div class="modal" id="editProfileModal">
+  <div class="sheet-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3>Edit Jamin Profile</h3>
+      <button class="icon-btn" onclick="document.getElementById('editProfileModal').classList.remove('active')">✕</button>
+    </div>
+    <input type="text" id="editNameInput" value="jamin.creator">
+    <textarea id="editBioInput" rows="3">4K Video Editor • Visual Storyteller 🎬
+Creating daily on Jamin ✨</textarea>
+    <button class="primary-btn" onclick="saveProfile()">Save Changes</button>
+  </div>
+</div>
+
+<div class="modal" id="chatModal">
+  <div class="topbar">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <button class="icon-btn" onclick="closeChat()" style="font-size:20px;">←</button>
+      <img id="chatUserImg" src="" style="width:32px; height:32px; border-radius:50%; object-fit:cover;">
+      <div>
+        <div class="username" id="chatUserName"></div>
+        <div style="font-size:11px; color:var(--green);" id="chatRoomStatus">● Live Real-Time Room</div>
+      </div>
+    </div>
+  </div>
+  <div class="chat-messages" id="chatMessages"></div>
+  <div class="chat-input-bar">
+    <input type="text" id="chatTextInput" placeholder="Type real-time message..." onkeydown="if(event.key==='Enter') sendChatMsg()">
+    <button class="icon-btn" style="color:var(--blue); font-weight:700;" onclick="sendChatMsg()">Send</button>
+  </div>
+</div>
 
 <script>
-const Icons = {
-  home: (active) => `<svg class="w-6 h-6 transition-transform duration-150 ${active ? 'scale-105' : ''}" viewBox="0 0 24 24" fill="${active ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>`,
-  search: (active) => `<svg class="w-6 h-6 transition-transform duration-150 ${active ? 'scale-105' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${active ? '2.6' : '2'}" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
-  dm: (active) => `<svg class="w-6 h-6 transition-transform duration-150 ${active ? 'scale-105' : ''}" viewBox="0 0 24 24" fill="${active ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`,
-  friends: (active) => `<svg class="w-6 h-6 transition-transform duration-150 ${active ? 'scale-105' : ''}" viewBox="0 0 24 24" fill="${active ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
-  settings: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
-  back: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>`,
-  plus: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>`,
-  send: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>`,
-  more: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>`,
-  edit: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
-  trash: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`,
-  reply: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>`,
-  copy: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
-  heart: (liked) => `<svg class="w-6 h-6 transition-transform duration-150 ${liked ? 'scale-110 text-rose-500' : ''}" viewBox="0 0 24 24" fill="${liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
-  sync: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>`,
-  qr: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`,
-  close: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`
-};
+  let SB_URL = localStorage.getItem("jamin_sb_url") || "";
+  let SB_KEY = localStorage.getItem("jamin_sb_key") || "";
+  let myUsername = localStorage.getItem("jamin_username") || "jamin.creator";
+  let sb = null;
+  let postsChannel = null;
+  let msgsChannel = null;
+  let chatPollInterval = null;
 
-const SQL_SETUP_SCRIPT = `CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-
-CREATE TABLE IF NOT EXISTS public.profiles (
-  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  phone_number TEXT UNIQUE NOT NULL,
-  phone_hash TEXT UNIQUE NOT NULL,
-  display_name TEXT NOT NULL,
-  bio TEXT DEFAULT '100% Same Quality · Zero Loss',
-  is_online BOOLEAN DEFAULT FALSE,
-  last_seen TIMESTAMPTZ DEFAULT NOW(),
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS public.contacts (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  owner_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  contact_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  created_at TIMESTAMPTZ DEFAULT NOW(),
-  UNIQUE(owner_id, contact_id)
-);
-
-CREATE TABLE IF NOT EXISTS public.conversations (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  participant_one UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  participant_two UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  last_message_at TIMESTAMPTZ DEFAULT NOW(),
-  last_message_preview TEXT,
-  UNIQUE(participant_one, participant_two)
-);
-
-CREATE TABLE IF NOT EXISTS public.media_files (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  uploader_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  conversation_id UUID NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
-  storage_path TEXT NOT NULL UNIQUE,
-  original_filename TEXT NOT NULL,
-  file_extension TEXT NOT NULL,
-  mime_type TEXT NOT NULL,
-  byte_size BIGINT NOT NULL,
-  sha256_checksum TEXT NOT NULL,
-  media_category TEXT NOT NULL,
-  source_device TEXT,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS public.messages (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  conversation_id UUID NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
-  sender_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  message_type TEXT NOT NULL DEFAULT 'text',
-  body TEXT,
-  media_file_id UUID REFERENCES public.media_files(id) ON DELETE SET NULL,
-  status TEXT NOT NULL DEFAULT 'sent',
-  edited_at TIMESTAMPTZ,
-  is_deleted BOOLEAN DEFAULT FALSE,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.contacts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.media_files ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "Profiles readable" ON public.profiles;
-DROP POLICY IF EXISTS "Profiles self update" ON public.profiles;
-CREATE POLICY "Profiles readable" ON public.profiles FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Profiles self update" ON public.profiles FOR ALL TO authenticated USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
-
-DROP POLICY IF EXISTS "Contacts self" ON public.contacts;
-CREATE POLICY "Contacts self" ON public.contacts FOR ALL TO authenticated USING (auth.uid() = owner_id) WITH CHECK (auth.uid() = owner_id);
-
-DROP POLICY IF EXISTS "Conversations participant" ON public.conversations;
-CREATE POLICY "Conversations participant" ON public.conversations FOR ALL TO authenticated USING (auth.uid() = participant_one OR auth.uid() = participant_two) WITH CHECK (auth.uid() = participant_one OR auth.uid() = participant_two);
-
-DROP POLICY IF EXISTS "Media participant" ON public.media_files;
-CREATE POLICY "Media participant" ON public.media_files FOR ALL TO authenticated USING (
-  EXISTS (SELECT 1 FROM public.conversations c WHERE c.id = conversation_id AND (c.participant_one = auth.uid() OR c.participant_two = auth.uid()))
-) WITH CHECK (auth.uid() = uploader_id);
-
-DROP POLICY IF EXISTS "Messages participant" ON public.messages;
-CREATE POLICY "Messages participant" ON public.messages FOR ALL TO authenticated USING (
-  EXISTS (SELECT 1 FROM public.conversations c WHERE c.id = conversation_id AND (c.participant_one = auth.uid() OR c.participant_two = auth.uid()))
-) WITH CHECK (auth.uid() = sender_id);
-
-INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-VALUES ('original-vault', 'original-vault', FALSE, 5368709120, NULL)
-ON CONFLICT (id) DO NOTHING;
-
-DROP POLICY IF EXISTS "Vault upload" ON storage.objects;
-DROP POLICY IF EXISTS "Vault download" ON storage.objects;
-CREATE POLICY "Vault upload" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'original-vault');
-CREATE POLICY "Vault download" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'original-vault');
-
-ALTER PUBLICATION supabase_realtime ADD TABLE public.messages;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.conversations;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles;`;
-
-const NTFY_BASE = 'https://ntfy.sh';
-const TEXTDB_BASE = 'https://textdb.dev/api/data';
-
-const CryptoEngine = {
-  normalizePhone(raw) {
-    const cleaned = String(raw || '').replace(/[^\d+]/g, '');
-    if (!cleaned) return '';
-    if (cleaned.startsWith('+')) return cleaned;
-    const digits = cleaned.replace(/^0+/, '');
-    if (digits.length === 10) return '+91' + digits;
-    return '+' + digits;
-  },
-  phoneKey10(raw) {
-    const digits = String(raw || '').replace(/\D/g, '');
-    return digits.slice(-10) || digits;
-  },
-  phoneCandidates(raw) {
-    const norm = this.normalizePhone(raw);
-    const digitsOnly = String(raw || '').replace(/\D/g, '');
-    const last10 = digitsOnly.slice(-10);
-    return Array.from(new Set([norm, digitsOnly, last10, last10 ? '+91' + last10 : ''].filter(Boolean)));
-  },
-  async sha256Text(text) {
-    const buf = new TextEncoder().encode(text);
-    const hash = await crypto.subtle.digest('SHA-256', buf);
-    return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
-  },
-  async sha256Blob(blob) {
-    const arrayBuffer = await blob.arrayBuffer();
-    const hashBuffer = await crypto.subtle.digest('SHA-256', arrayBuffer);
-    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-  },
-  formatBytes(bytes) {
-    if (!bytes && bytes !== 0) return '0 B';
-    const units = ['B', 'KB', 'MB', 'GB'];
-    let i = 0, val = bytes;
-    while (val >= 1024 && i < units.length - 1) { val /= 1024; i++; }
-    return `${val.toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
-  },
-  detectDevice() {
-    const ua = navigator.userAgent || '';
-    if (/iPhone|iPad|iPod/i.test(ua)) return 'iPhone';
-    if (/Android/i.test(ua)) return 'Android';
-    if (/Mac/i.test(ua)) return 'macOS';
-    if (/Windows/i.test(ua)) return 'Windows';
-    return 'Browser';
-  },
-  classifyFile(file) {
-    const name = (file.name || '').toLowerCase();
-    const type = (file.type || '').toLowerCase();
-    if (type.startsWith('image/') || /\.(heic|heif|jpg|jpeg|png|webp|dng|raw|arw|cr2|nef|tiff)$/.test(name)) return 'photo';
-    if (type.startsWith('video/') || /\.(mov|mp4|m4v|mkv|webm|avi|3gp|prores)$/.test(name)) return 'video';
-    return 'document';
-  }
-};
-
-function cleanToken(str) {
-  return String(str || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 24);
-}
-
-function makePairThreadId(userA, userB) {
-  const kA = CryptoEngine.phoneKey10(userA?.phone_number) || cleanToken(userA?.id || userA);
-  const kB = CryptoEngine.phoneKey10(userB?.phone_number) || cleanToken(userB?.id || userB);
-  const [first, second] = [kA, kB].sort();
-  return `jamindup${first}x${second}`;
-}
-
-function makeInboxTopic(user) {
-  const k = CryptoEngine.phoneKey10(user?.phone_number) || cleanToken(user?.id || '');
-  return `jamininb${k}`;
-}
-
-function makeProfileTopic(phoneOrKey) {
-  const k = CryptoEngine.phoneKey10(phoneOrKey) || cleanToken(phoneOrKey || '');
-  return `jaminpr${k}`;
-}
-
-const RelaySync = {
-  seenEnvelopeIds: new Set(),
-  lastPollUnixSec: Math.floor((Date.now() - 86400000) / 1000),
-
-  async publishNtfy(topic, obj) {
-    if (!topic) return false;
-    try {
-      const res = await fetch(`${NTFY_BASE}/${topic}`, { method: 'POST', body: JSON.stringify(obj) });
-      return res.ok;
-    } catch (_) { return false; }
-  },
-
-  async publishTextDb(key, obj) {
-    if (!key) return false;
-    try {
-      const res = await fetch(`${TEXTDB_BASE}/${encodeURIComponent(key)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(obj)
-      });
-      return res.ok;
-    } catch (_) { return false; }
-  },
-
-  async publishJson(topic, obj) {
-    const [ok1, ok2] = await Promise.all([this.publishNtfy(topic, obj), this.publishTextDb(topic, obj)]);
-    return ok1 || ok2;
-  },
-
-  async publishProfile(user) {
-    if (!user) return;
-    const topic = makeProfileTopic(user.phone_number || user.id);
-    await this.publishJson(topic, {
-      kind: 'profile',
-      id: user.id,
-      display_name: user.display_name,
-      phone_number: CryptoEngine.normalizePhone(user.phone_number),
-      is_online: true,
-      updated_at: Date.now()
-    });
-  },
-
-  async lookupProfile(rawQuery) {
-    const topic = makeProfileTopic(rawQuery);
-    if (!topic || topic.length < 6) return null;
-    try {
-      const res = await fetch(`${NTFY_BASE}/${topic}/json?poll=1&since=all`);
-      if (res.ok) {
-        const text = await res.text();
-        const lines = text.trim().split('\n').filter(Boolean);
-        for (let i = lines.length - 1; i >= 0; i--) {
-          try {
-            const pkt = JSON.parse(lines[i]);
-            if (pkt.event === 'message' && pkt.message) {
-              const inner = JSON.parse(pkt.message);
-              if (inner && inner.id && inner.phone_number) {
-                return { ...inner, phone_number: CryptoEngine.normalizePhone(inner.phone_number) };
-              }
-            }
-          } catch (_) {}
-        }
-      }
-    } catch (_) {}
-
-    try {
-      const r2 = await fetch(`${TEXTDB_BASE}/${encodeURIComponent(topic)}`);
-      if (r2.ok) {
-        const data = await r2.json();
-        if (data && data.id && data.phone_number) {
-          return { ...data, phone_number: CryptoEngine.normalizePhone(data.phone_number) };
-        }
-      }
-    } catch (_) {}
-    return null;
-  },
-
-  async sendEnvelope(targetUser, envelope) {
-    const normTargetPhone = CryptoEngine.normalizePhone(targetUser?.phone_number);
-    const targetObj = { ...targetUser, phone_number: normTargetPhone };
-    const threadId = makePairThreadId(State.currentUser, targetObj);
-    const inboxTopic = makeInboxTopic(targetObj);
-    const senderInboxTopic = makeInboxTopic(State.currentUser);
-    const payload = {
-      kind: envelope.kind || 'chatmsg',
-      thread_id: threadId,
-      sender_id: State.currentUser.id,
-      sender_name: State.currentUser.display_name,
-      sender_phone: CryptoEngine.normalizePhone(State.currentUser.phone_number),
-      recipient_id: targetObj?.id || '',
-      recipient_name: targetObj?.display_name || '',
-      recipient_phone: normTargetPhone,
-      ...envelope
-    };
-    this.seenEnvelopeIds.add(`${payload.kind}:${payload.id}:${payload.edited_at || ''}:${payload.deleted ? '1' : '0'}`);
-
-    const results = await Promise.all([
-      this.publishJson(threadId, payload),
-      this.publishJson(inboxTopic, payload),
-      this.publishJson(senderInboxTopic, payload)
-    ]);
-    return results.some(Boolean);
-  },
-
-  async pollTopic(topic, sinceParam = null) {
-    if (!topic) return [];
-    const out = [];
-    try {
-      const sinceVal = sinceParam || String(Math.max(0, this.lastPollUnixSec - 30));
-      const res = await fetch(`${NTFY_BASE}/${topic}/json?poll=1&since=${encodeURIComponent(sinceVal)}`);
-      if (res.ok) {
-        const text = await res.text();
-        let maxTime = this.lastPollUnixSec;
-        for (const line of text.split('\n')) {
-          const trimmed = line.trim();
-          if (!trimmed) continue;
-          try {
-            const pkt = JSON.parse(trimmed);
-            if (typeof pkt.time === 'number' && pkt.time > maxTime) maxTime = pkt.time;
-            if (pkt.event === 'message' && pkt.message) {
-              const inner = JSON.parse(pkt.message);
-              if (inner && inner.id && (inner.kind === 'chatmsg' || inner.kind === 'msgedit' || inner.kind === 'msgdel')) {
-                out.push(inner);
-              }
-            }
-          } catch (_) {}
-        }
-        if (maxTime > this.lastPollUnixSec) this.lastPollUnixSec = maxTime;
-      }
-    } catch (_) {}
-
-    try {
-      const r2 = await fetch(`${TEXTDB_BASE}/${encodeURIComponent(topic)}`);
-      if (r2.ok) {
-        const data = await r2.json();
-        if (data && data.id && (data.kind === 'chatmsg' || data.kind === 'msgedit' || data.kind === 'msgdel')) out.push(data);
-      }
-    } catch (_) {}
-    return out;
-  }
-};
-
-const BinaryVault = {
-  dbName: 'JAMIN_RAW_BINARY_VAULT',
-  storeName: 'raw_files',
-  open() {
-    return new Promise((resolve, reject) => {
-      const req = indexedDB.open(this.dbName, 1);
-      req.onupgradeneeded = () => {
-        if (!req.result.objectStoreNames.contains(this.storeName)) {
-          req.result.createObjectStore(this.storeName, { keyPath: 'id' });
-        }
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  },
-  async putBlob(id, blob, meta) {
-    const db = await this.open();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(this.storeName, 'readwrite');
-      tx.objectStore(this.storeName).put({ id, blob, meta, savedAt: Date.now() });
-      tx.oncomplete = () => resolve(true);
-      tx.onerror = () => reject(tx.error);
-    });
-  },
-  async getBlob(id) {
-    const db = await this.open();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(this.storeName, 'readonly');
-      const req = tx.objectStore(this.storeName).get(id);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => reject(req.error);
-    });
-  }
-};
-
-const STORAGE_KEYS = {
-  CLOUD_CFG: 'jamin_cloud_cfg_v1',
-  SESSION: 'jamin_session_v1',
-  ACTIVE_SESSION: 'jamin_active_session_v1',
-  DB: 'jamin_local_db_v1',
-  PREFS: 'jamin_prefs_v1'
-};
-
-function persistActiveSession(user) {
-  if (!user) return;
-  const payload = JSON.stringify({
-    userId: user.id,
-    phone_number: CryptoEngine.normalizePhone(user.phone_number),
-    remember: true,
-    lockedUntilLogout: true,
-    savedAt: Date.now()
-  });
-  localStorage.setItem(STORAGE_KEYS.SESSION, payload);
-  localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, payload);
-  sessionStorage.setItem(STORAGE_KEYS.SESSION, payload);
-}
-
-function clearPersistedSession() {
-  localStorage.removeItem(STORAGE_KEYS.SESSION);
-  localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
-  sessionStorage.removeItem(STORAGE_KEYS.SESSION);
-}
-
-function readPersistedSession() {
-  const candidates = [
-    localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION),
-    localStorage.getItem(STORAGE_KEYS.SESSION),
-    sessionStorage.getItem(STORAGE_KEYS.SESSION)
+  const stories = [
+    { name: "Your story", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200", img: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=900", me: true, seen: false },
+    { name: "aarav.fx", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200", img: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=900", seen: false },
+    { name: "ananya.vlogs", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200", img: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=900", seen: false },
+    { name: "kabir_cuts", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200", img: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=900", seen: false },
+    { name: "jamin.official", avatar: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=200", img: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=900", seen: true }
   ];
-  for (const raw of candidates) {
-    if (!raw) continue;
+
+  const defaultPosts = [
+    {
+      id: "demo-1",
+      username: "aarav.fx",
+      verified: true,
+      location: "New Delhi, India",
+      music: "Blinding Lights • The Weeknd",
+      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200",
+      image: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=900",
+      likes: 2840,
+      reposts: 194,
+      liked: false,
+      reposted: false,
+      saved: false,
+      following: true,
+      caption: "4K color grade & smooth velocity edit exported! 🔥🎬 #jamin #editing",
+      time: "1 HOUR AGO",
+      comments: [{ user: "ananya.vlogs", text: "Color tones are next level!" }]
+    },
+    {
+      id: "demo-2",
+      username: "ananya.vlogs",
+      verified: false,
+      location: "Rishikesh, Uttarakhand",
+      music: "Original Audio • ananya.vlogs",
+      avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200",
+      image: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=900",
+      likes: 1530,
+      reposts: 88,
+      liked: true,
+      reposted: false,
+      saved: true,
+      following: true,
+      caption: "Morning peace by the river ✨🌿",
+      time: "4 HOURS AGO",
+      comments: []
+    }
+  ];
+
+  let posts = JSON.parse(localStorage.getItem("jamin_posts")) || defaultPosts;
+  let currentFilter = "all";
+  let storyTimer;
+
+  const reelsData = [
+    { user: "aarav.fx", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200", bg: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=900", desc: "How to get crisp 4K sharpness on mobile edits 🎬⚡", audio: "aarav.fx • Original Audio", likes: 1820, liked: false, comments: "412" },
+    { user: "ananya.vlogs", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200", bg: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=900", desc: "Sunset timelapse from the hills 🏔️✨", audio: "Golden Hour • JVKE", likes: 4290, liked: false, comments: "930" }
+  ];
+
+  const chatsData = [
+    { room: "global-jamin-chat", name: "Jamin Live Group (Global)", note: "All devices sync here 🌐", avatar: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=200", last: "Tap to chat live across devices!", time: "LIVE", history: [{ id: "init-1", sender: "jamin.official", text: "Welcome! Messages here sync in real time across Android & iPhone." }] },
+    { room: "aarav-fx-dm", name: "aarav.fx", note: "Editing till 2 AM 🎬", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200", last: "Bro send that 4K preset file!", time: "2m", history: [{ id: "init-2", sender: "aarav.fx", text: "Bro send that 4K preset file!" }] },
+    { room: "ananya-vlogs-dm", name: "ananya.vlogs", note: "Traveling ✈️", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200", last: "Collab next week?", time: "18m", history: [{ id: "init-3", sender: "ananya.vlogs", text: "Collab next week?" }] }
+  ];
+
+  let activeChatRoom = chatsData[0].room;
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function mapRemotePost(p) {
+    return {
+      id: p.id,
+      username: p.username,
+      verified: true,
+      location: p.location || "India",
+      music: p.music || "Original Audio",
+      avatar: p.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200",
+      image: p.image,
+      likes: p.likes || 1,
+      reposts: 0,
+      liked: false,
+      reposted: false,
+      saved: false,
+      following: true,
+      caption: p.caption || "",
+      time: "LIVE CLOUD",
+      comments: Array.isArray(p.comments) ? p.comments : []
+    };
+  }
+
+  async function initSupabase() {
+    document.getElementById("profileDisplayName").innerHTML = `${escapeHtml(myUsername)} <span class="verified">✔</span>`;
+    document.getElementById("editNameInput").value = myUsername;
+
+    if (!SB_URL || !SB_KEY || !window.supabase) return;
+
     try {
-      const parsed = JSON.parse(raw);
-      if (parsed && (parsed.userId || parsed.phone_number)) return parsed;
-    } catch (_) {}
-  }
-  return null;
-}
-
-const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('jamin_bus') : null;
-let realtimeSub = null;
-let qrScanStream = null;
-let qrScanRafId = null;
-let syncTimer = null;
-
-const SAMPLE_FEED = [
-  { id: 'p1', author: 'aarav.raw', caption: 'Same Quality Frame · Zero Loss', img: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=85', likes: 124, liked: false },
-  { id: 'p2', author: 'riya.frames', caption: 'Original resolution · Uncompressed transfer', img: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&q=85', likes: 89, liked: false }
-];
-
-const State = {
-  screen: 'welcome',
-  cloudConfig: JSON.parse(localStorage.getItem(STORAGE_KEYS.CLOUD_CFG) || 'null'),
-  supabase: null,
-  currentUser: null,
-  activeConversationId: null,
-  activePeerId: null,
-  selectedMediaId: null,
-  pendingUploadFiles: [],
-  uploadProgress: 0,
-  uploadStage: '',
-  downloadVerification: null,
-  searchQuery: '',
-  searchResult: null,
-  scannedProfile: null,
-  scannerOpen: false,
-  scannerStatus: '',
-  replyToMsg: null,
-  msgMenuMsgId: null,
-  editingMsgId: null,
-  lightboxUrl: null,
-  lightboxType: 'photo',
-  lightboxTitle: '',
-  peerSheetOpen: false,
-  settingsOpen: false,
-  feedPosts: SAMPLE_FEED,
-  prefs: JSON.parse(localStorage.getItem(STORAGE_KEYS.PREFS) || 'null') || {
-    darkMode: true,
-    wallpapers: {}
-  },
-  localDB: null
-};
-
-function savePrefs() {
-  localStorage.setItem(STORAGE_KEYS.PREFS, JSON.stringify(State.prefs));
-}
-
-function getPeerLabel(peer) {
-  if (!peer) return 'User';
-  const nick = State.currentUser?.nicknames?.[peer.id];
-  return nick && nick.trim() ? nick.trim() : peer.display_name;
-}
-
-function initLocalDB() {
-  let db = JSON.parse(localStorage.getItem(STORAGE_KEYS.DB) || 'null');
-  if (!db) {
-    db = { users: [], contacts: [], conversations: [], messages: [], media: [] };
-    localStorage.setItem(STORAGE_KEYS.DB, JSON.stringify(db));
-  }
-  State.localDB = db;
-}
-
-function saveLocalDB() {
-  localStorage.setItem(STORAGE_KEYS.DB, JSON.stringify(State.localDB));
-  if (channel) channel.postMessage({ type: 'DB_UPDATED', at: Date.now() });
-}
-
-if (channel) {
-  channel.onmessage = (e) => {
-    if (e.data?.type === 'DB_UPDATED') {
-      State.localDB = JSON.parse(localStorage.getItem(STORAGE_KEYS.DB) || '{}');
-      if (State.currentUser) {
-        const fresh = State.localDB.users.find(u => u.id === State.currentUser.id);
-        if (fresh) {
-          State.currentUser = fresh;
-          persistActiveSession(fresh);
-        }
-        if (State.screen === 'chat' && State.activeConversationId) {
-          markConversationSeen(State.activeConversationId);
-        }
-      }
-      render();
-    }
-  };
-}
-
-function toast(msg, type = 'info') {
-  const root = document.getElementById('toast-root');
-  const el = document.createElement('div');
-  const colors = type === 'error'
-    ? 'bg-red-600 text-white'
-    : type === 'success'
-      ? 'bg-emerald-600 text-white'
-      : 'bg-zinc-900 text-white border border-zinc-700';
-  el.className = `${colors} px-4 py-2.5 rounded-2xl shadow-lg text-xs font-medium flex items-center justify-between gap-3 pointer-events-auto pop-in`;
-  el.innerHTML = `<span>${escapeHTML(msg)}</span>`;
-  root.appendChild(el);
-  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 200); }, 2800);
-}
-
-function escapeHTML(str) {
-  return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
-}
-
-function formatTime(ts) {
-  const d = new Date(ts);
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
-
-function getInitials(name) {
-  return (name || 'U').split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
-}
-
-function renderAvatar(user, sizeClass = 'w-11 h-11 text-sm', ring = false) {
-  const label = getPeerLabel(user);
-  const inner = user?.avatar_url
-    ? `<img src="${user.avatar_url}" alt="${escapeHTML(label)}" class="${sizeClass} rounded-full object-cover shrink-0" />`
-    : `<div class="${sizeClass} rounded-full bg-zinc-800 text-white font-semibold flex items-center justify-center shrink-0">${getInitials(label)}</div>`;
-  if (!ring) return inner;
-  return `<div class="p-[2px] rounded-full ig-ring shrink-0"><div class="p-[2px] rounded-full ${State.prefs.darkMode ? 'bg-black' : 'bg-white'}">${inner}</div></div>`;
-}
-
-function isTypingNow() {
-  const active = document.activeElement;
-  return active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
-}
-
-function ingestIncomingEnvelope(item) {
-  if (!State.currentUser || !item || !item.id) return false;
-
-  if (item.kind === 'msgedit') {
-    const target = State.localDB.messages.find(m => m.id === item.id);
-    if (target && !target.is_deleted && target.body !== item.body) {
-      target.body = item.body;
-      target.edited_at = item.edited_at || Date.now();
-      saveLocalDB();
-      return true;
-    }
-    return false;
-  }
-
-  if (item.kind === 'msgdel') {
-    const target = State.localDB.messages.find(m => m.id === item.id);
-    if (target && !target.is_deleted) {
-      target.is_deleted = true;
-      target.body = 'Message removed';
-      target.media_file_id = null;
-      saveLocalDB();
-      return true;
-    }
-    return false;
-  }
-
-  if (State.localDB.messages.some(m => m.id === item.id)) return false;
-
-  const me = State.currentUser;
-  const myKey = CryptoEngine.phoneKey10(me.phone_number);
-  const senderKey = CryptoEngine.phoneKey10(item.sender_phone);
-  const recipientKey = CryptoEngine.phoneKey10(item.recipient_phone);
-
-  const iAmSender =
-    item.sender_id === me.id ||
-    (myKey && senderKey && myKey === senderKey && (!recipientKey || recipientKey !== myKey));
-
-  const peerKey = iAmSender ? recipientKey : senderKey;
-  const peerId = iAmSender
-    ? (item.recipient_id || ('usr_' + (peerKey || crypto.randomUUID())))
-    : (item.sender_id || ('usr_' + (peerKey || crypto.randomUUID())));
-  const peerName = iAmSender
-    ? (item.recipient_name || item.recipient_phone || 'User')
-    : (item.sender_name || item.sender_phone || 'User');
-  const peerPhone = CryptoEngine.normalizePhone(iAmSender ? (item.recipient_phone || '') : (item.sender_phone || ''));
-
-  let peerUser = State.localDB.users.find(u =>
-    (peerKey && CryptoEngine.phoneKey10(u.phone_number) === peerKey) || u.id === peerId
-  );
-
-  if (!peerUser) {
-    peerUser = {
-      id: peerId,
-      display_name: peerName,
-      phone_number: peerPhone,
-      is_online: true,
-      created_at: Date.now()
-    };
-    State.localDB.users.push(peerUser);
-  } else {
-    if (!peerUser.display_name && peerName) peerUser.display_name = peerName;
-    if (!peerUser.phone_number && peerPhone) peerUser.phone_number = peerPhone;
-  }
-
-  if (!State.localDB.contacts.some(c => c.owner_id === me.id && c.contact_id === peerUser.id)) {
-    State.localDB.contacts.push({
-      id: 'cnt_' + crypto.randomUUID(),
-      owner_id: me.id,
-      contact_id: peerUser.id,
-      created_at: Date.now()
-    });
-  }
-
-  const threadId = makePairThreadId(me, peerUser);
-  let conv = State.localDB.conversations.find(c =>
-    c.id === threadId ||
-    c.id === item.thread_id ||
-    (c.participant_one === me.id && c.participant_two === peerUser.id) ||
-    (c.participant_one === peerUser.id && c.participant_two === me.id)
-  );
-
-  if (!conv) {
-    conv = {
-      id: threadId,
-      participant_one: me.id,
-      participant_two: peerUser.id,
-      last_message_at: item.created_at || Date.now(),
-      last_message_preview: item.preview || item.body || ''
-    };
-    State.localDB.conversations.push(conv);
-  } else {
-    conv.id = threadId;
-  }
-
-  if (item.media && !State.localDB.media.some(x => x.id === item.media.id)) {
-    State.localDB.media.push({ ...item.media, conversation_id: threadId });
-  }
-
-  const isViewingThisThread = State.screen === 'chat' && (
-    State.activeConversationId === threadId ||
-    CryptoEngine.phoneKey10(State.localDB.users.find(u => u.id === State.activePeerId)?.phone_number) === peerKey
-  );
-
-  State.localDB.messages.push({
-    id: item.id,
-    conversation_id: threadId,
-    sender_id: iAmSender ? me.id : peerUser.id,
-    message_type: item.message_type || 'text',
-    body: item.body || '',
-    reply_preview: item.reply_preview || null,
-    media_file_id: item.media_file_id || null,
-    status: iAmSender ? 'delivered' : (isViewingThisThread ? 'seen' : 'delivered'),
-    edited_at: item.edited_at || null,
-    is_deleted: false,
-    created_at: item.created_at || Date.now()
-  });
-
-  conv.last_message_at = Math.max(conv.last_message_at || 0, item.created_at || Date.now());
-  conv.last_message_preview = item.preview || item.body || '';
-  saveLocalDB();
-
-  if (!iAmSender && !RelaySync.seenEnvelopeIds.has(item.id)) {
-    RelaySync.seenEnvelopeIds.add(item.id);
-    if (!isViewingThisThread) toast(`New message from ${getPeerLabel(peerUser)}`, 'info');
-  }
-  return true;
-}
-
-async function pullIncomingCrossDeviceMessages(forceFullWindow = false) {
-  if (!State.currentUser) return false;
-  const myInbox = makeInboxTopic(State.currentUser);
-  const topics = new Set([myInbox]);
-
-  if (State.activePeerId) {
-    const activePeer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId };
-    topics.add(makePairThreadId(State.currentUser, activePeer));
-  }
-
-  State.localDB.conversations.forEach(c => {
-    const otherId = c.participant_one === State.currentUser.id ? c.participant_two : (c.participant_two === State.currentUser.id ? c.participant_one : null);
-    if (otherId) {
-      const otherObj = State.localDB.users.find(u => u.id === otherId) || { id: otherId };
-      topics.add(makePairThreadId(State.currentUser, otherObj));
-    }
-  });
-
-  let addedAny = false;
-  const sinceOverride = forceFullWindow ? '24h' : null;
-  for (const t of topics) {
-    const items = await RelaySync.pollTopic(t, sinceOverride);
-    for (const item of items) {
-      if (ingestIncomingEnvelope(item)) addedAny = true;
-    }
-  }
-
-  if (addedAny && !isTypingNow() && !State.editingMsgId && !State.msgMenuMsgId) {
-    const prevScroll = document.getElementById('chat-scroll');
-    const wasAtBottom = prevScroll ? (prevScroll.scrollHeight - prevScroll.scrollTop - prevScroll.clientHeight < 140) : true;
-    render();
-    if (wasAtBottom) {
-      setTimeout(() => {
-        const box = document.getElementById('chat-scroll');
-        if (box) box.scrollTop = box.scrollHeight;
-      }, 20);
-    }
-  }
-  return addedAny;
-}
-
-function startBackgroundSyncLoop() {
-  if (syncTimer) clearInterval(syncTimer);
-  syncTimer = setInterval(() => {
-    if (State.currentUser) {
-      persistActiveSession(State.currentUser);
-      pullIncomingCrossDeviceMessages(false);
-    }
-  }, 1000);
-}
-
-function buildUserQRPayload(user) {
-  return JSON.stringify({
-    app: 'JAMIN_ID_V1',
-    id: user.id,
-    display_name: user.display_name,
-    phone_number: CryptoEngine.normalizePhone(user.phone_number)
-  });
-}
-
-function renderMyQRCodeBox() {
-  if (!State.currentUser || typeof qrcode === 'undefined') return '';
-  try {
-    const qr = qrcode(0, 'M');
-    qr.addData(buildUserQRPayload(State.currentUser));
-    qr.make();
-    return qr.createImgTag(5, 8);
-  } catch (_) { return ''; }
-}
-
-function stopQRScanner() {
-  State.scannerOpen = false;
-  if (qrScanRafId) { cancelAnimationFrame(qrScanRafId); qrScanRafId = null; }
-  if (qrScanStream) { qrScanStream.getTracks().forEach(t => t.stop()); qrScanStream = null; }
-}
-
-async function handleDecodedQRText(rawText) {
-  if (!rawText) return;
-  let parsed = null;
-  try { parsed = JSON.parse(rawText); } catch (_) {}
-
-  const peerId = parsed?.id || rawText.trim();
-  const peerPhone = parsed?.phone_number ? CryptoEngine.normalizePhone(parsed.phone_number) : '';
-  const peerName = parsed?.display_name || peerPhone || 'User';
-
-  if (State.currentUser && (peerId === State.currentUser.id || (peerPhone && CryptoEngine.phoneKey10(peerPhone) === CryptoEngine.phoneKey10(State.currentUser.phone_number)))) {
-    stopQRScanner();
-    render();
-    return toast('Yeh aapki khud ki ID ka QR hai', 'info');
-  }
-
-  let matchedUser = State.localDB.users.find(u =>
-    u.id === peerId || (peerPhone && CryptoEngine.phoneKey10(u.phone_number) === CryptoEngine.phoneKey10(peerPhone))
-  );
-
-  if (!matchedUser && State.supabase) {
-    await syncCloudDataForUser(State.currentUser.id);
-    const { data } = await State.supabase.from('profiles').select('*');
-    if (Array.isArray(data)) {
-      matchedUser = data.find(p =>
-        p.id === peerId || (peerPhone && CryptoEngine.phoneKey10(p.phone_number) === CryptoEngine.phoneKey10(peerPhone))
-      );
-    }
-  }
-
-  if (!matchedUser && peerPhone) matchedUser = await RelaySync.lookupProfile(peerPhone);
-
-  if (!matchedUser) {
-    matchedUser = {
-      id: peerId || ('usr_qr_' + crypto.randomUUID()),
-      display_name: peerName,
-      phone_number: peerPhone,
-      is_online: true,
-      created_at: Date.now()
-    };
-  } else {
-    matchedUser.phone_number = CryptoEngine.normalizePhone(matchedUser.phone_number || peerPhone);
-  }
-
-  if (!State.localDB.users.some(u => u.id === matchedUser.id)) {
-    State.localDB.users.push({ ...matchedUser, created_at: Date.now() });
-    saveLocalDB();
-  }
-
-  stopQRScanner();
-  State.scannedProfile = matchedUser;
-  toast(`ID Scanned: ${matchedUser.display_name}`, 'success');
-  render();
-}
-
-async function startLiveQRScanner() {
-  stopQRScanner();
-  State.scannerOpen = true;
-  State.scannedProfile = null;
-  State.scannerStatus = 'Camera open ho raha hai...';
-  render();
-
-  try {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      State.scannerStatus = 'Camera unavailable hai. Gallery se QR photo chunein.';
-      return render();
-    }
-    qrScanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-    const videoEl = document.getElementById('qr-scanner-video');
-    if (!videoEl) return;
-    videoEl.srcObject = qrScanStream;
-    await videoEl.play();
-    State.scannerStatus = 'QR code frame mein laayein...';
-    render();
-
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const scanFrame = () => {
-      if (!State.scannerOpen) return;
-      const vid = document.getElementById('qr-scanner-video');
-      if (vid && vid.readyState === vid.HAVE_ENOUGH_DATA) {
-        canvas.width = vid.videoWidth;
-        canvas.height = vid.videoHeight;
-        ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        if (typeof jsQR !== 'undefined') {
-          const code = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'attemptBoth' });
-          if (code && code.data) { handleDecodedQRText(code.data); return; }
-        }
-      }
-      qrScanRafId = requestAnimationFrame(scanFrame);
-    };
-    qrScanRafId = requestAnimationFrame(scanFrame);
-  } catch (_) {
-    State.scannerStatus = 'Camera permission nahi mili. Gallery se QR photo chunein.';
-    render();
-  }
-}
-
-function handleQRImageFile(files) {
-  if (!files || !files.length || typeof jsQR === 'undefined') return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0);
-      const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const code = jsQR(data.data, data.width, data.height, { inversionAttempts: 'attemptBoth' });
-      if (code && code.data) handleDecodedQRText(code.data);
-      else toast('QR code clear nahi mila', 'error');
-    };
-    img.src = reader.result;
-  };
-  reader.readAsDataURL(files[0]);
-}
-
-function setupRealtimeCloud() {
-  if (!State.supabase) return;
-  if (realtimeSub) { State.supabase.removeChannel(realtimeSub); realtimeSub = null; }
-  realtimeSub = State.supabase
-    .channel('jamin-live-sync')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, async (payload) => {
-      if (payload.eventType === 'DELETE' && payload.old?.id) {
-        State.localDB.messages = State.localDB.messages.filter(m => m.id !== payload.old.id);
-        saveLocalDB();
-        render();
-        return;
-      }
-      const row = payload.new;
-      if (!row) return;
-      const existing = State.localDB.messages.find(m => m.id === row.id);
-      if (existing) {
-        existing.body = row.body ?? existing.body;
-        existing.status = row.status ?? existing.status;
-        existing.edited_at = row.edited_at || existing.edited_at;
-        existing.is_deleted = Boolean(row.is_deleted);
-      } else {
-        State.localDB.messages.push({
-          id: row.id,
-          conversation_id: row.conversation_id,
-          sender_id: row.sender_id,
-          message_type: row.message_type || 'text',
-          body: row.body || '',
-          media_file_id: row.media_file_id || null,
-          status: row.status || 'delivered',
-          edited_at: row.edited_at || null,
-          is_deleted: Boolean(row.is_deleted),
-          created_at: row.created_at ? new Date(row.created_at).getTime() : Date.now()
-        });
-      }
-      if (row.media_file_id && !State.localDB.media.some(x => x.id === row.media_file_id)) {
-        const { data: mData } = await State.supabase.from('media_files').select('*').eq('id', row.media_file_id).single();
-        if (mData) State.localDB.media.push(mData);
-      }
-      saveLocalDB();
-      if (State.currentUser && State.screen === 'chat' && row.conversation_id === State.activeConversationId && row.sender_id !== State.currentUser.id) {
-        await State.supabase.from('messages').update({ status: 'seen' }).eq('id', row.id);
-      }
-      render();
-    })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, (payload) => {
-      const c = payload.new;
-      if (!c || !State.currentUser) return;
-      if (c.participant_one === State.currentUser.id || c.participant_two === State.currentUser.id) {
-        const idx = State.localDB.conversations.findIndex(x => x.id === c.id);
-        const mapped = {
-          id: c.id,
-          participant_one: c.participant_one,
-          participant_two: c.participant_two,
-          last_message_at: c.last_message_at ? new Date(c.last_message_at).getTime() : Date.now(),
-          last_message_preview: c.last_message_preview || ''
-        };
-        if (idx >= 0) State.localDB.conversations[idx] = mapped;
-        else State.localDB.conversations.push(mapped);
-        saveLocalDB();
-        render();
-      }
-    })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (payload) => {
-      const p = payload.new;
-      if (!p) return;
-      const existing = State.localDB.users.find(u => u.id === p.id);
-      if (existing) Object.assign(existing, p);
-      else State.localDB.users.push({ ...p, created_at: Date.now() });
-      saveLocalDB();
-      render();
-    })
-    .subscribe();
-}
-
-function initSupabaseClient() {
-  if (State.cloudConfig?.url && State.cloudConfig?.anonKey && window.supabase) {
-    try {
-      State.supabase = window.supabase.createClient(State.cloudConfig.url, State.cloudConfig.anonKey);
-      setupRealtimeCloud();
-      return true;
-    } catch (_) {}
-  }
-  State.supabase = null;
-  return false;
-}
-
-async function syncCloudDataForUser(userId) {
-  if (!State.supabase || !userId) return;
-  const { data: profs } = await State.supabase.from('profiles').select('*');
-  if (Array.isArray(profs)) {
-    profs.forEach(p => {
-      const existing = State.localDB.users.find(u => u.id === p.id);
-      if (existing) Object.assign(existing, p);
-      else State.localDB.users.push({ ...p, created_at: Date.now() });
-    });
-  }
-  const { data: convs } = await State.supabase.from('conversations').select('*').or(`participant_one.eq.${userId},participant_two.eq.${userId}`);
-  if (Array.isArray(convs)) {
-    convs.forEach(c => {
-      const mapped = {
-        id: c.id,
-        participant_one: c.participant_one,
-        participant_two: c.participant_two,
-        last_message_at: c.last_message_at ? new Date(c.last_message_at).getTime() : Date.now(),
-        last_message_preview: c.last_message_preview || ''
-      };
-      const idx = State.localDB.conversations.findIndex(x => x.id === c.id);
-      if (idx >= 0) State.localDB.conversations[idx] = mapped;
-      else State.localDB.conversations.push(mapped);
-    });
-  }
-  const convIds = State.localDB.conversations.filter(c => c.participant_one === userId || c.participant_two === userId).map(c => c.id);
-  if (convIds.length) {
-    const { data: msgs } = await State.supabase.from('messages').select('*').in('conversation_id', convIds).order('created_at', { ascending: true });
-    if (Array.isArray(msgs)) {
-      msgs.forEach(row => {
-        if (!State.localDB.messages.some(m => m.id === row.id)) {
-          State.localDB.messages.push({
-            id: row.id,
-            conversation_id: row.conversation_id,
-            sender_id: row.sender_id,
-            message_type: row.message_type || 'text',
-            body: row.body || '',
-            media_file_id: row.media_file_id || null,
-            status: row.status || 'delivered',
-            edited_at: row.edited_at || null,
-            is_deleted: Boolean(row.is_deleted),
-            created_at: row.created_at ? new Date(row.created_at).getTime() : Date.now()
-          });
-        }
-      });
-    }
-    const { data: meds } = await State.supabase.from('media_files').select('*').in('conversation_id', convIds);
-    if (Array.isArray(meds)) {
-      meds.forEach(m => {
-        if (!State.localDB.media.some(x => x.id === m.id)) State.localDB.media.push(m);
-      });
-    }
-  }
-  saveLocalDB();
-}
-
-async function handleDirectRegister(e) {
-  e.preventDefault();
-  const name = document.getElementById('reg-name').value.trim();
-  const phone = CryptoEngine.normalizePhone(document.getElementById('reg-phone').value);
-  const password = document.getElementById('reg-pass').value;
-  if (!name || phone.length < 10 || password.length < 6) return toast('Valid name, mobile & 6+ password daalein', 'error');
-
-  const passHash = await CryptoEngine.sha256Text(password);
-  const phoneHash = await CryptoEngine.sha256Text(phone);
-  let userId = 'usr_' + crypto.randomUUID();
-
-  if (State.supabase) {
-    const syntheticEmail = `${phone.replace('+', '')}@jamin.app`;
-    let authUser = null;
-    const { data: signUpData, error: signUpErr } = await State.supabase.auth.signUp({ email: syntheticEmail, password });
-    if (signUpErr) {
-      const { data: signInData, error: signInErr } = await State.supabase.auth.signInWithPassword({ email: syntheticEmail, password });
-      if (signInErr) return toast(signInErr.message, 'error');
-      authUser = signInData?.user;
-    } else {
-      authUser = signUpData?.user;
-    }
-    if (authUser?.id) {
-      userId = authUser.id;
-      await State.supabase.from('profiles').upsert({
-        id: userId, phone_number: phone, phone_hash: phoneHash, display_name: name, is_online: true
-      });
-    }
-  }
-
-  let existing = State.localDB.users.find(u => u.phone_number === phone || u.id === userId);
-  if (existing) {
-    existing.id = userId; existing.display_name = name; existing.phone_number = phone;
-    existing.phone_hash = phoneHash; existing.password_hash = passHash; existing.is_online = true;
-    existing.device = CryptoEngine.detectDevice();
-  } else {
-    existing = {
-      id: userId, display_name: name, phone_number: phone, phone_hash: phoneHash, password_hash: passHash,
-      bio: '100% Same Quality · Zero Loss', nicknames: {}, is_online: true, last_seen: Date.now(),
-      device: CryptoEngine.detectDevice(), created_at: Date.now()
-    };
-    State.localDB.users.push(existing);
-  }
-
-  saveLocalDB();
-  await RelaySync.publishProfile(existing);
-  if (State.supabase) await syncCloudDataForUser(existing.id);
-
-  State.currentUser = existing;
-  persistActiveSession(existing);
-  State.screen = 'feed';
-  startBackgroundSyncLoop();
-  await pullIncomingCrossDeviceMessages(true);
-  toast('Account ready! Logout karne tak ID save rahegi.', 'success');
-  render();
-}
-
-async function handleLogin(e) {
-  e.preventDefault();
-  const phone = CryptoEngine.normalizePhone(document.getElementById('login-phone').value);
-  const password = document.getElementById('login-pass').value;
-  const passHash = await CryptoEngine.sha256Text(password);
-  const phoneHash = await CryptoEngine.sha256Text(phone);
-
-  if (State.supabase) {
-    const syntheticEmail = `${phone.replace('+', '')}@jamin.app`;
-    const { data, error } = await State.supabase.auth.signInWithPassword({ email: syntheticEmail, password });
-    if (error) return toast(error.message, 'error');
-    if (data?.user) {
-      await State.supabase.from('profiles').upsert({
-        id: data.user.id, phone_number: phone, phone_hash: phoneHash, display_name: phone, is_online: true
-      }, { onConflict: 'id', ignoreDuplicates: false });
-      const { data: profile } = await State.supabase.from('profiles').select('*').eq('id', data.user.id).single();
-      State.currentUser = {
-        nicknames: {},
-        ...(profile || { id: data.user.id, display_name: phone }),
-        phone_number: profile?.phone_number || phone,
-        is_online: true,
-        device: CryptoEngine.detectDevice()
-      };
-      if (!State.localDB.users.some(u => u.id === State.currentUser.id)) State.localDB.users.push(State.currentUser);
-      saveLocalDB();
-      await RelaySync.publishProfile(State.currentUser);
-      await syncCloudDataForUser(State.currentUser.id);
-      persistActiveSession(State.currentUser);
-      State.screen = 'feed';
-      startBackgroundSyncLoop();
-      await pullIncomingCrossDeviceMessages(true);
-      toast('Logged in! Logout karne tak ID save rahegi.', 'success');
-      return render();
-    }
-  }
-
-  const user = State.localDB.users.find(u => u.phone_number === phone && u.password_hash === passHash);
-  if (!user) return toast('Galat number ya password', 'error');
-
-  user.nicknames = user.nicknames || {};
-  user.is_online = true;
-  user.last_seen = Date.now();
-  user.device = CryptoEngine.detectDevice();
-  saveLocalDB();
-  await RelaySync.publishProfile(user);
-
-  State.currentUser = user;
-  persistActiveSession(user);
-  State.screen = 'feed';
-  startBackgroundSyncLoop();
-  await pullIncomingCrossDeviceMessages(true);
-  toast(`Welcome, ${user.display_name} — ID active rahegi`, 'success');
-  render();
-}
-
-async function handleDirectResetPassword(e) {
-  e.preventDefault();
-  const phone = CryptoEngine.normalizePhone(document.getElementById('forgot-phone').value);
-  const newPass = document.getElementById('forgot-newpass').value;
-  if (newPass.length < 6) return toast('Password kam se kam 6 characters ka ho', 'error');
-  const user = State.localDB.users.find(u => u.phone_number === phone);
-  if (!user) return toast('Is number par koi account nahi mila', 'error');
-  user.password_hash = await CryptoEngine.sha256Text(newPass);
-  saveLocalDB();
-  State.screen = 'login';
-  toast('Password update ho gaya!', 'success');
-  render();
-}
-
-async function logoutUser() {
-  stopQRScanner();
-  State.scannedProfile = null;
-  State.peerSheetOpen = false;
-  State.settingsOpen = false;
-  State.msgMenuMsgId = null;
-  State.editingMsgId = null;
-  if (State.currentUser) {
-    const u = State.localDB.users.find(x => x.id === State.currentUser.id);
-    if (u) { u.is_online = false; u.last_seen = Date.now(); saveLocalDB(); }
-  }
-  if (State.supabase) await State.supabase.auth.signOut();
-  clearPersistedSession();
-  State.currentUser = null;
-  State.activeConversationId = null;
-  State.screen = 'welcome';
-  toast('Logged out');
-  render();
-}
-
-async function searchUserByPhone(e) {
-  if (e) e.preventDefault();
-  const raw = document.getElementById('search-phone-input').value.trim();
-  State.searchQuery = raw;
-  const candidates = CryptoEngine.phoneCandidates(raw);
-  const queryKey10 = CryptoEngine.phoneKey10(raw);
-  if (!raw) { State.searchResult = { status: 'not_found' }; return render(); }
-
-  if (State.supabase) {
-    await syncCloudDataForUser(State.currentUser.id);
-    const { data } = await State.supabase.from('profiles').select('*');
-    if (Array.isArray(data)) {
-      const match = data.find(p => {
-        if (p.id === State.currentUser.id) return false;
-        const pKey10 = CryptoEngine.phoneKey10(p.phone_number);
-        return (queryKey10 && pKey10 === queryKey10) || candidates.includes(p.phone_number) || String(p.display_name || '').toLowerCase().includes(raw.toLowerCase());
-      });
-      if (match) {
-        match.phone_number = CryptoEngine.normalizePhone(match.phone_number);
-        if (!State.localDB.users.some(u => u.id === match.id)) { State.localDB.users.push({ ...match, created_at: Date.now() }); saveLocalDB(); }
-        State.searchResult = { status: 'found', user: match };
-        return render();
-      }
-    }
-  }
-
-  let found = State.localDB.users.find(u => {
-    if (u.id === State.currentUser.id) return false;
-    const uKey10 = CryptoEngine.phoneKey10(u.phone_number);
-    return (queryKey10 && uKey10 === queryKey10) || candidates.some(c => u.phone_number === c) || String(u.display_name || '').toLowerCase().includes(raw.toLowerCase());
-  });
-
-  if (!found && queryKey10.length >= 7) {
-    const relayed = await RelaySync.lookupProfile(raw);
-    if (relayed && relayed.id !== State.currentUser.id) {
-      found = { ...relayed, phone_number: CryptoEngine.normalizePhone(relayed.phone_number), created_at: Date.now() };
-      if (!State.localDB.users.some(u => u.id === found.id)) { State.localDB.users.push(found); saveLocalDB(); }
-    }
-  }
-
-  State.searchResult = found ? { status: 'found', user: found } : { status: 'not_found' };
-  render();
-}
-
-async function addContactAndOpenChat(peerId) {
-  stopQRScanner();
-  State.scannedProfile = null;
-  State.peerSheetOpen = false;
-  State.settingsOpen = false;
-  const me = State.currentUser;
-  const peer = State.localDB.users.find(u => u.id === peerId) || { id: peerId };
-  if (!State.localDB.contacts.some(c => c.owner_id === me.id && c.contact_id === peerId)) {
-    State.localDB.contacts.push({ id: 'cnt_' + crypto.randomUUID(), owner_id: me.id, contact_id: peerId, created_at: Date.now() });
-  }
-  const threadId = makePairThreadId(me, peer);
-  let conv = State.localDB.conversations.find(c => c.id === threadId || (c.participant_one === me.id && c.participant_two === peerId) || (c.participant_one === peerId && c.participant_two === me.id));
-  if (!conv) {
-    conv = { id: threadId, participant_one: me.id, participant_two: peerId, last_message_at: Date.now(), last_message_preview: 'Same quality media ready' };
-    State.localDB.conversations.push(conv);
-  } else {
-    conv.id = threadId;
-  }
-  saveLocalDB();
-  openConversation(threadId, peerId);
-}
-
-function unfriendPeer(peerId) {
-  if (!State.currentUser || !peerId) return;
-  const me = State.currentUser.id;
-  State.localDB.contacts = State.localDB.contacts.filter(c => !(c.owner_id === me && c.contact_id === peerId));
-  State.localDB.conversations = State.localDB.conversations.filter(c => !((c.participant_one === me && c.participant_two === peerId) || (c.participant_one === peerId && c.participant_two === me)));
-  if (State.currentUser.nicknames?.[peerId]) {
-    delete State.currentUser.nicknames[peerId];
-    const u = State.localDB.users.find(x => x.id === me);
-    if (u?.nicknames) delete u.nicknames[peerId];
-  }
-  saveLocalDB();
-  State.peerSheetOpen = false;
-  if (State.activePeerId === peerId) { State.activePeerId = null; State.activeConversationId = null; State.screen = 'dm'; }
-  toast('Unfriended', 'info');
-  render();
-}
-
-function savePeerNickname(peerId, newNick) {
-  if (!State.currentUser || !peerId) return;
-  State.currentUser.nicknames = State.currentUser.nicknames || {};
-  const trimmed = String(newNick || '').trim();
-  if (trimmed) State.currentUser.nicknames[peerId] = trimmed;
-  else delete State.currentUser.nicknames[peerId];
-  const u = State.localDB.users.find(x => x.id === State.currentUser.id);
-  if (u) u.nicknames = { ...State.currentUser.nicknames };
-  saveLocalDB();
-  toast(trimmed ? `Nickname saved: ${trimmed}` : 'Nickname cleared', 'success');
-  render();
-}
-
-function handleWallpaperUpload(peerId, files) {
-  if (!files || !files.length || !peerId) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    State.prefs.wallpapers[peerId] = reader.result;
-    savePrefs();
-    toast('Gallery wallpaper set!', 'success');
-    render();
-  };
-  reader.readAsDataURL(files[0]);
-}
-
-function clearPeerWallpaper(peerId) {
-  if (State.prefs.wallpapers[peerId]) {
-    delete State.prefs.wallpapers[peerId];
-    savePrefs();
-    toast('Wallpaper removed');
-    render();
-  }
-}
-
-function handleMyProfileUpdate(e) {
-  e.preventDefault();
-  if (!State.currentUser) return;
-  const newName = document.getElementById('my-edit-name').value.trim();
-  const newBio = document.getElementById('my-edit-bio').value.trim();
-  if (!newName) return toast('Naam khali nahi ho sakta', 'error');
-  State.currentUser.display_name = newName;
-  State.currentUser.bio = newBio || '100% Same Quality · Zero Loss';
-  const u = State.localDB.users.find(x => x.id === State.currentUser.id);
-  if (u) { u.display_name = State.currentUser.display_name; u.bio = State.currentUser.bio; u.avatar_url = State.currentUser.avatar_url; }
-  saveLocalDB();
-  persistActiveSession(State.currentUser);
-  RelaySync.publishProfile(State.currentUser);
-  if (State.supabase) {
-    State.supabase.from('profiles').update({ display_name: State.currentUser.display_name, bio: State.currentUser.bio }).eq('id', State.currentUser.id).then(() => {});
-  }
-  toast('Profile updated!', 'success');
-  render();
-}
-
-function handleMyAvatarUpload(files) {
-  if (!files || !files.length || !State.currentUser) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    State.currentUser.avatar_url = reader.result;
-    const u = State.localDB.users.find(x => x.id === State.currentUser.id);
-    if (u) u.avatar_url = reader.result;
-    saveLocalDB();
-    toast('DP updated!', 'success');
-    render();
-  };
-  reader.readAsDataURL(files[0]);
-}
-
-function openConversation(convId, peerId) {
-  stopQRScanner();
-  State.peerSheetOpen = false;
-  State.settingsOpen = false;
-  State.replyToMsg = null;
-  State.msgMenuMsgId = null;
-  State.editingMsgId = null;
-  const peer = State.localDB.users.find(u => u.id === peerId) || { id: peerId };
-  const threadId = makePairThreadId(State.currentUser, peer) || convId;
-  State.activeConversationId = threadId;
-  State.activePeerId = peerId;
-  State.screen = 'chat';
-  markConversationSeen(threadId);
-  render();
-  pullIncomingCrossDeviceMessages(true);
-  setTimeout(() => { const box = document.getElementById('chat-scroll'); if (box) box.scrollTop = box.scrollHeight; }, 25);
-}
-
-function markConversationSeen(convId) {
-  if (!State.currentUser) return;
-  let changed = false;
-  State.localDB.messages.forEach(m => {
-    if (m.conversation_id === convId && m.sender_id !== State.currentUser.id && m.status !== 'seen') {
-      m.status = 'seen';
-      changed = true;
-    }
-  });
-  if (changed) saveLocalDB();
-}
-
-function setReplyMessage(msgId) {
-  State.msgMenuMsgId = null;
-  const m = State.localDB.messages.find(x => x.id === msgId);
-  if (!m || m.is_deleted) return;
-  const sender = State.localDB.users.find(u => u.id === m.sender_id);
-  State.replyToMsg = { id: m.id, senderName: m.sender_id === State.currentUser.id ? 'You' : getPeerLabel(sender), text: m.body || m.message_type };
-  render();
-  setTimeout(() => { const inp = document.getElementById('chat-msg-input'); if (inp) inp.focus(); }, 20);
-}
-
-function startEditMessage(msgId) {
-  State.msgMenuMsgId = null;
-  const m = State.localDB.messages.find(x => x.id === msgId);
-  if (!m || m.sender_id !== State.currentUser.id || m.is_deleted || m.message_type !== 'text') {
-    return toast('Sirf apna text message edit ho sakta hai', 'info');
-  }
-  State.editingMsgId = msgId;
-  render();
-  setTimeout(() => {
-    const inp = document.getElementById('edit-msg-input');
-    if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
-  }, 20);
-}
-
-async function saveEditedMessage(e, msgId) {
-  e.preventDefault();
-  const inp = document.getElementById('edit-msg-input');
-  const nextBody = (inp?.value || '').trim();
-  if (!nextBody) return toast('Message khali nahi ho sakta', 'error');
-
-  const m = State.localDB.messages.find(x => x.id === msgId);
-  if (!m) return;
-  m.body = nextBody;
-  m.edited_at = Date.now();
-  State.editingMsgId = null;
-  saveLocalDB();
-
-  const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId };
-  await RelaySync.sendEnvelope(peer, {
-    kind: 'msgedit',
-    id: m.id,
-    body: nextBody,
-    edited_at: m.edited_at,
-    preview: nextBody
-  });
-
-  if (State.supabase) {
-    await State.supabase.from('messages').update({ body: nextBody, edited_at: new Date(m.edited_at).toISOString() }).eq('id', m.id);
-  }
-
-  toast('Message edited', 'success');
-  render();
-}
-
-async function deleteMessageAction(msgId, mode = 'me') {
-  State.msgMenuMsgId = null;
-  const m = State.localDB.messages.find(x => x.id === msgId);
-  if (!m) return;
-
-  if (mode === 'everyone') {
-    m.is_deleted = true;
-    m.body = 'Message removed';
-    m.media_file_id = null;
-    saveLocalDB();
-
-    const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId };
-    await RelaySync.sendEnvelope(peer, {
-      kind: 'msgdel',
-      id: m.id,
-      deleted: true
-    });
-
-    if (State.supabase) {
-      await State.supabase.from('messages').update({ is_deleted: true, body: 'Message removed' }).eq('id', m.id);
-    }
-    toast('Unsent message', 'info');
-  } else {
-    State.localDB.messages = State.localDB.messages.filter(x => x.id !== msgId);
-    saveLocalDB();
-    toast('Deleted for you', 'info');
-  }
-  render();
-}
-
-function copyMessageText(msgId) {
-  State.msgMenuMsgId = null;
-  const m = State.localDB.messages.find(x => x.id === msgId);
-  if (!m || m.is_deleted) return;
-  navigator.clipboard?.writeText(m.body || '');
-  toast('Copied', 'success');
-  render();
-}
-
-async function sendTextMessage(e) {
-  e.preventDefault();
-  const input = document.getElementById('chat-msg-input');
-  const text = input.value.trim();
-  if (!text || !State.activePeerId) return;
-
-  const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId };
-  const threadId = makePairThreadId(State.currentUser, peer);
-  const msgId = 'msg_' + crypto.randomUUID();
-  const createdAt = Date.now();
-  const replySnapshot = State.replyToMsg ? { ...State.replyToMsg } : null;
-
-  const msg = {
-    id: msgId, conversation_id: threadId, sender_id: State.currentUser.id,
-    message_type: 'text', body: text, reply_preview: replySnapshot, status: 'delivered', created_at: createdAt
-  };
-
-  State.replyToMsg = null;
-  State.localDB.messages.push(msg);
-  let conv = State.localDB.conversations.find(c => c.id === threadId || c.id === State.activeConversationId);
-  if (!conv) {
-    conv = { id: threadId, participant_one: State.currentUser.id, participant_two: peer.id, last_message_at: createdAt, last_message_preview: text };
-    State.localDB.conversations.push(conv);
-  } else {
-    conv.id = threadId; conv.last_message_at = createdAt; conv.last_message_preview = text;
-  }
-  State.activeConversationId = threadId;
-  saveLocalDB();
-
-  await RelaySync.sendEnvelope(peer, { id: msgId, message_type: 'text', body: text, reply_preview: replySnapshot, preview: text, created_at: createdAt });
-
-  if (State.supabase) {
-    await State.supabase.from('messages').insert({
-      id: msg.id, conversation_id: msg.conversation_id, sender_id: msg.sender_id, message_type: 'text', body: text, status: 'delivered'
-    });
-  }
-
-  input.value = '';
-  render();
-  setTimeout(() => { const box = document.getElementById('chat-scroll'); if (box) box.scrollTop = box.scrollHeight; }, 20);
-}
-
-function handleFilesChosen(files) {
-  if (!files || !files.length) return;
-  State.pendingUploadFiles = Array.from(files);
-  State.uploadProgress = 0;
-  State.uploadStage = `Ready (${State.pendingUploadFiles.length} exact original file(s))`;
-  State.screen = 'upload';
-  render();
-}
-
-async function executeLosslessBatchUpload() {
-  const fileList = State.pendingUploadFiles || [];
-  if (!fileList.length || !State.activePeerId) return;
-
-  try {
-    const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId };
-    const threadId = makePairThreadId(State.currentUser, peer);
-
-    for (let idx = 0; idx < fileList.length; idx++) {
-      const file = fileList[idx];
-      State.uploadStage = `File ${idx + 1}/${fileList.length}: Exact bytes & SHA-256...`;
-      State.uploadProgress = Math.round(((idx + 0.4) / fileList.length) * 100);
-      render();
-
-      const sha256 = await CryptoEngine.sha256Blob(file);
-      const ext = file.name.includes('.') ? '.' + file.name.split('.').pop() : '';
-      const category = CryptoEngine.classifyFile(file);
-      const mediaId = 'med_' + crypto.randomUUID();
-      const storagePath = `${threadId}/${mediaId}_${file.name}`;
-
-      let inlineThumb = null;
-      if (category === 'photo' && file.size <= 3500000) {
-        inlineThumb = await new Promise((res) => {
-          const r = new FileReader();
-          r.onload = () => res(r.result);
-          r.readAsDataURL(file);
-        });
+      sb = window.supabase.createClient(SB_URL, SB_KEY);
+      const pill = document.getElementById("syncStatusPill");
+      pill.textContent = "● LIVE SYNC";
+      pill.classList.add("live");
+      document.getElementById("syncDot").style.background = "#00d26a";
+
+      const { data: remotePosts, error: postErr } = await sb
+        .from("jamin_posts")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(30);
+
+      if (!postErr && remotePosts && remotePosts.length > 0) {
+        posts = remotePosts.map(mapRemotePost);
+        saveState();
+        renderFeed();
+        renderExplore();
       }
 
-      if (State.supabase) {
-        const { data: sessionData } = await State.supabase.auth.getSession();
-        const token = sessionData?.session?.access_token;
-        if (token && window.tus) {
-          await new Promise((resolve, reject) => {
-            const upload = new tus.Upload(file, {
-              endpoint: `${State.cloudConfig.url}/storage/v1/upload/resumable`,
-              retryDelays: [0, 1500, 3000],
-              headers: { authorization: `Bearer ${token}`, 'x-upsert': 'true' },
-              uploadDataDuringCreation: true,
-              removeFingerprintOnSuccess: true,
-              metadata: { bucketName: 'original-vault', objectName: storagePath, contentType: 'application/octet-stream', cacheControl: '3600' },
-              chunkSize: 6 * 1024 * 1024,
-              onSuccess: resolve,
-              onError: reject
-            });
-            upload.start();
-          });
-        } else {
-          await State.supabase.storage.from('original-vault').upload(storagePath, file, { contentType: 'application/octet-stream', upsert: true });
-        }
-      }
-
-      await BinaryVault.putBlob(mediaId, file, {
-        original_filename: file.name, mime_type: file.type || 'application/octet-stream', byte_size: file.size, sha256_checksum: sha256
-      });
-
-      const createdAt = Date.now() + idx;
-      const mediaRecord = {
-        id: mediaId, uploader_id: State.currentUser.id, conversation_id: threadId, storage_path: storagePath,
-        original_filename: file.name, file_extension: ext, mime_type: file.type || 'application/octet-stream',
-        byte_size: file.size, sha256_checksum: sha256, media_category: category, inline_thumb: inlineThumb,
-        source_device: CryptoEngine.detectDevice(), created_at: createdAt
-      };
-      State.localDB.media.push(mediaRecord);
-
-      const msgId = 'msg_' + crypto.randomUUID();
-      const previewText = `Same Quality ${category.toUpperCase()}: ${file.name}`;
-      State.localDB.messages.push({
-        id: msgId, conversation_id: threadId, sender_id: State.currentUser.id,
-        message_type: category, body: file.name, media_file_id: mediaId, status: 'delivered', created_at: createdAt
-      });
-
-      const conv = State.localDB.conversations.find(c => c.id === threadId || c.id === State.activeConversationId);
-      if (conv) { conv.id = threadId; conv.last_message_at = createdAt; conv.last_message_preview = previewText; }
-      saveLocalDB();
-
-      await RelaySync.sendEnvelope(peer, {
-        id: msgId, message_type: category, body: file.name, media_file_id: mediaId, media: mediaRecord, preview: previewText, created_at: createdAt
-      });
-
-      if (State.supabase) {
-        await State.supabase.from('media_files').insert(mediaRecord);
-        await State.supabase.from('messages').insert({
-          id: msgId, conversation_id: threadId, sender_id: State.currentUser.id, message_type: category, body: file.name, media_file_id: mediaId, status: 'delivered'
-        });
-      }
-    }
-
-    State.uploadProgress = 100;
-    State.uploadStage = 'Sent with 0% loss!';
-    State.pendingUploadFiles = [];
-    State.screen = 'chat';
-    toast(`Sent ${fileList.length} file(s) — 100% Same Quality!`, 'success');
-    render();
-  } catch (err) {
-    toast('Upload error: ' + (err.message || err), 'error');
-  }
-}
-
-async function openLightbox(mediaId) {
-  const mediaMeta = State.localDB.media.find(m => m.id === mediaId);
-  if (!mediaMeta) return;
-  const record = await BinaryVault.getBlob(mediaId);
-  let url = mediaMeta.inline_thumb || null;
-  if (record?.blob) url = URL.createObjectURL(record.blob);
-  if (!url) return triggerOriginalDownload(mediaId);
-  State.lightboxUrl = url;
-  State.lightboxType = mediaMeta.media_category;
-  State.lightboxTitle = mediaMeta.original_filename;
-  render();
-}
-
-function closeLightbox() {
-  State.lightboxUrl = null;
-  render();
-}
-
-async function openMediaPreview(mediaId) {
-  State.selectedMediaId = mediaId;
-  State.downloadVerification = null;
-  State.screen = 'preview';
-  render();
-
-  const record = await BinaryVault.getBlob(mediaId);
-  const holder = document.getElementById('preview-media-holder');
-  if (!holder) return;
-  if (record?.blob) {
-    const url = URL.createObjectURL(record.blob);
-    const mediaMeta = State.localDB.media.find(m => m.id === mediaId);
-    if (mediaMeta?.media_category === 'photo') {
-      holder.innerHTML = `<img src="${url}" alt="Original Preview" class="max-h-[45dvh] w-auto mx-auto rounded-2xl object-contain" />`;
-    } else if (mediaMeta?.media_category === 'video') {
-      holder.innerHTML = `<video src="${url}" controls playsinline class="max-h-[45dvh] w-full rounded-2xl bg-black"></video>`;
-    }
-  }
-}
-
-async function triggerOriginalDownload(mediaId) {
-  const mediaMeta = State.localDB.media.find(m => m.id === mediaId);
-  if (!mediaMeta) return toast('Media metadata not found', 'error');
-
-  State.selectedMediaId = mediaId;
-  State.screen = 'download';
-  State.downloadVerification = { status: 'verifying' };
-  render();
-
-  let blob = null;
-  const localVaultItem = await BinaryVault.getBlob(mediaId);
-  if (localVaultItem?.blob) {
-    blob = localVaultItem.blob;
-  } else if (State.supabase) {
-    const { data, error } = await State.supabase.storage.from('original-vault').download(mediaMeta.storage_path);
-    if (!error && data) { blob = data; await BinaryVault.putBlob(mediaId, blob, mediaMeta); }
-  }
-
-  if (!blob) { State.downloadVerification = { status: 'missing' }; return render(); }
-
-  const downloadedHash = await CryptoEngine.sha256Blob(blob);
-  const isBitExact = downloadedHash === mediaMeta.sha256_checksum && blob.size === mediaMeta.byte_size;
-
-  const downloadUrl = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = downloadUrl;
-  a.download = mediaMeta.original_filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(downloadUrl), 5000);
-
-  State.downloadVerification = {
-    status: isBitExact ? 'verified' : 'mismatch',
-    expectedHash: mediaMeta.sha256_checksum,
-    actualHash: downloadedHash,
-    expectedBytes: mediaMeta.byte_size,
-    actualBytes: blob.size,
-    filename: mediaMeta.original_filename
-  };
-  toast('Exact original file saved!', 'success');
-  render();
-}
-
-function togglePostLike(postId) {
-  const p = State.feedPosts.find(x => x.id === postId);
-  if (!p) return;
-  p.liked = !p.liked;
-  p.likes += p.liked ? 1 : -1;
-  render();
-}
-
-function openCloudModal() {
-  State.settingsOpen = false;
-  const root = document.getElementById('modal-root');
-  const url = State.cloudConfig?.url || '';
-  const key = State.cloudConfig?.anonKey || '';
-  root.innerHTML = `
-    <div class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div class="bg-zinc-950 text-white border border-zinc-800 rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4 pop-in">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="text-sm font-bold">Supabase Cloud & Storage</h3>
-            <p class="text-[11px] text-zinc-400">Cross-device sync & large original files</p>
-          </div>
-          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-zinc-900 flex items-center justify-center">${Icons.close}</button>
-        </div>
-
-        <div class="p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-xs flex items-center justify-between">
-          <span class="font-medium">SQL Schema + Storage</span>
-          <button onclick="copySQLSetup()" class="px-3 py-1.5 rounded-xl bg-white text-zinc-950 font-semibold">Copy SQL</button>
-        </div>
-
-        <form onsubmit="saveCloudConfig(event)" class="space-y-3">
-          <input id="cfg-url" type="url" value="${escapeHTML(url)}" placeholder="https://xyz.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs" required />
-          <input id="cfg-key" type="password" value="${escapeHTML(key)}" placeholder="SUPABASE_ANON_KEY" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs" required />
-          <div class="flex gap-2">
-            <button type="submit" class="flex-1 py-2.5 rounded-xl ig-btn text-white text-xs font-bold">Connect</button>
-            ${State.cloudConfig ? `<button type="button" onclick="disconnectCloud()" class="px-3.5 py-2.5 rounded-xl border border-red-500/40 text-red-400 text-xs font-semibold">Disconnect</button>` : ''}
-          </div>
-        </form>
-      </div>
-    </div>
-  `;
-}
-
-function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
-function copySQLSetup() { navigator.clipboard.writeText(SQL_SETUP_SCRIPT); toast('SQL copied!', 'success'); }
-
-async function saveCloudConfig(e) {
-  e.preventDefault();
-  State.cloudConfig = { url: document.getElementById('cfg-url').value.trim(), anonKey: document.getElementById('cfg-key').value.trim() };
-  localStorage.setItem(STORAGE_KEYS.CLOUD_CFG, JSON.stringify(State.cloudConfig));
-  initSupabaseClient();
-  if (State.currentUser) await syncCloudDataForUser(State.currentUser.id);
-  closeModal();
-  toast('Cloud connected!', 'success');
-  render();
-}
-
-function disconnectCloud() {
-  localStorage.removeItem(STORAGE_KEYS.CLOUD_CFG);
-  State.cloudConfig = null;
-  State.supabase = null;
-  closeModal();
-  toast('Relay mode active');
-  render();
-}
-
-function renderMessageActionSheet() {
-  if (!State.msgMenuMsgId) return '';
-  const m = State.localDB.messages.find(x => x.id === State.msgMenuMsgId);
-  if (!m) { State.msgMenuMsgId = null; return ''; }
-  const isMine = m.sender_id === State.currentUser.id;
-  const canEdit = isMine && !m.is_deleted && m.message_type === 'text';
-  const dark = State.prefs.darkMode;
-
-  return `
-    <div class="fixed inset-0 bg-black/70 z-50 flex items-end justify-center" onclick="if(event.target===this){State.msgMenuMsgId=null; render();}">
-      <div class="w-full max-w-md rounded-t-3xl p-4 space-y-2 pop-in border-t ${dark ? 'bg-zinc-950 border-zinc-800 text-white' : 'bg-white border-zinc-200 text-zinc-950'}">
-        <div class="w-10 h-1 rounded-full bg-zinc-600/40 mx-auto mb-1"></div>
-
-        ${!m.is_deleted ? `
-          <button onclick="setReplyMessage('${m.id}')" class="w-full px-4 py-3 rounded-2xl flex items-center gap-3 text-xs font-semibold ${dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-50 hover:bg-zinc-100'}">
-            ${Icons.reply}
-            <span>Reply</span>
-          </button>
-          ${m.message_type === 'text' ? `
-            <button onclick="copyMessageText('${m.id}')" class="w-full px-4 py-3 rounded-2xl flex items-center gap-3 text-xs font-semibold ${dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-50 hover:bg-zinc-100'}">
-              ${Icons.copy}
-              <span>Copy Text</span>
-            </button>
-          ` : ''}
-        ` : ''}
-
-        ${canEdit ? `
-          <button onclick="startEditMessage('${m.id}')" class="w-full px-4 py-3 rounded-2xl flex items-center gap-3 text-xs font-semibold ${dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-50 hover:bg-zinc-100'}">
-            ${Icons.edit}
-            <span>Edit Message</span>
-          </button>
-        ` : ''}
-
-        ${isMine && !m.is_deleted ? `
-          <button onclick="deleteMessageAction('${m.id}', 'everyone')" class="w-full px-4 py-3 rounded-2xl flex items-center gap-3 text-xs font-bold text-rose-500 ${dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-50 hover:bg-zinc-100'}">
-            ${Icons.trash}
-            <span>Unsend for Everyone</span>
-          </button>
-        ` : ''}
-
-        <button onclick="deleteMessageAction('${m.id}', 'me')" class="w-full px-4 py-3 rounded-2xl flex items-center gap-3 text-xs font-bold text-rose-400 ${dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-50 hover:bg-zinc-100'}">
-          ${Icons.trash}
-          <span>Delete for Me</span>
-        </button>
-
-        <button onclick="State.msgMenuMsgId=null; render();" class="w-full py-2.5 rounded-2xl text-xs font-semibold opacity-70">Cancel</button>
-      </div>
-    </div>
-  `;
-}
-
-function renderSettingsSheet() {
-  if (!State.settingsOpen || !State.currentUser) return '';
-  const dark = State.prefs.darkMode;
-  return `
-    <div class="fixed inset-0 bg-black/70 z-50 flex items-end justify-center" onclick="if(event.target===this){State.settingsOpen=false; render();}">
-      <div class="w-full max-w-md rounded-t-3xl p-5 space-y-3 pop-in border-t ${dark ? 'bg-zinc-950 border-zinc-800 text-white' : 'bg-white border-zinc-200 text-zinc-950'}">
-        <div class="w-10 h-1 rounded-full bg-zinc-600/40 mx-auto"></div>
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold">Settings and activity</h3>
-          <button onclick="State.settingsOpen=false; render();" class="w-8 h-8 rounded-full bg-zinc-500/15 flex items-center justify-center">${Icons.close}</button>
-        </div>
-
-        <div class="p-3 rounded-2xl border flex items-center justify-between text-xs ${dark ? 'bg-zinc-900/70 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-          <span class="opacity-70">Saved Login ID</span>
-          <span class="font-semibold mono">${escapeHTML(State.currentUser.phone_number || State.currentUser.display_name)}</span>
-        </div>
-
-        <button onclick="State.prefs.darkMode=!State.prefs.darkMode; savePrefs(); render();" class="w-full p-3.5 rounded-2xl border flex items-center justify-between text-xs font-semibold ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-          <span>Appearance (Dark / Light)</span>
-          <span>${dark ? 'Dark' : 'Light'}</span>
-        </button>
-
-        <button onclick="openCloudModal()" class="w-full p-3.5 rounded-2xl border flex items-center justify-between text-xs font-semibold ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-          <span>Sync & Cloud Storage</span>
-          <span class="opacity-65">${State.supabase ? 'Supabase' : 'Relay'}</span>
-        </button>
-
-        <button onclick="State.settingsOpen=false; State.screen='profile'; render();" class="w-full p-3.5 rounded-2xl border flex items-center justify-between text-xs font-semibold ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-          <span>Edit Profile & QR Code</span>
-          <span>→</span>
-        </button>
-
-        <button onclick="logoutUser()" class="w-full py-3 rounded-2xl bg-rose-600 text-white text-xs font-bold">
-          Log Out (${escapeHTML(State.currentUser.phone_number || '')})
-        </button>
-      </div>
-    </div>
-  `;
-}
-
-function renderIGBottomNav() {
-  if (!State.currentUser) return '';
-  const dark = State.prefs.darkMode;
-  const unread = State.localDB.messages.filter(m => !m.is_deleted && m.sender_id !== State.currentUser.id && m.status !== 'seen').length;
-
-  return `
-    <nav class="safe-bottom glass-bar border-t px-2 py-2 flex items-center justify-around shrink-0 ${dark ? 'bg-black/90 border-zinc-800 text-white' : 'bg-white/90 border-zinc-200 text-zinc-950'}">
-      <button onclick="stopQRScanner(); State.screen='feed'; render();" class="p-2 flex flex-col items-center ${State.screen === 'feed' ? 'opacity-100' : 'opacity-60'}">
-        ${Icons.home(State.screen === 'feed')}
-      </button>
-      <button onclick="stopQRScanner(); State.screen='search'; render();" class="p-2 flex flex-col items-center ${State.screen === 'search' ? 'opacity-100' : 'opacity-60'}">
-        ${Icons.search(State.screen === 'search')}
-      </button>
-      <button onclick="stopQRScanner(); State.screen='dm'; render();" class="p-2 flex flex-col items-center relative ${State.screen === 'dm' ? 'opacity-100' : 'opacity-60'}">
-        ${Icons.dm(State.screen === 'dm')}
-        ${unread > 0 ? `<span class="absolute top-1 right-0.5 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">${unread}</span>` : ''}
-      </button>
-      <button onclick="stopQRScanner(); State.screen='contacts'; render();" class="p-2 flex flex-col items-center ${State.screen === 'contacts' ? 'opacity-100' : 'opacity-60'}">
-        ${Icons.friends(State.screen === 'contacts')}
-      </button>
-      <button onclick="stopQRScanner(); State.screen='profile'; render();" class="p-2 flex flex-col items-center ${State.screen === 'profile' ? 'opacity-100 scale-105' : 'opacity-60'}">
-        ${renderAvatar(State.currentUser, 'w-6 h-6 text-[10px]', State.screen === 'profile')}
-      </button>
-    </nav>
-  `;
-}
-
-function renderPeerSheet(peer) {
-  if (!State.peerSheetOpen || !peer) return '';
-  const dark = State.prefs.darkMode;
-  const currentNick = State.currentUser?.nicknames?.[peer.id] || '';
-  const hasWall = Boolean(State.prefs.wallpapers?.[peer.id]);
-
-  return `
-    <div class="fixed inset-0 bg-black/70 z-50 flex items-end justify-center" onclick="if(event.target===this){State.peerSheetOpen=false; render();}">
-      <div class="w-full max-w-md rounded-t-3xl p-5 space-y-4 pop-in border-t ${dark ? 'bg-zinc-950 border-zinc-800 text-white' : 'bg-white border-zinc-200 text-zinc-950'}">
-        <div class="w-10 h-1 rounded-full bg-zinc-600/40 mx-auto"></div>
-
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3 min-w-0">
-            ${renderAvatar(peer, 'w-14 h-14 text-base', true)}
-            <div class="min-w-0">
-              <div class="text-base font-bold truncate">${escapeHTML(getPeerLabel(peer))}</div>
-              <div class="text-xs opacity-60 truncate">${escapeHTML(peer.display_name || '')}</div>
-              <div class="text-xs mono opacity-75">${escapeHTML(peer.phone_number || '')}</div>
-            </div>
-          </div>
-          <button onclick="State.peerSheetOpen=false; render();" class="w-8 h-8 rounded-full bg-zinc-500/15 flex items-center justify-center">${Icons.close}</button>
-        </div>
-
-        <div class="p-3.5 rounded-2xl border space-y-2 ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-          <label class="block text-xs font-bold">Nickname</label>
-          <div class="flex gap-2">
-            <input id="peer-nick-input" type="text" value="${escapeHTML(currentNick)}" placeholder="${escapeHTML(peer.display_name || 'Set nickname')}" class="flex-1 px-3 py-2 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-700 text-white' : 'bg-white border-zinc-200 text-zinc-950'}" />
-            <button onclick="savePeerNickname('${peer.id}', document.getElementById('peer-nick-input').value)" class="px-3.5 py-2 rounded-xl ig-btn text-white text-xs font-bold">Save</button>
-          </div>
-        </div>
-
-        <div class="p-3.5 rounded-2xl border space-y-2 ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold">Wallpaper (From Gallery)</span>
-            ${hasWall ? `<button onclick="clearPeerWallpaper('${peer.id}')" class="text-[11px] text-rose-500 font-semibold">Remove</button>` : ''}
-          </div>
-          <label class="w-full py-2.5 px-3 rounded-xl border border-dashed text-xs font-semibold flex items-center justify-center cursor-pointer ${dark ? 'border-zinc-700 hover:bg-zinc-800' : 'border-zinc-300 hover:bg-zinc-100'}">
-            <span>Choose Wallpaper from Gallery</span>
-            <input type="file" accept="image/*" class="hidden" onchange="handleWallpaperUpload('${peer.id}', this.files)" />
-          </label>
-        </div>
-
-        <button onclick="unfriendPeer('${peer.id}')" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
-          Unfriend
-        </button>
-      </div>
-    </div>
-  `;
-}
-
-function renderLightbox() {
-  if (!State.lightboxUrl) return '';
-  return `
-    <div class="fixed inset-0 bg-black z-50 flex flex-col justify-between p-4 pop-in">
-      <div class="flex items-center justify-between text-white">
-        <span class="text-xs font-semibold truncate max-w-[75%]">${escapeHTML(State.lightboxTitle)}</span>
-        <button onclick="closeLightbox()" class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">${Icons.close}</button>
-      </div>
-      <div class="my-auto flex items-center justify-center">
-        ${State.lightboxType === 'video'
-          ? `<video src="${State.lightboxUrl}" controls autoplay playsinline class="max-h-[78dvh] max-w-full rounded-xl"></video>`
-          : `<img src="${State.lightboxUrl}" alt="Full View" class="max-h-[78dvh] max-w-full object-contain rounded-xl" />`
-        }
-      </div>
-      <div class="h-4"></div>
-    </div>
-  `;
-}
-
-function render() {
-  const app = document.getElementById('app');
-  const dark = State.prefs.darkMode;
-  document.body.className = `antialiased ${dark ? 'bg-black text-white' : 'bg-white text-zinc-950'}`;
-  app.className = `h-full w-full flex flex-col max-w-md mx-auto sm:border-x relative overflow-hidden ${dark ? 'bg-black border-zinc-800 text-white' : 'bg-white border-zinc-200 text-zinc-950'}`;
-
-  if (State.screen === 'welcome') {
-    app.innerHTML = `
-      <main class="flex-1 p-6 flex flex-col justify-between pop-in">
-        <div class="my-auto space-y-4 text-center">
-          <div class="ig-logo text-5xl">jamin</div>
-          <p class="text-xs opacity-65 max-w-xs mx-auto leading-relaxed">
-            Same-to-same layout · 100% same quality photo & video transfer across iPhone, Android, Pixel & OnePlus.
-          </p>
-        </div>
-        <div class="space-y-2.5">
-          <button onclick="State.screen='register'; render();" class="w-full py-3 rounded-xl ig-btn text-white text-sm font-bold">Sign Up</button>
-          <button onclick="State.screen='login'; render();" class="w-full py-3 rounded-xl border text-sm font-semibold ${dark ? 'border-zinc-800 hover:bg-zinc-900' : 'border-zinc-200 hover:bg-zinc-50'}">Log In</button>
-        </div>
-      </main>
-    `;
-    return;
-  }
-
-  if (State.screen === 'register') {
-    app.innerHTML = `
-      <main class="flex-1 p-6 flex flex-col justify-center pop-in">
-        <button onclick="State.screen='welcome'; render();" class="inline-flex items-center gap-1 text-xs opacity-60 mb-6 self-start">${Icons.back}<span>Back</span></button>
-        <div class="ig-logo text-4xl mb-2">jamin</div>
-        <form onsubmit="handleDirectRegister(event)" class="space-y-3 mt-3">
-          <input id="reg-name" type="text" placeholder="Full Name" required class="w-full px-3.5 py-3 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}" />
-          <input id="reg-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-3.5 py-3 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}" />
-          <input id="reg-pass" type="password" placeholder="Password (6+ chars)" minlength="6" required class="w-full px-3.5 py-3 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}" />
-          <button type="submit" class="w-full py-3 rounded-xl ig-btn text-white text-xs font-bold mt-2">Sign Up</button>
-        </form>
-      </main>
-    `;
-    return;
-  }
-
-  if (State.screen === 'login') {
-    app.innerHTML = `
-      <main class="flex-1 p-6 flex flex-col justify-center pop-in">
-        <button onclick="State.screen='welcome'; render();" class="inline-flex items-center gap-1 text-xs opacity-60 mb-6 self-start">${Icons.back}<span>Back</span></button>
-        <div class="ig-logo text-4xl mb-2">jamin</div>
-        <form onsubmit="handleLogin(event)" class="space-y-3 mt-3">
-          <input id="login-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-3.5 py-3 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}" />
-          <input id="login-pass" type="password" placeholder="Password" required class="w-full px-3.5 py-3 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}" />
-          <div class="flex items-center justify-between text-xs">
-            <span class="opacity-70">ID stays logged in until Log Out</span>
-            <button type="button" onclick="State.screen='forgot'; render();" class="opacity-60 hover:opacity-100">Forgot?</button>
-          </div>
-          <button type="submit" class="w-full py-3 rounded-xl ig-btn text-white text-xs font-bold mt-2">Log In</button>
-        </form>
-      </main>
-    `;
-    return;
-  }
-
-  if (State.screen === 'forgot') {
-    app.innerHTML = `
-      <main class="flex-1 p-6 flex flex-col justify-center pop-in">
-        <button onclick="State.screen='login'; render();" class="inline-flex items-center gap-1 text-xs opacity-60 mb-6 self-start">${Icons.back}<span>Back</span></button>
-        <h2 class="text-xl font-bold mb-4">Reset Password</h2>
-        <form onsubmit="handleDirectResetPassword(event)" class="space-y-3">
-          <input id="forgot-phone" type="tel" placeholder="+91 9876543210" required class="w-full px-3.5 py-3 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}" />
-          <input id="forgot-newpass" type="password" placeholder="New Password (6+ chars)" minlength="6" required class="w-full px-3.5 py-3 rounded-xl border text-xs ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}" />
-          <button type="submit" class="w-full py-3 rounded-xl ig-btn text-white text-xs font-bold">Update Password</button>
-        </form>
-      </main>
-    `;
-    return;
-  }
-
-  if (State.screen === 'feed') {
-    const friends = State.localDB.contacts.map(c => State.localDB.users.find(u => u.id === c.contact_id)).filter(Boolean);
-    app.innerHTML = `
-      <header class="safe-top glass-bar px-4 py-2.5 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
-        <span class="ig-logo text-3xl leading-none">jamin</span>
-        <div class="flex items-center gap-2">
-          <button onclick="State.screen='dm'; render();" class="px-3 py-1.5 rounded-full text-xs font-bold border ${dark ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200 bg-zinc-50'}">DM</button>
-          <button onclick="State.settingsOpen=true; render();" class="w-8 h-8 rounded-full flex items-center justify-center ${dark ? 'bg-zinc-900' : 'bg-zinc-100'}" title="Settings">${Icons.settings}</button>
-        </div>
-      </header>
-
-      <div class="px-4 py-3 border-b flex items-center gap-3.5 overflow-x-auto shrink-0 ${dark ? 'border-zinc-900' : 'border-zinc-100'}">
-        <div onclick="State.screen='profile'; render();" class="flex flex-col items-center gap-1 shrink-0 cursor-pointer">
-          ${renderAvatar(State.currentUser, 'w-14 h-14 text-sm', true)}
-          <span class="text-[10px] opacity-70 truncate max-w-14">Your story</span>
-        </div>
-        ${friends.map(f => `
-          <div onclick="addContactAndOpenChat('${f.id}')" class="flex flex-col items-center gap-1 shrink-0 cursor-pointer">
-            ${renderAvatar(f, 'w-14 h-14 text-sm', true)}
-            <span class="text-[10px] opacity-80 truncate max-w-14">${escapeHTML(getPeerLabel(f))}</span>
-          </div>
-        `).join('')}
-      </div>
-
-      <main class="flex-1 overflow-y-auto divide-y pop-in ${dark ? 'divide-zinc-900' : 'divide-zinc-100'}">
-        ${State.feedPosts.map(p => `
-          <article class="pb-4">
-            <div class="px-4 py-2.5 flex items-center justify-between">
-              <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-full ig-ring p-[2px]">
-                  <div class="w-full h-full rounded-full bg-zinc-800 text-white text-[10px] font-bold flex items-center justify-center">${getInitials(p.author)}</div>
-                </div>
-                <span class="text-xs font-bold">${escapeHTML(p.author)}</span>
-              </div>
-              <span class="text-[10px] opacity-50">ORIGINAL</span>
-            </div>
-            <img src="${p.img}" alt="${escapeHTML(p.caption)}" class="w-full aspect-square object-cover bg-zinc-900" />
-            <div class="px-4 pt-2.5 space-y-1">
-              <div class="flex items-center gap-4">
-                <button onclick="togglePostLike('${p.id}')" class="flex items-center">${Icons.heart(p.liked)}</button>
-                <button onclick="State.screen='dm'; render();" class="flex items-center">${Icons.dm(false)}</button>
-              </div>
-              <div class="text-xs font-bold">${p.likes} likes</div>
-              <div class="text-xs"><span class="font-bold mr-1.5">${escapeHTML(p.author)}</span><span class="opacity-80">${escapeHTML(p.caption)}</span></div>
-            </div>
-          </article>
-        `).join('')}
-      </main>
-      ${renderSettingsSheet()}
-      ${renderIGBottomNav()}
-    `;
-    return;
-  }
-
-  if (State.screen === 'dm') {
-    const me = State.currentUser.id;
-    const myConvs = State.localDB.conversations
-      .filter(c => c.participant_one === me || c.participant_two === me)
-      .sort((a, b) => b.last_message_at - a.last_message_at);
-
-    app.innerHTML = `
-      <header class="safe-top glass-bar px-4 py-3 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
-        <div class="flex items-center gap-2">
-          <button onclick="State.screen='feed'; render();" class="w-8 h-8 rounded-full flex items-center justify-center">${Icons.back}</button>
-          <span class="font-bold text-base">${escapeHTML(State.currentUser.display_name)}</span>
-        </div>
-        <button onclick="State.screen='search'; render();" class="inline-flex items-center gap-1 text-xs font-bold text-sky-500">${Icons.plus}<span>New Chat</span></button>
-      </header>
-
-      <main class="flex-1 overflow-y-auto pop-in">
-        ${myConvs.length === 0 ? `
-          <div class="py-16 px-6 text-center space-y-3">
-            <div class="text-sm font-bold">No Direct Messages</div>
-            <p class="text-xs opacity-60">Search number ya QR scan karke same-quality photo/video chat shuru karein.</p>
-            <button onclick="State.screen='search'; render();" class="px-4 py-2 rounded-xl ig-btn text-white text-xs font-bold">Find User</button>
-          </div>
-        ` : `
-          <div class="divide-y ${dark ? 'divide-zinc-900' : 'divide-zinc-100'}">
-            ${myConvs.map(c => {
-              const peerId = c.participant_one === me ? c.participant_two : c.participant_one;
-              const peer = State.localDB.users.find(u => u.id === peerId) || { id: peerId, display_name: 'User', phone_number: '' };
-              const peerThread = makePairThreadId(State.currentUser, peer);
-              const unread = State.localDB.messages.filter(m => !m.is_deleted && (m.conversation_id === c.id || m.conversation_id === peerThread) && m.sender_id !== me && m.status !== 'seen').length;
-              return `
-                <div onclick="openConversation('${peerThread}', '${peerId}')" class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer ${dark ? 'hover:bg-zinc-900/70' : 'hover:bg-zinc-50'}">
-                  <div class="flex items-center gap-3 min-w-0">
-                    ${renderAvatar(peer, 'w-12 h-12 text-sm', unread > 0)}
-                    <div class="min-w-0">
-                      <div class="text-sm font-semibold truncate ${unread > 0 ? 'font-bold' : ''}">${escapeHTML(getPeerLabel(peer))}</div>
-                      <div class="text-xs opacity-60 truncate">${escapeHTML(c.last_message_preview || '')}</div>
-                    </div>
-                  </div>
-                  <div class="flex flex-col items-end gap-1 shrink-0">
-                    <span class="text-[10px] opacity-45">${formatTime(c.last_message_at)}</span>
-                    ${unread > 0 ? `<span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>` : ''}
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        `}
-      </main>
-      ${renderIGBottomNav()}
-    `;
-    return;
-  }
-
-  if (State.screen === 'search') {
-    app.innerHTML = `
-      <header class="safe-top glass-bar px-4 py-3 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
-        <span class="font-bold text-base">Search</span>
-        <button onclick="State.screen='profile'; startLiveQRScanner();" class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-500">${Icons.qr}<span>Scan QR</span></button>
-      </header>
-      <main class="flex-1 overflow-y-auto p-4 space-y-4 pop-in">
-        <form onsubmit="searchUserByPhone(event)" class="flex gap-2">
-          <input id="search-phone-input" type="text" value="${escapeHTML(State.searchQuery)}" placeholder="Phone number ya naam..." class="flex-1 px-3.5 py-2.5 rounded-xl border text-xs ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-100 border-zinc-200'}" required />
-          <button type="submit" class="px-4 py-2.5 rounded-xl ig-btn text-white text-xs font-bold">Find</button>
-        </form>
-
-        ${State.searchResult?.status === 'found' ? `
-          <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-            <div class="flex items-center gap-3 min-w-0">
-              ${renderAvatar(State.searchResult.user, 'w-11 h-11 text-xs')}
-              <div class="min-w-0">
-                <div class="text-sm font-bold truncate">${escapeHTML(State.searchResult.user.display_name)}</div>
-                <div class="text-xs mono opacity-65">${escapeHTML(State.searchResult.user.phone_number || '')}</div>
-              </div>
-            </div>
-            <button onclick="addContactAndOpenChat('${State.searchResult.user.id}')" class="px-4 py-2 rounded-xl ig-btn text-white text-xs font-bold">Message</button>
-          </div>
-        ` : State.searchResult?.status === 'not_found' ? `
-          <p class="text-xs opacity-60 text-center py-8">Koi user nahi mila.</p>
-        ` : ''}
-      </main>
-      ${renderIGBottomNav()}
-    `;
-    return;
-  }
-
-  if (State.screen === 'contacts') {
-    const myContacts = State.localDB.contacts.filter(c => c.owner_id === State.currentUser.id);
-    app.innerHTML = `
-      <header class="safe-top glass-bar px-4 py-3 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
-        <span class="font-bold text-base">Friends (${myContacts.length})</span>
-        <button onclick="State.screen='search'; render();" class="inline-flex items-center gap-1 text-xs font-semibold text-sky-500">${Icons.plus}<span>Add</span></button>
-      </header>
-      <main class="flex-1 overflow-y-auto divide-y pop-in ${dark ? 'divide-zinc-900' : 'divide-zinc-100'}">
-        ${myContacts.length === 0 ? `
-          <p class="text-xs opacity-60 text-center py-12">Abhi koi friend add nahi hai.</p>
-        ` : myContacts.map(c => {
-          const peer = State.localDB.users.find(u => u.id === c.contact_id);
-          if (!peer) return '';
-          return `
-            <div class="px-4 py-3 flex items-center justify-between gap-2">
-              <div onclick="addContactAndOpenChat('${peer.id}')" class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
-                ${renderAvatar(peer, 'w-11 h-11 text-xs')}
-                <div class="min-w-0">
-                  <div class="text-sm font-semibold truncate">${escapeHTML(getPeerLabel(peer))}</div>
-                  <div class="text-xs mono opacity-60 truncate">${escapeHTML(peer.phone_number || '')}</div>
-                </div>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button onclick="State.activePeerId='${peer.id}'; State.peerSheetOpen=true; render();" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold ${dark ? 'border-zinc-800' : 'border-zinc-200'}">Edit</button>
-                <button onclick="addContactAndOpenChat('${peer.id}')" class="px-3 py-1.5 rounded-lg ig-btn text-white text-xs font-bold">Chat</button>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </main>
-      ${renderPeerSheet(State.localDB.users.find(u => u.id === State.activePeerId))}
-      ${renderIGBottomNav()}
-    `;
-    return;
-  }
-
-  if (State.screen === 'chat') {
-    const peer = State.localDB.users.find(u => u.id === State.activePeerId) || { id: State.activePeerId, display_name: 'User', phone_number: '' };
-    const threadId = makePairThreadId(State.currentUser, peer);
-    const msgs = State.localDB.messages.filter(m => m.conversation_id === threadId || m.conversation_id === State.activeConversationId).sort((a, b) => a.created_at - b.created_at);
-    const wallUrl = State.prefs.wallpapers?.[peer.id] || '';
-    const wallStyle = wallUrl ? `background-image: url('${wallUrl}'); background-size: cover; background-position: center;` : '';
-    const editingMsg = State.editingMsgId ? State.localDB.messages.find(x => x.id === State.editingMsgId) : null;
-
-    app.innerHTML = `
-      <header class="safe-top glass-bar px-3 py-2.5 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
-        <div class="flex items-center gap-2 min-w-0">
-          <button onclick="State.screen='dm'; render();" class="w-8 h-8 rounded-full flex items-center justify-center">${Icons.back}</button>
-          <div onclick="State.peerSheetOpen=true; render();" class="cursor-pointer shrink-0">
-            ${renderAvatar(peer, 'w-9 h-9 text-xs', true)}
-          </div>
-          <div onclick="State.peerSheetOpen=true; render();" class="cursor-pointer min-w-0">
-            <div class="text-sm font-bold truncate">${escapeHTML(getPeerLabel(peer))}</div>
-            <div class="text-[10px] opacity-60 truncate">${escapeHTML(peer.phone_number || 'Tap for ID & wallpaper')}</div>
-          </div>
-        </div>
-        <button onclick="pullIncomingCrossDeviceMessages(true).then(g => toast(g ? 'New messages!' : 'Synced', 'success'))" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1.5 rounded-full border ${dark ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200 bg-zinc-50'}">${Icons.sync}<span>Sync</span></button>
-      </header>
-
-      <div id="chat-scroll" style="${wallStyle}" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 ${wallUrl ? '' : (dark ? 'bg-black' : 'bg-white')}">
-        ${msgs.map(m => {
-          const isMine = m.sender_id === State.currentUser.id;
-          const media = !m.is_deleted && m.media_file_id ? State.localDB.media.find(x => x.id === m.media_file_id) : null;
-          const ticks = m.status === 'seen' ? 'Seen' : 'Sent';
-          const editedTag = m.edited_at && !m.is_deleted ? ' · Edited' : '';
-
-          if (m.is_deleted) {
-            return `
-              <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
-                <div onclick="State.msgMenuMsgId='${m.id}'; render();" class="px-3.5 py-2 rounded-2xl border italic text-xs opacity-60 cursor-pointer ${dark ? 'bg-zinc-950/90 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-                  Message removed
-                </div>
-              </div>
-            `;
-          }
-
-          const replyHtml = m.reply_preview
-            ? `<div class="text-[10px] px-2.5 py-1 rounded-xl mb-1 border-l-2 border-pink-500 ${isMine ? 'bg-white/15' : (dark ? 'bg-zinc-800' : 'bg-zinc-100')}">
-                <div class="font-bold">${escapeHTML(m.reply_preview.senderName)}</div>
-                <div class="truncate opacity-75">${escapeHTML(m.reply_preview.text)}</div>
-               </div>`
-            : '';
-
-          const actionBarHtml = `
-            <div class="flex items-center gap-2 mt-1 text-[10px] opacity-60">
-              <span>${formatTime(m.created_at)}${editedTag}${isMine ? ' · ' + ticks : ''}</span>
-              <button onclick="setReplyMessage('${m.id}')" class="font-semibold hover:opacity-100">Reply</button>
-              ${isMine && m.message_type === 'text' ? `<button onclick="startEditMessage('${m.id}')" class="font-semibold hover:opacity-100">Edit</button>` : ''}
-              <button onclick="State.msgMenuMsgId='${m.id}'; render();" class="inline-flex items-center font-semibold hover:opacity-100" title="More">${Icons.more}</button>
-            </div>
-          `;
-
-          if (media) {
-            const thumb = media.inline_thumb
-              ? `<img src="${media.inline_thumb}" onclick="openLightbox('${media.id}')" alt="Media" class="w-full max-h-56 object-cover rounded-xl cursor-pointer" />`
-              : '';
-            return `
-              <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
-                <div class="max-w-[82%] p-3 rounded-2xl border space-y-2 ${isMine ? 'ig-btn text-white border-transparent' : (dark ? 'bg-zinc-900 border-zinc-800 text-white' : 'bg-zinc-100 border-zinc-200 text-zinc-950')}">
-                  ${replyHtml}
-                  <div class="flex items-center justify-between gap-2 text-[10px] font-bold">
-                    <span>SAME QUALITY · ${escapeHTML(media.media_category.toUpperCase())}</span>
-                    <span class="mono">${CryptoEngine.formatBytes(media.byte_size)}</span>
-                  </div>
-                  ${thumb}
-                  <div class="text-xs font-semibold break-all">${escapeHTML(media.original_filename)}</div>
-                  <div class="flex gap-1.5">
-                    <button onclick="openMediaPreview('${media.id}')" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold ${isMine ? 'bg-black/25 text-white' : (dark ? 'bg-zinc-800 text-white' : 'bg-white text-zinc-950')}">Preview</button>
-                    <button onclick="triggerOriginalDownload('${media.id}')" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500 text-white">Save Original</button>
-                  </div>
-                </div>
-                ${actionBarHtml}
-              </div>
-            `;
-          }
-
-          return `
-            <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
-              <div onclick="State.msgMenuMsgId='${m.id}'; render();" class="max-w-[78%] px-3.5 py-2 rounded-2xl text-sm cursor-pointer ${isMine ? 'ig-btn text-white' : (dark ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-950')}">
-                ${replyHtml}
-                <p class="leading-snug break-words">${escapeHTML(m.body)}</p>
-              </div>
-              ${actionBarHtml}
-            </div>
-          `;
-        }).join('')}
-      </div>
-
-      <div class="safe-bottom glass-bar border-t shrink-0 ${dark ? 'bg-black/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
-        ${editingMsg ? `
-          <form onsubmit="saveEditedMessage(event, '${editingMsg.id}')" class="px-3 py-2 flex items-center gap-2 border-b ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-            <input id="edit-msg-input" type="text" value="${escapeHTML(editingMsg.body)}" class="flex-1 px-3 py-1.5 rounded-xl border text-xs ${dark ? 'bg-zinc-900 border-zinc-700 text-white' : 'bg-white border-zinc-300 text-zinc-950'}" required />
-            <button type="submit" class="px-3 py-1.5 rounded-xl ig-btn text-white text-xs font-bold">Save</button>
-            <button type="button" onclick="State.editingMsgId=null; render();" class="p-1.5 opacity-60">${Icons.close}</button>
-          </form>
-        ` : ''}
-
-        ${State.replyToMsg ? `
-          <div class="px-3.5 py-1.5 text-[11px] flex items-center justify-between border-b ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-100'}">
-            <span class="truncate">Replying to <b>${escapeHTML(State.replyToMsg.senderName)}</b>: ${escapeHTML(State.replyToMsg.text)}</span>
-            <button onclick="State.replyToMsg=null; render();" class="ml-2 opacity-70">${Icons.close}</button>
-          </div>
-        ` : ''}
-
-        <form onsubmit="sendTextMessage(event)" class="p-2.5 flex items-center gap-2">
-          <label class="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer shrink-0 ${dark ? 'bg-zinc-900 hover:bg-zinc-800' : 'bg-zinc-100 hover:bg-zinc-200'}" title="Send Exact Same Quality Photo or Video">
-            ${Icons.plus}
-            <input type="file" accept="*/*" multiple class="hidden" onchange="handleFilesChosen(this.files)" />
-          </label>
-          <input id="chat-msg-input" type="text" placeholder="Message..." class="flex-1 px-4 py-2 rounded-full border text-xs ${dark ? 'bg-zinc-950 border-zinc-800 text-white' : 'bg-zinc-50 border-zinc-200 text-zinc-950'}" />
-          <button type="submit" class="w-9 h-9 rounded-full ig-btn text-white flex items-center justify-center shrink-0" title="Send">${Icons.send}</button>
-        </form>
-      </div>
-      ${renderMessageActionSheet()}
-      ${renderPeerSheet(peer)}
-      ${renderLightbox()}
-    `;
-    return;
-  }
-
-  if (State.screen === 'upload' && State.pendingUploadFiles?.length) {
-    const list = State.pendingUploadFiles;
-    const totalBytes = list.reduce((s, f) => s + (f.size || 0), 0);
-    app.innerHTML = `
-      <main class="flex-1 p-6 flex flex-col justify-center space-y-5 pop-in">
-        <button onclick="State.pendingUploadFiles=[]; State.screen='chat'; render();" class="inline-flex items-center gap-1 text-xs opacity-60 self-start">${Icons.back}<span>Cancel</span></button>
-        <div>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500">0% COMPRESSION · EXACT SAME QUALITY</span>
-          <h2 class="text-lg font-bold mt-2">Send ${list.length} Original File(s)</h2>
-          <p class="text-xs opacity-60 mt-1">iPhone, Android, Pixel, OnePlus—koi quality loss nahi hoga.</p>
-        </div>
-        <div class="p-3.5 rounded-2xl border space-y-2 text-xs ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-          ${list.map(f => `<div class="flex justify-between gap-2"><span class="truncate font-semibold">${escapeHTML(f.name)}</span><span class="mono shrink-0">${CryptoEngine.formatBytes(f.size)}</span></div>`).join('')}
-          <div class="flex justify-between pt-2 border-t font-bold ${dark ? 'border-zinc-800' : 'border-zinc-200'}"><span>Total</span><span class="mono">${CryptoEngine.formatBytes(totalBytes)}</span></div>
-        </div>
-        ${State.uploadProgress > 0 ? `
-          <div class="space-y-1.5">
-            <div class="flex justify-between text-xs"><span>${escapeHTML(State.uploadStage)}</span><span class="mono">${State.uploadProgress}%</span></div>
-            <div class="w-full h-2 rounded-full overflow-hidden ${dark ? 'bg-zinc-800' : 'bg-zinc-200'}"><div class="h-full bg-emerald-500 transition-all" style="width:${State.uploadProgress}%"></div></div>
-          </div>
-        ` : `
-          <button onclick="executeLosslessBatchUpload()" class="w-full py-3 rounded-xl ig-btn text-white text-xs font-bold">Send Exact Same Quality</button>
-        `}
-      </main>
-    `;
-    return;
-  }
-
-  if (State.screen === 'preview') {
-    const media = State.localDB.media.find(m => m.id === State.selectedMediaId);
-    app.innerHTML = `
-      <main class="flex-1 overflow-y-auto p-5 space-y-4 pop-in">
-        <button onclick="State.screen='chat'; render();" class="inline-flex items-center gap-1 text-xs opacity-60">${Icons.back}<span>Back</span></button>
-        <div id="preview-media-holder" class="p-4 rounded-2xl border text-center text-xs opacity-60 ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">Original file ready.</div>
-        ${media ? `
-          <div class="p-4 rounded-2xl border space-y-2 text-xs ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-            <div class="flex justify-between"><span class="opacity-60">File</span><span class="font-semibold">${escapeHTML(media.original_filename)}</span></div>
-            <div class="flex justify-between"><span class="opacity-60">Size</span><span class="mono">${CryptoEngine.formatBytes(media.byte_size)}</span></div>
-            <div class="mono text-[10px] p-2 rounded-xl break-all ${dark ? 'bg-zinc-950' : 'bg-zinc-100'}">${media.sha256_checksum}</div>
-          </div>
-          <button onclick="triggerOriginalDownload('${media.id}')" class="w-full py-3 rounded-xl ig-btn text-white text-xs font-bold">Download Exact Original</button>
-        ` : ''}
-      </main>
-    `;
-    return;
-  }
-
-  if (State.screen === 'download') {
-    const v = State.downloadVerification;
-    app.innerHTML = `
-      <main class="flex-1 p-6 flex flex-col justify-center space-y-4 pop-in">
-        <button onclick="State.screen='chat'; render();" class="inline-flex items-center gap-1 text-xs opacity-60 self-start">${Icons.back}<span>Back</span></button>
-        ${v?.status === 'verified' ? `
-          <div class="p-5 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 space-y-2.5">
-            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">✓ 100% SAME QUALITY VERIFIED</span>
-            <div class="text-sm font-bold">${escapeHTML(v.filename)}</div>
-            <div class="text-[11px] flex justify-between"><span>Exact Bytes:</span><span class="mono">${v.actualBytes.toLocaleString()} / ${v.expectedBytes.toLocaleString()}</span></div>
-            <div class="mono text-[10px] p-2 rounded-xl break-all ${dark ? 'bg-zinc-900' : 'bg-white'}">SHA256: ${v.actualHash}</div>
-          </div>
-        ` : `<div class="text-xs text-center opacity-60">Verifying file...</div>`}
-      </main>
-    `;
-    return;
-  }
-
-  if (State.screen === 'profile') {
-    const u = State.currentUser;
-    const myQrImg = renderMyQRCodeBox();
-    const scanned = State.scannedProfile;
-
-    app.innerHTML = `
-      <header class="safe-top glass-bar px-4 py-3 border-b flex items-center justify-between shrink-0 ${dark ? 'bg-black/90 border-zinc-800' : 'bg-white/90 border-zinc-200'}">
-        <span class="font-bold text-base">${escapeHTML(u.display_name)}</span>
-        <div class="flex items-center gap-2">
-          <button onclick="State.settingsOpen=true; render();" class="w-8 h-8 rounded-full flex items-center justify-center border ${dark ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200 bg-zinc-50'}">${Icons.settings}</button>
-          <button onclick="logoutUser()" class="text-xs font-bold text-rose-500 px-2">Log Out</button>
-        </div>
-      </header>
-
-      <main class="flex-1 overflow-y-auto p-4 space-y-4 pop-in">
-        <div class="flex items-center gap-4">
-          <div class="relative shrink-0">
-            ${renderAvatar(u, 'w-16 h-16 text-lg', true)}
-            <label class="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer ig-btn text-white">
-              DP
-              <input type="file" accept="image/*" class="hidden" onchange="handleMyAvatarUpload(this.files)" />
-            </label>
-          </div>
-          <div class="min-w-0">
-            <div class="text-base font-bold truncate">${escapeHTML(u.display_name)}</div>
-            <div class="text-xs mono opacity-70">${escapeHTML(u.phone_number || '')}</div>
-            <div class="text-xs opacity-60 truncate">${escapeHTML(u.bio || '100% Same Quality · Zero Loss')}</div>
-          </div>
-        </div>
-
-        <form onsubmit="handleMyProfileUpdate(event)" class="p-3.5 rounded-2xl border space-y-2.5 ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-          <div class="text-xs font-bold">Edit Profile</div>
-          <input id="my-edit-name" type="text" value="${escapeHTML(u.display_name || '')}" required class="w-full px-3 py-2 rounded-xl border text-xs ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200'}" />
-          <input id="my-edit-bio" type="text" value="${escapeHTML(u.bio || '')}" class="w-full px-3 py-2 rounded-xl border text-xs ${dark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200'}" />
-          <button type="submit" class="w-full py-2.5 rounded-xl ig-btn text-white text-xs font-bold">Save Changes</button>
-        </form>
-
-        <div class="p-4 rounded-2xl border text-center space-y-2.5 ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-          <div class="text-xs font-bold">My QR Code</div>
-          <div class="bg-white p-2.5 rounded-2xl inline-flex items-center justify-center mx-auto">
-            ${myQrImg || '<span class="text-xs text-zinc-400">QR unavailable</span>'}
-          </div>
-          <div class="text-[11px] mono opacity-70">${escapeHTML(u.phone_number || '')}</div>
-        </div>
-
-        <div class="p-3.5 rounded-2xl border space-y-2.5 ${dark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'}">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold">Scan QR</span>
-            ${State.scannerOpen
-              ? `<button onclick="stopQRScanner(); render();" class="px-3 py-1 rounded-lg bg-zinc-800 text-white text-xs font-semibold">Stop</button>`
-              : `<button onclick="startLiveQRScanner()" class="px-3 py-1 rounded-lg ig-btn text-white text-xs font-bold">Camera</button>`
+      if (postsChannel) await sb.removeChannel(postsChannel);
+      postsChannel = sb.channel("jamin-posts-realtime")
+        .on("postgres_changes", { event: "*", schema: "public", table: "jamin_posts" }, payload => {
+          if (payload.eventType === "INSERT") {
+            const p = payload.new;
+            if (!posts.some(existing => String(existing.id) === String(p.id))) {
+              posts.unshift(mapRemotePost(p));
+              saveState();
+              renderFeed();
+              renderExplore();
             }
-          </div>
-          ${State.scannerOpen ? `
-            <div class="space-y-2">
-              <div class="relative rounded-2xl overflow-hidden bg-black aspect-square max-h-60 mx-auto w-full">
-                <video id="qr-scanner-video" playsinline muted class="w-full h-full object-cover"></video>
+          } else if (payload.eventType === "UPDATE") {
+            const updated = payload.new;
+            const idx = posts.findIndex(item => String(item.id) === String(updated.id));
+            if (idx !== -1) {
+              posts[idx].likes = updated.likes;
+              posts[idx].comments = Array.isArray(updated.comments) ? updated.comments : [];
+              saveState();
+              renderFeed();
+            }
+          }
+        })
+        .subscribe();
+
+      if (msgsChannel) await sb.removeChannel(msgsChannel);
+      msgsChannel = sb.channel("jamin-messages-realtime")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "jamin_messages" }, payload => {
+          const msg = payload.new;
+          const chat = chatsData.find(c => c.room === msg.room);
+          if (chat) {
+            if (!chat.history.some(h => String(h.id) === String(msg.id))) {
+              chat.history.push({ id: msg.id, sender: msg.sender, text: msg.text });
+            }
+            chat.last = `${msg.sender}: ${msg.text}`;
+            chat.time = "NOW";
+            renderDMs();
+            if (document.getElementById("chatModal").classList.contains("active") && activeChatRoom === msg.room) {
+              renderChatMessages();
+            }
+          }
+        })
+        .subscribe();
+
+    } catch (e) {
+      alert("Supabase connection failed. URL aur Anon Key check karein.");
+    }
+  }
+
+  function openSupabaseModal() {
+    document.getElementById("sbUrlInput").value = SB_URL;
+    document.getElementById("sbKeyInput").value = SB_KEY;
+    document.getElementById("myHandleInput").value = myUsername;
+    document.getElementById("supabaseModal").classList.add("active");
+  }
+
+  function saveSupabaseConfig() {
+    SB_URL = document.getElementById("sbUrlInput").value.trim();
+    SB_KEY = document.getElementById("sbKeyInput").value.trim();
+    const handle = document.getElementById("myHandleInput").value.trim();
+    if (handle) myUsername = handle;
+
+    localStorage.setItem("jamin_sb_url", SB_URL);
+    localStorage.setItem("jamin_sb_key", SB_KEY);
+    localStorage.setItem("jamin_username", myUsername);
+
+    document.getElementById("supabaseModal").classList.remove("active");
+    initSupabase();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem("jamin_posts", JSON.stringify(posts.slice(0, 25)));
+    } catch (e) {}
+  }
+
+  function renderStories() {
+    document.getElementById("storiesBar").innerHTML = stories.map((s, i) => `
+      <div class="story" onclick="openStory(${i})">
+        <div class="story-ring ${s.seen ? 'seen' : ''}">
+          <img src="${s.avatar}" alt="${escapeHtml(s.name)}">
+          ${s.me ? '<div class="plus-badge">+</div>' : ''}
+        </div>
+        <span>${escapeHtml(s.name)}</span>
+      </div>
+    `).join("");
+  }
+
+  function filterFeed(type, btn) {
+    currentFilter = type;
+    document.querySelectorAll("#tab-home .pill").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    renderFeed();
+  }
+
+  function renderFeed() {
+    let list = posts;
+    if (currentFilter === "following") list = posts.filter(p => p.following);
+    if (currentFilter === "reposted") list = posts.filter(p => p.reposted);
+
+    document.getElementById("feedContainer").innerHTML = list.map(post => {
+      const idx = posts.findIndex(p => String(p.id) === String(post.id));
+      return `
+      <article class="post">
+        <div class="post-header">
+          <div class="post-user">
+            <img src="${post.avatar}" alt="">
+            <div>
+              <div class="username">${escapeHtml(post.username)} ${post.verified ? '<span class="verified">✔</span>' : ''}</div>
+              <div class="sub-meta">
+                ${post.location ? `<span>${escapeHtml(post.location)}</span>` : ''}
+                ${post.music ? `<span>• 🎵 ${escapeHtml(post.music)}</span>` : ''}
               </div>
-              <p class="text-[11px] opacity-65 text-center">${escapeHTML(State.scannerStatus)}</p>
             </div>
-          ` : ''}
-          <label class="w-full py-2 rounded-xl border text-xs font-semibold flex items-center justify-center cursor-pointer ${dark ? 'border-zinc-800 hover:bg-zinc-900' : 'border-zinc-200 hover:bg-zinc-100'}">
-            <span>Scan QR from Gallery</span>
-            <input type="file" accept="image/*" class="hidden" onchange="handleQRImageFile(this.files)" />
-          </label>
+          </div>
+          <button class="icon-btn">•••</button>
         </div>
 
-        ${scanned ? `
-          <div class="p-4 rounded-2xl border-2 border-pink-500 space-y-3 pop-in ${dark ? 'bg-zinc-900' : 'bg-white'}">
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] font-bold text-pink-500 uppercase">Scanned ID</span>
-              <button onclick="State.scannedProfile=null; render();" class="opacity-60">${Icons.close}</button>
-            </div>
-            <div class="flex items-center gap-3">
-              ${renderAvatar(scanned, 'w-11 h-11 text-xs', true)}
-              <div class="min-w-0">
-                <div class="text-sm font-bold truncate">${escapeHTML(scanned.display_name)}</div>
-                <div class="text-xs mono opacity-70">${escapeHTML(scanned.phone_number || '')}</div>
-              </div>
-            </div>
-            <button onclick="addContactAndOpenChat('${scanned.id}')" class="w-full py-2.5 rounded-xl ig-btn text-white text-xs font-bold">Message Now</button>
+        <div class="post-media" ondblclick="doubleTapLike(${idx})">
+          <img src="${post.image}" alt="Post">
+          <div class="big-heart" id="heart-${idx}">❤️</div>
+        </div>
+
+        <div class="post-actions">
+          <div class="left-actions">
+            <button class="action-item ${post.liked ? 'liked' : ''}" onclick="toggleLike(${idx})">
+              <svg width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+              <span>${post.likes.toLocaleString()}</span>
+            </button>
+            <button class="action-item" onclick="document.getElementById('c-in-${idx}').focus()">
+              <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+              </svg>
+              <span>${post.comments.length}</span>
+            </button>
+            <button class="action-item ${post.reposted ? 'reposted' : ''}" onclick="toggleRepost(${idx})">
+              <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <polyline points="17 1 21 5 17 9"></polyline>
+                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                <polyline points="7 23 3 19 7 15"></polyline>
+                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+              </svg>
+              <span>${post.reposts}</span>
+            </button>
           </div>
-        ` : ''}
+          <button class="icon-btn ${post.saved ? 'saved' : ''}" onclick="toggleSave(${idx})">
+            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </button>
+        </div>
 
-        <button onclick="logoutUser()" class="w-full py-3 rounded-xl border border-rose-500/40 text-rose-500 text-xs font-bold">Log Out</button>
-      </main>
-      ${renderSettingsSheet()}
-      ${renderIGBottomNav()}
-    `;
+        <div class="post-body">
+          <div class="caption"><strong>${escapeHtml(post.username)}</strong>${escapeHtml(post.caption)}</div>
+          <div class="comment-list">
+            ${post.comments.map(c => `<div class="comment-item"><strong>${escapeHtml(c.user)}</strong> ${escapeHtml(c.text)}</div>`).join("")}
+          </div>
+          <div class="add-comment">
+            <input type="text" id="c-in-${idx}" placeholder="Add a comment on Jamin..." onkeydown="if(event.key==='Enter') addComment(${idx})">
+            <button onclick="addComment(${idx})">Post</button>
+          </div>
+          <div class="time-ago">${post.time}</div>
+        </div>
+      </article>`;
+    }).join("");
+
+    renderProfilePosts("all");
   }
-}
 
-function restorePersistedSession() {
-  const saved = readPersistedSession();
-  if (!saved) return;
-  const savedKey10 = CryptoEngine.phoneKey10(saved.phone_number);
-  let found = State.localDB.users.find(u =>
-    (saved.userId && u.id === saved.userId) ||
-    (savedKey10 && CryptoEngine.phoneKey10(u.phone_number) === savedKey10)
-  );
-  if (!found && (saved.userId || savedKey10)) {
-    found = {
-      id: saved.userId || ('usr_' + savedKey10),
-      display_name: saved.phone_number || 'User',
-      phone_number: CryptoEngine.normalizePhone(saved.phone_number || ''),
-      bio: '100% Same Quality · Zero Loss',
-      nicknames: {},
-      is_online: true,
-      last_seen: Date.now(),
-      device: CryptoEngine.detectDevice(),
-      created_at: Date.now()
+  async function toggleLike(idx) {
+    if (!posts[idx]) return;
+    posts[idx].liked = !posts[idx].liked;
+    posts[idx].likes += posts[idx].liked ? 1 : -1;
+    saveState();
+    renderFeed();
+    if (sb && typeof posts[idx].id === "number") {
+      await sb.from("jamin_posts").update({ likes: posts[idx].likes }).eq("id", posts[idx].id);
+    }
+  }
+
+  function doubleTapLike(idx) {
+    if (posts[idx] && !posts[idx].liked) toggleLike(idx);
+    const h = document.getElementById(`heart-${idx}`);
+    if (h) {
+      h.classList.add("show");
+      setTimeout(() => h.classList.remove("show"), 650);
+    }
+  }
+
+  function toggleRepost(idx) {
+    if (!posts[idx]) return;
+    posts[idx].reposted = !posts[idx].reposted;
+    posts[idx].reposts += posts[idx].reposted ? 1 : -1;
+    saveState();
+    renderFeed();
+  }
+
+  function toggleSave(idx) {
+    if (!posts[idx]) return;
+    posts[idx].saved = !posts[idx].saved;
+    saveState();
+    renderFeed();
+  }
+
+  async function addComment(idx) {
+    const inp = document.getElementById(`c-in-${idx}`);
+    const val = inp ? inp.value.trim() : "";
+    if (!val || !posts[idx]) return;
+    posts[idx].comments.push({ user: myUsername, text: val });
+    saveState();
+    renderFeed();
+    if (sb && typeof posts[idx].id === "number") {
+      await sb.from("jamin_posts").update({ comments: posts[idx].comments }).eq("id", posts[idx].id);
+    }
+  }
+
+  function openStory(i) {
+    stories[i].seen = true;
+    renderStories();
+    const modal = document.getElementById("storyModal");
+    const fill = document.getElementById("storyBarFill");
+    document.getElementById("storyAvatar").src = stories[i].avatar;
+    document.getElementById("storyUser").textContent = stories[i].name;
+    document.getElementById("storyImage").src = stories[i].img;
+    modal.classList.add("active");
+    fill.style.transition = "none";
+    fill.style.width = "0%";
+    setTimeout(() => {
+      fill.style.transition = "width 3s linear";
+      fill.style.width = "100%";
+    }, 30);
+    clearTimeout(storyTimer);
+    storyTimer = setTimeout(closeStory, 3100);
+  }
+
+  function closeStory() {
+    clearTimeout(storyTimer);
+    document.getElementById("storyModal").classList.remove("active");
+  }
+
+  function renderReels() {
+    document.getElementById("reelsContainer").innerHTML = reelsData.map((r, i) => `
+      <div class="reel-card">
+        <img class="reel-bg" src="${r.bg}" alt="Reel">
+        <div class="reel-overlay">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <button class="icon-btn" onclick="switchTab('home')" style="font-size:20px;">←</button>
+              <strong style="font-size:18px;">Jamin Reels</strong>
+            </div>
+            <button class="icon-btn" onclick="openCreateModal()">📷</button>
+          </div>
+          <div class="reel-bottom">
+            <div class="reel-info">
+              <div class="reel-user">
+                <img src="${r.avatar}" alt="">
+                <strong>${r.user}</strong>
+                <button class="follow-chip" onclick="this.textContent = this.textContent==='Follow'?'Following':'Follow'">Follow</button>
+              </div>
+              <div style="font-size:13.5px; line-height:1.35;">${r.desc}</div>
+              <div class="audio-pill">🎵 <span>${r.audio}</span></div>
+            </div>
+            <div class="reel-side">
+              <button class="reel-side-btn" onclick="toggleReelLike(${i})">
+                <span style="font-size:22px;">${r.liked ? '❤️' : '🤍'}</span>
+                <span>${r.likes.toLocaleString()}</span>
+              </button>
+              <button class="reel-side-btn"><span style="font-size:20px;">💬</span><span>${r.comments}</span></button>
+              <button class="reel-side-btn"><span style="font-size:20px;">🔁</span><span>Repost</span></button>
+              <button class="reel-side-btn"><span style="font-size:20px;">✈️</span><span>Share</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function toggleReelLike(i) {
+    reelsData[i].liked = !reelsData[i].liked;
+    reelsData[i].likes += reelsData[i].liked ? 1 : -1;
+    renderReels();
+  }
+
+  function renderDMs(filter = "") {
+    document.getElementById("notesRow").innerHTML = `
+      <div class="note-item">
+        <div class="note-bubble">Drop a note...</div>
+        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200" alt="">
+        <span>Your note</span>
+      </div>
+    ` + chatsData.map(c => `
+      <div class="note-item">
+        <div class="note-bubble">${escapeHtml(c.note)}</div>
+        <img src="${c.avatar}" alt="">
+        <span>${escapeHtml(c.name)}</span>
+      </div>
+    `).join("");
+
+    const filtered = chatsData.filter(c => c.name.toLowerCase().includes(filter.toLowerCase()));
+    document.getElementById("chatList").innerHTML = filtered.map(c => `
+      <div class="chat-row" onclick="openChatByRoom('${c.room}')">
+        <div class="chat-left">
+          <img src="${c.avatar}" alt="">
+          <div>
+            <div style="font-weight:600; font-size:14px;">${escapeHtml(c.name)}</div>
+            <div style="font-size:12.5px; color:var(--muted);">${escapeHtml(c.last)} • ${c.time}</div>
+          </div>
+        </div>
+        <span style="color:var(--muted); font-size:18px;">📷</span>
+      </div>
+    `).join("");
+  }
+
+  function filterChats(val) { renderDMs(val); }
+
+  async function syncRoomMessages(room) {
+    if (!sb) return;
+    const chat = chatsData.find(c => c.room === room);
+    if (!chat) return;
+    const { data, error } = await sb
+      .from("jamin_messages")
+      .select("*")
+      .eq("room", room)
+      .order("created_at", { ascending: true })
+      .limit(50);
+
+    if (!error && data && data.length > 0) {
+      chat.history = data.map(m => ({ id: m.id, sender: m.sender, text: m.text }));
+      const lastMsg = data[data.length - 1];
+      chat.last = `${lastMsg.sender}: ${lastMsg.text}`;
+      renderChatMessages();
+      renderDMs();
+    }
+  }
+
+  async function openChatByRoom(room) {
+    activeChatRoom = room;
+    const chat = chatsData.find(c => c.room === room) || chatsData[0];
+    document.getElementById("chatUserImg").src = chat.avatar;
+    document.getElementById("chatUserName").textContent = chat.name;
+    document.getElementById("chatModal").classList.add("active");
+
+    await syncRoomMessages(room);
+    renderChatMessages();
+
+    clearInterval(chatPollInterval);
+    chatPollInterval = setInterval(() => {
+      if (document.getElementById("chatModal").classList.contains("active")) {
+        syncRoomMessages(activeChatRoom);
+      }
+    }, 4000);
+  }
+
+  function closeChat() {
+    clearInterval(chatPollInterval);
+    document.getElementById("chatModal").classList.remove("active");
+  }
+
+  function renderChatMessages() {
+    const chat = chatsData.find(c => c.room === activeChatRoom) || chatsData[0];
+    const box = document.getElementById("chatMessages");
+    box.innerHTML = chat.history.map(m => {
+      const isMe = m.sender === myUsername;
+      return `
+        <div class="msg-wrap ${isMe ? 'me' : 'them'}">
+          <span class="msg-sender">${escapeHtml(m.sender)}</span>
+          <div class="msg ${isMe ? 'me' : 'them'}">${escapeHtml(m.text)}</div>
+        </div>
+      `;
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendChatMsg() {
+    const inp = document.getElementById("chatTextInput");
+    const txt = inp.value.trim();
+    if (!txt) return;
+    inp.value = "";
+
+    const chat = chatsData.find(c => c.room === activeChatRoom) || chatsData[0];
+    if (sb) {
+      const { data, error } = await sb
+        .from("jamin_messages")
+        .insert([{ room: chat.room, sender: myUsername, text: txt }])
+        .select();
+
+      if (!error && data && data[0]) {
+        const inserted = data[0];
+        if (!chat.history.some(h => String(h.id) === String(inserted.id))) {
+          chat.history.push({ id: inserted.id, sender: inserted.sender, text: inserted.text });
+        }
+        chat.last = `${inserted.sender}: ${inserted.text}`;
+        chat.time = "NOW";
+        renderChatMessages();
+        renderDMs();
+      }
+    } else {
+      chat.history.push({ id: "local-" + Date.now(), sender: myUsername, text: txt });
+      chat.last = "You: " + txt;
+      renderChatMessages();
+      renderDMs();
+    }
+  }
+
+  function renderExplore(filter = "") {
+    const imgs = posts.filter(p =>
+      p.username.toLowerCase().includes(filter.toLowerCase()) ||
+      p.caption.toLowerCase().includes(filter.toLowerCase())
+    );
+    document.getElementById("exploreGrid").innerHTML = imgs.concat(imgs).map(p => `
+      <img src="${p.image}" alt="Explore" onclick="switchTab('home')">
+    `).join("");
+  }
+
+  function filterExplore(val) { renderExplore(val); }
+
+  function renderProfilePosts(mode, btn) {
+    if (btn) {
+      document.querySelectorAll("#tab-profile .pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+    }
+    const list = mode === "saved" ? posts.filter(p => p.saved) : posts;
+    document.getElementById("statPosts").textContent = posts.length;
+    document.getElementById("profileGrid").innerHTML = list.map(p => `<img src="${p.image}" alt="">`).join("");
+  }
+
+  function openCreateModal() { document.getElementById("createModal").classList.add("active"); }
+  function closeCreateModal() { document.getElementById("createModal").classList.remove("active"); }
+
+  function compressImageFile(file, maxWidth = 1080) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function createPost() {
+    const btn = document.getElementById("sharePostBtn");
+    btn.textContent = "Sharing...";
+    btn.disabled = true;
+
+    const fileInput = document.getElementById("postFileInput");
+    const urlInput = document.getElementById("postUrlInput").value.trim();
+    const loc = document.getElementById("postLocInput").value.trim() || "India";
+    const music = document.getElementById("postMusicInput").value.trim() || `Original Audio • ${myUsername}`;
+    const caption = document.getElementById("postCapInput").value.trim() || "Shared on Jamin ✨";
+
+    const finalize = async (imgSrc) => {
+      if (sb) {
+        const { data, error } = await sb.from("jamin_posts").insert([{
+          username: myUsername,
+          location: loc,
+          music,
+          avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200",
+          image: imgSrc,
+          caption,
+          likes: 1,
+          comments: []
+        }]).select();
+
+        if (!error && data && data[0] && !posts.some(p => String(p.id) === String(data[0].id))) {
+          posts.unshift(mapRemotePost(data[0]));
+          saveState();
+          renderFeed();
+          renderExplore();
+        }
+      } else {
+        posts.unshift({
+          id: "local-" + Date.now(),
+          username: myUsername,
+          verified: true,
+          location: loc,
+          music,
+          avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200",
+          image: imgSrc,
+          likes: 1,
+          reposts: 0,
+          liked: true,
+          reposted: false,
+          saved: false,
+          following: true,
+          caption,
+          time: "JUST NOW",
+          comments: []
+        });
+        saveState();
+        renderFeed();
+        renderExplore();
+      }
+
+      document.getElementById("postFileInput").value = "";
+      document.getElementById("postUrlInput").value = "";
+      document.getElementById("postCapInput").value = "";
+      btn.textContent = "Share to Jamin";
+      btn.disabled = false;
+      closeCreateModal();
+      switchTab("home");
     };
-    State.localDB.users.push(found);
-  }
-  if (found) {
-    found.phone_number = CryptoEngine.normalizePhone(found.phone_number);
-    found.nicknames = found.nicknames || {};
-    found.is_online = true;
-    found.last_seen = Date.now();
-    saveLocalDB();
-    persistActiveSession(found);
-    RelaySync.publishProfile(found);
-    State.currentUser = found;
-    State.screen = 'feed';
-    startBackgroundSyncLoop();
-    pullIncomingCrossDeviceMessages(true);
-    if (State.supabase) syncCloudDataForUser(found.id).then(render);
-  }
-}
 
-window.addEventListener('visibilitychange', () => {
-  if (!State.currentUser) return;
-  persistActiveSession(State.currentUser);
-  if (document.visibilityState === 'visible') {
-    pullIncomingCrossDeviceMessages(true);
+    if (fileInput.files && fileInput.files[0]) {
+      compressImageFile(fileInput.files[0]).then(finalize);
+    } else {
+      finalize(urlInput || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=900");
+    }
   }
-});
 
-window.addEventListener('pagehide', () => {
-  if (State.currentUser) persistActiveSession(State.currentUser);
-});
+  function openEditProfile() {
+    document.getElementById("editProfileModal").classList.add("active");
+  }
 
-(function bootstrap() {
-  initLocalDB();
-  initSupabaseClient();
-  restorePersistedSession();
-  render();
-})();
+  function saveProfile() {
+    const name = document.getElementById("editNameInput").value.trim();
+    const bio = document.getElementById("editBioInput").value.trim();
+    if (name) {
+      myUsername = name;
+      localStorage.setItem("jamin_username", myUsername);
+      document.getElementById("profileDisplayName").innerHTML = `${escapeHtml(name)} <span class="verified">✔</span>`;
+    }
+    if (bio) document.getElementById("profileBioText").innerText = bio;
+    document.getElementById("editProfileModal").classList.remove("active");
+  }
+
+  function switchTab(tab) {
+    ["home", "reels", "dms", "search", "profile"].forEach(t => {
+      document.getElementById(`tab-${t}`).style.display = t === tab ? "block" : "none";
+    });
+    document.getElementById("mainTopbar").style.display = tab === "reels" ? "none" : "flex";
+    document.getElementById("navAvatar").classList.toggle("active", tab === "profile");
+  }
+
+  renderStories();
+  renderFeed();
+  renderReels();
+  renderDMs();
+  renderExplore();
+  initSupabase();
 </script>
 </body>
 </html>
