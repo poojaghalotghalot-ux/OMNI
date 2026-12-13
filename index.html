@@ -4,1678 +4,1023 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#FFFFFF" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>Jamin — 100% Original Quality Gmail File Transfer Studio</title>
-
-  <!-- Tailwind CSS -->
+  <title>Jamin — Simple Free Original-Quality File Transfer</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- EmailJS Browser SDK v4 -->
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-  <!-- Supabase JS v2 (Optional Custom Cloud Bucket) -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- Google Fonts: Inter & Grand Hotel -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Grand+Hotel&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-
+  <link href="https://fonts.googleapis.com/css2?family=Grand+Hotel&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'sans-serif'],
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
             logo: ['"Grand Hotel"', 'cursive'],
-            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
           },
           colors: {
-            pureWhite: '#FFFFFF',
-            cardSurface: '#FAFAFA',
-            subtleFill: '#F4F4F5',
-            crispBorder: '#E4E4E7',
-            deepInk: '#09090B',
-            mutedSlate: '#64748B',
-            studioBlue: '#2563EB',
-            studioBlueHover: '#1D4ED8',
-            rawGreen: '#16A34A',
-            amberWarn: '#D97706',
+            canvas: '#F6F7FB',
+            card: '#FFFFFF',
+            ink: '#0F172A',
+            muted: '#64748B',
+            line: '#E2E8F0',
+            brand: '#2563EB',
+            brandHover: '#1D4ED8',
+            ok: '#16A34A',
           },
           boxShadow: {
-            'studio': '0 16px 40px -12px rgba(9, 9, 11, 0.06), 0 2px 8px -2px rgba(9, 9, 11, 0.03)',
-            'sheet': '0 -12px 40px -8px rgba(9, 9, 11, 0.14)',
+            float: '0 24px 60px -15px rgba(15, 23, 42, 0.12), 0 4px 16px -4px rgba(15, 23, 42, 0.05)',
           }
         }
       }
     };
   </script>
-
   <style>
-    /* ==========================================================================
-       JAMIN PURE-WHITE STUDIO DESIGN SYSTEM & TOUCH OPTIMIZATIONS
-       ========================================================================== */
-    :root {
-      --bg-canvas: #FFFFFF;
-      --bg-surface: #FAFAFA;
-      --border-hairline: #E4E4E7;
-      --ink-primary: #09090B;
-      --ink-secondary: #64748B;
-      --accent-blue: #2563EB;
-      --accent-green: #16A34A;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0;
       padding: 0;
       min-height: 100%;
-      width: 100%;
-      background-color: var(--bg-canvas);
-      color: var(--ink-primary);
+      background-color: #F6F7FB;
+      color: #0F172A;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      overscroll-behavior-y: none;
       -webkit-font-smoothing: antialiased;
     }
-
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
-    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
-
-    .dropzone-hover {
+    .drop-active {
       border-color: #2563EB !important;
       background-color: #EFF6FF !important;
-      transform: scale(1.008);
     }
-
-    @keyframes enterSlideUp {
-      from { opacity: 0; transform: translateY(14px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-enter {
-      animation: enterSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.88); }
-    }
-    .dot-pulse {
-      animation: pulseDot 1.8s infinite ease-in-out;
-    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="bg-pureWhite text-deepInk selection:bg-studioBlue/15 selection:text-studioBlue">
+<body class="min-h-screen bg-canvas text-ink flex flex-col">
 
-  <!-- ==================== FLOATING TOAST NOTIFICATION STACK ==================== -->
-  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center gap-2 pointer-events-none w-[92%] max-w-sm"></div>
+  <!-- Toast Banner -->
+  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 w-[92%] max-w-sm pointer-events-none"></div>
 
-  <!-- ==================== LOCAL FILE:// PROTOCOL WARNING BANNER ==================== -->
-  <div id="file-protocol-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-center">
-    <p class="text-[11px] font-semibold text-amber-900 leading-snug">
-      Running from local <code class="font-mono bg-amber-100 px-1 rounded">file://</code> storage. Direct cloud file links in Gmail still work on any phone, and hosting on <strong>GitHub Pages / Vercel</strong> enables the full Receiver Portal URL!
-    </p>
-  </div>
-
-  <!-- ==================== MAIN PURE-WHITE STUDIO SHELL ==================== -->
-  <div class="min-h-screen w-full max-w-[540px] mx-auto bg-pureWhite sm:border-x sm:border-crispBorder flex flex-col justify-between">
-
-    <!-- ==================== STICKY TOP STUDIO HEADER ==================== -->
-    <header class="pt-safe sticky top-0 z-40 bg-pureWhite/95 backdrop-blur-md border-b border-crispBorder px-4 sm:px-5 h-16 flex items-center justify-between">
-      <!-- Brand Identity -->
-      <div class="flex items-center gap-2.5 cursor-pointer select-none" onclick="switchToSenderMode()">
-        <div class="w-9 h-9 rounded-xl bg-studioBlue text-white flex items-center justify-center shadow-xs">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
-          </svg>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="font-logo text-[31px] leading-none text-deepInk">Jamin</span>
-          <span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-rawGreen text-[10px] font-extrabold tracking-wide uppercase">
-            100% RAW
-          </span>
-        </div>
+  <!-- Top Minimal Bar -->
+  <header class="w-full bg-card/90 backdrop-blur border-b border-line px-4 sm:px-6 h-16 flex items-center justify-between sticky top-0 z-30">
+    <button type="button" onclick="showSenderView()" class="flex items-center gap-2.5 text-left group">
+      <div class="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center shadow-sm group-hover:bg-brandHover transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+        </svg>
       </div>
+      <span class="font-logo text-3xl leading-none text-ink">Jamin</span>
+      <span class="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-ok text-[11px] font-bold">
+        100% Original Quality
+      </span>
+    </button>
 
-      <!-- Header Utility Actions -->
-      <div class="flex items-center gap-1.5">
-        <!-- Diagnostics Button -->
-        <button type="button" onclick="openModal('diagnostics-modal'); runSystemDiagnostics();"
-                class="w-9 h-9 rounded-xl bg-cardSurface hover:bg-subtleFill border border-crispBorder flex items-center justify-center text-deepInk transition active:scale-95"
-                title="System & Connection Health Diagnostics">
-          <svg class="w-4 h-4 text-rawGreen" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-          </svg>
-        </button>
-
-        <!-- Transfer History Button -->
-        <button type="button" onclick="openModal('history-modal'); renderHistoryModal();"
-                class="w-9 h-9 rounded-xl bg-cardSurface hover:bg-subtleFill border border-crispBorder flex items-center justify-center text-deepInk transition active:scale-95"
-                title="Transfer History">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        </button>
-
-        <!-- EmailJS & Cloud Storage Settings Button -->
-        <button type="button" onclick="openModal('settings-modal')"
-                class="px-2.5 h-9 rounded-xl bg-cardSurface hover:bg-subtleFill border border-crispBorder flex items-center gap-1.5 text-deepInk transition active:scale-95"
-                title="EmailJS & Cloud Storage Setup">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          <span class="text-[11px] font-bold hidden sm:inline">Setup</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- ==================== MAIN WORKSPACE AREA ==================== -->
-    <main class="flex-1 px-4 py-5 space-y-5">
-
-      <!-- =========================================================================
-           VIEW 1: ZERO-SIGNUP RECEIVER PORTAL (OPENED FROM #dl=... OR ?dl=...)
-           ========================================================================= -->
-      <section id="receiver-portal-view" class="hidden space-y-4 animate-enter">
-        <div class="bg-cardSurface border border-crispBorder rounded-3xl p-5 shadow-studio space-y-4">
-          <!-- Top Verification Strip -->
-          <div class="flex items-center justify-between gap-2">
-            <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-rawGreen text-[11px] font-extrabold inline-flex items-center gap-1.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-rawGreen dot-pulse"></span>
-              <span>100% Bit-Exact Original Quality</span>
-            </span>
-            <button type="button" onclick="switchToSenderMode()" class="text-xs font-bold text-studioBlue hover:underline">
-              Send Files →
-            </button>
-          </div>
-
-          <!-- Sender & Recipient Metadata Card -->
-          <div class="p-4 rounded-2xl bg-pureWhite border border-crispBorder space-y-1">
-            <p class="text-[10px] font-extrabold uppercase tracking-wider text-mutedSlate">Original Transfer From</p>
-            <p id="rcv-from-email" class="text-sm font-extrabold text-deepInk break-all">sender@gmail.com</p>
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-mutedSlate">
-              <span id="rcv-to-email">To: recipient@gmail.com</span>
-              <span id="rcv-timestamp" class="font-mono">Just now</span>
-            </div>
-            <p id="rcv-message-box" class="hidden mt-2.5 pt-2.5 border-t border-crispBorder text-xs text-deepInk leading-relaxed"></p>
-          </div>
-
-          <!-- Optional PIN Unlock Gate (If Sender Enabled AES-GCM PIN Protection) -->
-          <div id="rcv-pin-gate" class="hidden p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
-            <div class="flex items-center gap-2">
-              <span class="text-base">🔒</span>
-              <div>
-                <p class="text-xs font-extrabold text-deepInk">PIN-Protected Transfer</p>
-                <p class="text-[11px] text-mutedSlate">Enter the 4-digit PIN shared by the sender to unlock downloads</p>
-              </div>
-            </div>
-            <div class="flex gap-2">
-              <input id="rcv-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="Enter PIN"
-                     class="flex-1 px-3.5 py-2.5 rounded-xl bg-pureWhite border border-crispBorder text-sm font-mono font-bold tracking-widest focus:outline-none focus:border-studioBlue" />
-              <button type="button" onclick="unlockProtectedTransfer()"
-                      class="px-4 py-2.5 rounded-xl bg-deepInk text-white text-xs font-extrabold">
-                Unlock
-              </button>
-            </div>
-            <p id="rcv-pin-error" class="hidden text-[11px] font-bold text-red-600">Incorrect PIN. Please check with the sender.</p>
-          </div>
-
-          <!-- Receiver File Cards List -->
-          <div id="rcv-files-list" class="space-y-3"></div>
-
-          <!-- Primary Save All CTA -->
-          <button id="rcv-download-all-btn" type="button" onclick="downloadAllReceiverFiles()"
-                  class="w-full py-4 rounded-2xl bg-studioBlue hover:bg-studioBlueHover active:scale-[0.99] transition text-white font-extrabold text-sm shadow-lg shadow-studioBlue/25 flex items-center justify-center gap-2">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-            </svg>
-            <span>↓ Save 100% Original Quality to Device</span>
-          </button>
-
-          <!-- iOS Photos Save Helper Tip -->
-          <p class="text-[11px] text-center text-mutedSlate leading-relaxed">
-            <strong>iPhone Tip:</strong> After tapping Save, tap the Share icon <span class="font-mono bg-subtleFill px-1 rounded">↑</span> → <strong>Save Image / Save Video</strong> to store directly in Apple Photos with zero quality loss.
-          </p>
-        </div>
-      </section>
-
-      <!-- =========================================================================
-           VIEW 2: SENDER WORKSPACE (ZERO SIGNUP / PURE WHITE STUDIO)
-           ========================================================================= -->
-      <section id="sender-studio-view" class="space-y-4">
-
-        <!-- Main Transfer Card -->
-        <div class="bg-cardSurface border border-crispBorder rounded-3xl p-5 shadow-studio space-y-4">
-
-          <!-- Header Status Row -->
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h1 class="text-[17px] font-extrabold text-deepInk tracking-tight">Direct Gmail Lossless Transfer</h1>
-              <p class="text-xs text-mutedSlate mt-0.5">iPhone ↔ Android • Zero signup • 0% compression</p>
-            </div>
-            <button type="button" onclick="openModal('settings-modal')" id="engine-status-badge"
-                    class="px-2.5 py-1 rounded-full bg-pureWhite hover:bg-subtleFill border border-crispBorder text-[10px] font-extrabold text-deepInk inline-flex items-center gap-1.5 transition shrink-0">
-              <span id="engine-status-dot" class="w-1.5 h-1.5 rounded-full bg-studioBlue"></span>
-              <span id="engine-status-text">Gmail Ready</span>
-            </button>
-          </div>
-
-          <!-- STEP 1: YOUR GMAIL (SENDER) -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
-              <label for="input-sender-gmail" class="text-xs font-bold text-deepInk flex items-center gap-1.5">
-                <span class="w-4 h-4 rounded-full bg-deepInk text-white text-[10px] font-extrabold inline-flex items-center justify-center">1</span>
-                <span>Your Gmail <span class="font-normal text-mutedSlate">(Apni Gmail)</span></span>
-              </label>
-              <span class="text-[10px] font-medium text-mutedSlate">Remembered locally</span>
-            </div>
-            <input id="input-sender-gmail" type="email" inputmode="email" autocomplete="email"
-                   placeholder="yourname@gmail.com"
-                   oninput="onSenderGmailInput(this.value)"
-                   class="w-full px-3.5 py-3 rounded-2xl bg-pureWhite border border-crispBorder focus:border-studioBlue focus:ring-2 focus:ring-studioBlue/15 text-sm font-medium text-deepInk placeholder-slate-400 focus:outline-none transition" />
-            <p id="err-sender-gmail" class="hidden text-[11px] font-semibold text-red-600">Please enter a valid sender Gmail address.</p>
-          </div>
-
-          <!-- STEP 2: SEND TO GMAIL (RECIPIENT) -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
-              <label for="input-recipient-gmail" class="text-xs font-bold text-deepInk flex items-center gap-1.5">
-                <span class="w-4 h-4 rounded-full bg-deepInk text-white text-[10px] font-extrabold inline-flex items-center justify-center">2</span>
-                <span>Send To Gmail <span class="font-normal text-mutedSlate">(Jisse bhejni hai)</span></span>
-              </label>
-              <span class="text-[10px] font-semibold text-rawGreen">No login needed by receiver</span>
-            </div>
-            <input id="input-recipient-gmail" type="email" inputmode="email" autocomplete="email"
-                   placeholder="friend@gmail.com"
-                   oninput="validateEmailInput('input-recipient-gmail', 'err-recipient-gmail')"
-                   class="w-full px-3.5 py-3 rounded-2xl bg-pureWhite border border-crispBorder focus:border-studioBlue focus:ring-2 focus:ring-studioBlue/15 text-sm font-medium text-deepInk placeholder-slate-400 focus:outline-none transition" />
-            <p id="err-recipient-gmail" class="hidden text-[11px] font-semibold text-red-600">Please enter a valid recipient Gmail address.</p>
-
-            <!-- Quick-Tap Recent Recipient Chips -->
-            <div id="recent-gmail-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5"></div>
-          </div>
-
-          <!-- STEP 3: SELECT ORIGINAL FILES (accept="*/*" prevents iOS Safari HEIC/MOV transcoding) -->
-          <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-deepInk flex items-center gap-1.5">
-                <span class="w-4 h-4 rounded-full bg-deepInk text-white text-[10px] font-extrabold inline-flex items-center justify-center">3</span>
-                <span>Select Original Files</span>
-              </span>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="toggleDirectUrlDrawer()"
-                        class="text-[11px] font-bold text-studioBlue hover:underline">
-                  + Direct URLs
-                </button>
-                <span class="text-[10px] font-bold text-mutedSlate hidden sm:inline">HEIC • MOV • MP4 • RAW • APK</span>
-              </div>
-            </div>
-
-            <!-- Optional Direct URLs Helper Drawer (Load Pre-Hosted HTTPS File URLs Without Upload) -->
-            <div id="direct-url-drawer" class="hidden p-3 rounded-2xl bg-pureWhite border border-crispBorder space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-deepInk">Attach Pre-Hosted HTTPS File URLs (One Per Line)</span>
-                <button type="button" onclick="toggleDirectUrlDrawer()" class="text-[11px] font-bold text-mutedSlate hover:text-deepInk">Hide</button>
-              </div>
-              <textarea id="direct-url-textarea" rows="3"
-                        placeholder="https://example.com/photo-original.heic | Photo.HEIC&#10;https://example.com/video-4k.mp4"
-                        class="w-full p-2.5 rounded-xl bg-cardSurface border border-crispBorder focus:border-studioBlue text-[11px] font-mono text-deepInk focus:outline-none"></textarea>
-              <div class="flex justify-end gap-2">
-                <button type="button" onclick="attachDirectUrlsToQueue()"
-                        class="px-3 py-1.5 rounded-xl bg-deepInk text-white text-[11px] font-bold">
-                  Add URLs to Queue
-                </button>
-              </div>
-            </div>
-
-            <!-- Drag & Drop / Tap Picker Zone -->
-            <div id="raw-dropzone"
-                 ondragover="handleDropzoneDragOver(event)"
-                 ondragleave="handleDropzoneDragLeave(event)"
-                 ondrop="handleDropzoneDrop(event)"
-                 class="rounded-2xl bg-pureWhite border-2 border-dashed border-crispBorder hover:border-studioBlue transition p-4 text-center">
-
-              <!-- CRITICAL: accept="*/*" and NO capture attribute ensures iOS/Android picks 100% untouched original file -->
-              <input id="raw-file-input" type="file" multiple accept="*/*" class="hidden" onchange="handleFileInputChange(event)" />
-
-              <label for="raw-file-input" class="cursor-pointer flex flex-col items-center justify-center py-2">
-                <div class="w-12 h-12 rounded-2xl bg-blue-50 text-studioBlue flex items-center justify-center mb-2.5">
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-                  </svg>
-                </div>
-                <span class="text-xs font-extrabold text-deepInk">Tap to Select Photos, 4K Videos, or Files</span>
-                <span class="text-[11px] text-mutedSlate mt-0.5">SHA-256 verified bit-exact binary • Zero resolution drop</span>
-              </label>
-            </div>
-
-            <!-- Queued Original Files List -->
-            <div id="file-queue-section" class="hidden space-y-2 pt-1">
-              <div class="flex items-center justify-between">
-                <span id="file-queue-summary" class="text-xs font-bold text-deepInk">0 files selected</span>
-                <button type="button" onclick="clearAllQueuedFiles()" class="text-[11px] font-bold text-red-600 hover:underline">
-                  Clear all
-                </button>
-              </div>
-          <!-- Optional Note + Optional Transfer Title + Optional AES-GCM PIN Lock -->
-          <div class="space-y-2.5 pt-0.5">
-            <input id="input-transfer-title" type="text" maxlength="100"
-                   placeholder="Optional transfer title (e.g. Goa Trip 4K RAW Pack)"
-                   class="w-full px-3.5 py-2.5 rounded-2xl bg-pureWhite border border-crispBorder focus:border-studioBlue text-xs text-deepInk placeholder-slate-400 focus:outline-none transition" />
-
-            <input id="input-transfer-note" type="text" maxlength="240"
-                   placeholder="Optional note (e.g. Original 4K iPhone Videos & Photos)"
-                   class="w-full px-3.5 py-2.5 rounded-2xl bg-pureWhite border border-crispBorder focus:border-studioBlue text-xs text-deepInk placeholder-slate-400 focus:outline-none transition" />
-
-            <!-- Optional AES-GCM PIN Lock -->
-            <div class="flex items-center justify-between px-3 py-2 rounded-2xl bg-pureWhite border border-crispBorder">
-              <div class="flex items-center gap-2">
-                <span class="text-xs">🔒</span>
-                <span class="text-[11px] font-bold text-deepInk">AES-GCM PIN Lock <span class="font-normal text-mutedSlate">(Optional)</span></span>
-              </div>
-              <div class="flex items-center gap-2">
-                <input id="input-transfer-pin" type="text" inputmode="numeric" maxlength="8" placeholder="e.g. 2580"
-                       class="w-24 px-2.5 py-1 rounded-lg bg-cardSurface border border-crispBorder text-xs font-mono font-bold text-center text-deepInk focus:outline-none focus:border-studioBlue" />
-              </div>
-            </div>
-          </div>
-
-          <!-- PRIMARY SEND CTA BUTTON -->
-          <button id="btn-start-transfer" type="button" onclick="startLosslessGmailTransfer()"
-                  class="w-full py-4 rounded-2xl bg-studioBlue hover:bg-studioBlueHover active:scale-[0.99] transition text-white font-extrabold text-sm shadow-lg shadow-studioBlue/25 flex items-center justify-center gap-2">
-            <span>Send Original Files to Gmail →</span>
-          </button>
-        </div>
-
-        <!-- ==================== LIVE MULTI-MIRROR XHR UPLOAD PROGRESS CARD ==================== -->
-        <div id="upload-progress-panel" class="hidden bg-cardSurface border border-crispBorder rounded-3xl p-5 shadow-studio space-y-3 animate-enter">
-          <div class="flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <p id="progress-mirror-label" class="text-[10px] font-extrabold uppercase tracking-wider text-studioBlue">
-                Uploading Raw Binary (0% Compression)
-              </p>
-              <p id="progress-filename-label" class="text-xs font-bold text-deepInk mt-0.5 truncate">Preparing file...</p>
-            </div>
-            <span id="progress-percent-label" class="text-xl font-black text-deepInk shrink-0">0%</span>
-          </div>
-
-          <div class="w-full h-2.5 rounded-full bg-pureWhite border border-crispBorder overflow-hidden">
-            <div id="progress-bar-fill" class="h-full bg-studioBlue rounded-full transition-all duration-150" style="width: 0%"></div>
-          </div>
-
-          <div class="flex items-center justify-between text-[11px] font-medium text-mutedSlate">
-            <span id="progress-bytes-label">0 MB / 0 MB</span>
-            <span id="progress-speed-label">0.0 MB/s • Bit-Exact</span>
-          </div>
-        </div>
-
-        <!-- ==================== DELIVERY RECEIPT & ONE-TAP GMAIL DISPATCH CARD ==================== -->
-        <div id="delivery-receipt-panel" class="hidden bg-cardSurface border-2 border-emerald-200 rounded-3xl p-5 shadow-studio space-y-4 animate-enter">
-          <div class="flex items-start gap-3">
-            <div class="w-11 h-11 rounded-2xl bg-rawGreen text-white flex items-center justify-center shrink-0">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-              </svg>
-            </div>
-            <div class="min-w-0">
-              <span id="receipt-status-pill" class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-rawGreen text-[10px] font-extrabold">
-                100% Original Links Ready
-              </span>
-              <h2 id="receipt-title-heading" class="text-sm font-extrabold text-deepInk mt-1 break-all">
-                Ready for friend@gmail.com
-              </h2>
-              <p id="receipt-subtitle-text" class="text-[11px] text-mutedSlate mt-0.5">
-          <!-- Direct Gmail Action Callout -->
-          <div id="gmail-direct-callout" class="p-3.5 rounded-2xl bg-pureWhite border border-crispBorder space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-deepInk">Deliver Straight to Receiver's Gmail</span>
-              <span id="emailjs-delivery-tag" class="text-[10px] font-bold text-studioBlue">1-Tap Gmail</span>
-            </div>
-            <p id="emailjs-status-detail" class="text-[11px] text-mutedSlate leading-snug"></p>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <a id="btn-open-gmail-compose" href="#" target="_blank" rel="noopener"
-                 class="py-3 px-3 rounded-xl bg-studioBlue hover:bg-studioBlueHover text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition">
-                <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-                </svg>
-                <span>Gmail Web</span>
-              </a>
-              <a id="btn-open-gmail-mailto" href="#"
-                 class="py-3 px-3 rounded-xl bg-cardSurface hover:bg-subtleFill border border-crispBorder text-xs font-extrabold text-deepInk flex items-center justify-center gap-1.5 transition">
-                <span>Gmail / Mail App</span>
-              </a>
-              <button type="button" onclick="shareViaSystemSheet()"
-                      class="py-3 px-3 rounded-xl bg-cardSurface hover:bg-subtleFill border border-crispBorder text-xs font-extrabold text-deepInk flex items-center justify-center gap-1.5 transition">
-                <span>Share Link</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Individual File Receipts with SHA-256 & 1-Click Save -->
-          <div id="receipt-files-container" class="space-y-2"></div>
-
-          <!-- Shareable Receiver Portal URL Box -->
-          <div class="space-y-1">
-            <label class="text-[10px] font-extrabold uppercase tracking-wider text-mutedSlate">Jamin Receiver Portal Link (No Signup Required)</label>
-            <div class="p-2.5 rounded-2xl bg-pureWhite border border-crispBorder flex items-center justify-between gap-2">
-              <input id="receipt-portal-url" type="text" readonly class="w-full bg-transparent text-[11px] font-mono text-deepInk focus:outline-none" />
-              <button type="button" onclick="copyPortalUrl()"
-                      class="px-3 py-1.5 rounded-xl bg-deepInk hover:bg-slate-800 text-white text-xs font-bold shrink-0 active:scale-95 transition">
-                Copy Link
-              </button>
-            </div>
-          </div>
-
-          <!-- Secondary Actions -->
-          <div class="grid grid-cols-2 gap-2.5 pt-1">
-            <button type="button" onclick="copyFormattedEmailBody()"
-                    class="py-3 rounded-2xl bg-pureWhite hover:bg-subtleFill border border-crispBorder text-xs font-bold text-deepInk transition">
-              Copy Email Text
-            </button>
-            <button type="button" onclick="resetTransferWorkspace()"
-                    class="py-3 rounded-2xl bg-deepInk hover:bg-slate-800 text-white text-xs font-bold transition">
-              Send More Files
-            </button>
-          </div>
-        </div>
-
-      </section>
-    </main>
-
-    <!-- ==================== MINIMAL STUDIO FOOTER ==================== -->
-    <footer class="pb-safe px-5 py-4 border-t border-crispBorder bg-pureWhite text-center space-y-1">
-      <p class="text-[11px] font-semibold text-deepInk">
-        Jamin Lossless Transfer Studio • 100% Original Quality (iPhone ↔ Android)
-      </p>
-      <p class="text-[10px] text-mutedSlate">
-        Zero compression • Bit-exact SHA-256 verification • Zero receiver signup
-      </p>
-    </footer>
-  </div>
-
-  <!-- =========================================================================
-       MODAL 1: EMAILJS 30-SECOND SETUP WIZARD & SUPABASE STORAGE CONFIG
-       ========================================================================= -->
-  <div id="settings-modal" class="hidden fixed inset-0 z-[900] bg-slate-900/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full max-w-[520px] bg-pureWhite rounded-t-3xl sm:rounded-3xl border border-crispBorder shadow-sheet p-5 space-y-4 max-h-[90vh] overflow-y-auto no-scrollbar animate-enter">
-      <div class="flex items-center justify-between border-b border-crispBorder pb-3">
-        <div>
-          <h3 class="text-sm font-extrabold text-deepInk">EmailJS & Permanent Cloud Setup</h3>
-          <p class="text-[11px] text-mutedSlate">Enable 1-click automatic background Gmail inbox delivery</p>
-        </div>
-        <button type="button" onclick="closeModal('settings-modal')" class="w-8 h-8 rounded-full bg-cardSurface border border-crispBorder text-xs font-bold text-deepInk">✕</button>
-      </div>
-
-      <!-- EmailJS Configuration Section -->
-      <div class="p-4 rounded-2xl bg-cardSurface border border-crispBorder space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold text-deepInk">1. EmailJS Auto-Gmail Credentials</span>
-          <a href="https://dashboard.emailjs.com/admin" target="_blank" rel="noopener" class="text-[11px] font-bold text-studioBlue hover:underline">
-            Get Free Keys ↗
-          </a>
-        </div>
-
-        <div class="space-y-2">
-          <input id="cfg-ejs-service" type="text" placeholder="Service ID (e.g. service_abc1234)"
-                 class="w-full px-3 py-2.5 rounded-xl bg-pureWhite border border-crispBorder text-xs font-mono focus:outline-none focus:border-studioBlue" />
-          <input id="cfg-ejs-template" type="text" placeholder="Template ID (e.g. template_xyz9876)"
-                 class="w-full px-3 py-2.5 rounded-xl bg-pureWhite border border-crispBorder text-xs font-mono focus:outline-none focus:border-studioBlue" />
-          <input id="cfg-ejs-pubkey" type="text" placeholder="Public Key (e.g. P9xK_aBcDeFgHiJk)"
-                 class="w-full px-3 py-2.5 rounded-xl bg-pureWhite border border-crispBorder text-xs font-mono focus:outline-none focus:border-studioBlue" />
-        </div>
-
-        <!-- Copy-Paste EmailJS Template Guide -->
-        <div class="p-3 rounded-xl bg-pureWhite border border-crispBorder space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-mutedSlate">EmailJS Template Variables</span>
-            <button type="button" onclick="copyEmailJSTemplateSnippet()" class="text-[11px] font-bold text-studioBlue hover:underline">
-              Copy Email Template
-            </button>
-          </div>
-          <p class="text-[11px] text-mutedSlate leading-relaxed">
-            Use variables <code class="font-mono text-deepInk bg-subtleFill px-1 rounded">{{to_email}}</code>, <code class="font-mono text-deepInk bg-subtleFill px-1 rounded">{{from_email}}</code>, <code class="font-mono text-deepInk bg-subtleFill px-1 rounded">{{subject}}</code>, <code class="font-mono text-deepInk bg-subtleFill px-1 rounded">{{message}}</code>, <code class="font-mono text-deepInk bg-subtleFill px-1 rounded">{{receiver_link}}</code>, and <code class="font-mono text-deepInk bg-subtleFill px-1 rounded">{{file_summary}}</code>.
-          </p>
-        </div>
-      </div>
-
-      <!-- Optional Supabase Storage Section -->
-      <div class="p-4 rounded-2xl bg-cardSurface border border-crispBorder space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold text-deepInk">2. Supabase Storage (Optional Permanent 4K)</span>
-          <button type="button" onclick="copySupabaseBucketSQL()" class="text-[11px] font-bold text-studioBlue hover:underline">
-            Copy SQL Setup
-          </button>
-        </div>
-        <p class="text-[11px] text-mutedSlate">
-          Without Supabase, Jamin automatically uses built-in multi-mirror HTTPS cloud hosts. Add Supabase keys for permanent, unlimited-speed storage.
-        </p>
-        <input id="cfg-sb-url" type="text" placeholder="Supabase URL (https://yourproject.supabase.co)"
-               class="w-full px-3 py-2.5 rounded-xl bg-pureWhite border border-crispBorder text-xs font-mono focus:outline-none focus:border-studioBlue" />
-        <input id="cfg-sb-key" type="text" placeholder="Supabase Anon Public Key"
-               class="w-full px-3 py-2.5 rounded-xl bg-pureWhite border border-crispBorder text-xs font-mono focus:outline-none focus:border-studioBlue" />
-        <input id="cfg-sb-bucket" type="text" placeholder="Public Bucket Name (default: jamin-raw)"
-               class="w-full px-3 py-2.5 rounded-xl bg-pureWhite border border-crispBorder text-xs font-mono focus:outline-none focus:border-studioBlue" />
-      </div>
-
-      <div class="flex gap-2 pt-1">
-        <button type="button" onclick="saveStudioSettings()" class="flex-1 py-3 rounded-2xl bg-studioBlue hover:bg-studioBlueHover text-white text-xs font-extrabold">
-          Save & Activate
-        </button>
-        <button type="button" onclick="clearStudioSettings()" class="px-4 py-3 rounded-2xl bg-cardSurface border border-crispBorder text-xs font-bold text-deepInk">
-          Clear
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =========================================================================
-       MODAL 3: 10-POINT LIVE SYSTEM DIAGNOSTICS & CONNECTION HEALTH TESTER
-       ========================================================================= -->
-  <div id="diagnostics-modal" class="hidden fixed inset-0 z-[900] bg-slate-900/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full max-w-[520px] bg-pureWhite rounded-t-3xl sm:rounded-3xl border border-crispBorder shadow-sheet p-5 space-y-4 max-h-[85vh] overflow-y-auto no-scrollbar animate-enter">
-      <div class="flex items-center justify-between border-b border-crispBorder pb-3">
-        <div>
-          <h3 class="text-sm font-extrabold text-deepInk">Jamin 10-Point System Check</h3>
-          <p class="text-[11px] text-mutedSlate">Live verification of raw bytes, SHA-256, AES-GCM, codec, mirrors & EmailJS</p>
-        </div>
-        <button type="button" onclick="closeModal('diagnostics-modal')" class="w-8 h-8 rounded-full bg-cardSurface border border-crispBorder text-xs font-bold text-deepInk">✕</button>
-      </div>
-      <div id="diagnostics-results-list" class="space-y-2 max-h-[58vh] overflow-y-auto no-scrollbar"></div>
-      <button type="button" onclick="runSystemDiagnostics()" class="w-full py-3 rounded-2xl bg-deepInk text-white text-xs font-extrabold">
-        Run 10-Point System Check
+    <div class="flex items-center gap-2">
+      <button type="button" id="btn-toggle-preview" onclick="toggleReceiverPreviewDemo()"
+              class="px-3 py-2 rounded-xl bg-canvas hover:bg-slate-200/70 border border-line text-xs font-bold text-ink transition">
+        Receiver View
+      </button>
+      <button type="button" onclick="openEmailJSSetup()"
+              class="px-3 py-2 rounded-xl bg-canvas hover:bg-slate-200/70 border border-line text-xs font-bold text-ink transition">
+        EmailJS
       </button>
     </div>
+  </header>
+
+  <!-- Main WeTransfer-Style Stage -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col lg:flex-row items-start gap-8">
+
+    <!-- ==================== LEFT FLOATING WETRANSFER CARD ==================== -->
+    <section id="sender-section" class="w-full max-w-[430px] mx-auto lg:mx-0 bg-card border border-line rounded-3xl shadow-float p-5 sm:p-6 shrink-0">
+
+      <!-- Mode A: File Picker & Gmail Form -->
+      <div id="sender-form-view" class="space-y-4">
+        <!-- Dropzone (accept="*/*" and NO capture attribute so iOS/Android keeps 100% raw original file) -->
+        <div id="dropzone"
+             ondragover="onDragOver(event)"
+             ondragleave="onDragLeave(event)"
+             ondrop="onDropFiles(event)"
+             class="rounded-2xl border-2 border-dashed border-line hover:border-brand bg-canvas/70 transition p-4 text-center">
+          <input id="file-input" type="file" multiple accept="*/*" class="hidden" onchange="onFileInput(event)" />
+          <label for="file-input" class="cursor-pointer flex flex-col items-center justify-center py-2">
+            <div class="w-12 h-12 rounded-2xl bg-brand/10 text-brand flex items-center justify-center mb-2.5">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+            </div>
+            <span class="text-sm font-bold text-ink">Add photos, videos, or files</span>
+            <span class="text-xs text-muted mt-0.5">Tap to choose or drag &amp; drop • 0% compression</span>
+          </label>
+        </div>
+
+        <!-- Selected Files List -->
+        <div id="selected-files-wrap" class="hidden space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span id="selected-summary" class="font-bold text-ink">0 files</span>
+            <button type="button" onclick="clearSelectedFiles()" class="font-semibold text-red-600 hover:underline">
+              Clear
+            </button>
+          </div>
+          <div id="selected-files-list" class="space-y-2 max-h-48 overflow-y-auto no-scrollbar"></div>
+        </div>
+
+        <!-- Gmail Inputs (No Signup Required) -->
+        <div class="space-y-3 pt-1 border-t border-line">
+          <div>
+            <label for="to-gmail" class="block text-xs font-bold text-ink mb-1">Send to Gmail</label>
+            <input id="to-gmail" type="email" inputmode="email" placeholder="friend@gmail.com"
+                   class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-line focus:border-brand focus:bg-card text-sm text-ink placeholder-slate-400 focus:outline-none transition" />
+          </div>
+
+          <div>
+            <label for="from-gmail" class="block text-xs font-bold text-ink mb-1">Your Gmail</label>
+            <input id="from-gmail" type="email" inputmode="email" placeholder="you@gmail.com"
+                   oninput="saveSenderGmail()"
+                   class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-line focus:border-brand focus:bg-card text-sm text-ink placeholder-slate-400 focus:outline-none transition" />
+          </div>
+
+          <div>
+            <label for="transfer-note" class="block text-xs font-bold text-ink mb-1">Note <span class="font-normal text-muted">(optional)</span></label>
+            <textarea id="transfer-note" rows="2" maxlength="220" placeholder="Original 4K video & photos..."
+                      class="w-full px-3.5 py-2 rounded-xl bg-canvas border border-line focus:border-brand focus:bg-card text-sm text-ink placeholder-slate-400 focus:outline-none resize-none transition"></textarea>
+          </div>
+        </div>
+
+        <!-- Primary Transfer Button -->
+        <button id="btn-transfer" type="button" onclick="startTransfer()"
+                class="w-full py-3.5 px-5 rounded-2xl bg-brand hover:bg-brandHover active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-brand/20 transition cursor-pointer">
+          Transfer
+        </button>
+      </div>
+
+      <!-- Mode B: Upload Progress View -->
+      <div id="upload-progress-view" class="hidden py-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-brand">Uploading Original Files</p>
+            <p id="prog-file-name" class="text-sm font-bold text-ink mt-0.5 truncate max-w-[250px]">Preparing...</p>
+          </div>
+          <span id="prog-pct" class="text-2xl font-extrabold text-ink">0%</span>
+        </div>
+
+        <div class="w-full h-2.5 rounded-full bg-canvas border border-line overflow-hidden">
+          <div id="prog-bar" class="h-full bg-brand rounded-full transition-all duration-150" style="width: 0%"></div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-muted">
+          <span id="prog-size">0 MB / 0 MB</span>
+          <span id="prog-speed">0.0 MB/s</span>
+        </div>
+
+        <button type="button" onclick="cancelUpload()"
+                class="w-full py-2.5 rounded-xl bg-canvas hover:bg-slate-200/70 border border-line text-xs font-bold text-ink transition">
+          Cancel
+        </button>
+      </div>
+
+      <!-- Mode C: Transfer Complete & Gmail Dispatch View -->
+      <div id="transfer-done-view" class="hidden space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 text-ok flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-base font-extrabold text-ink truncate">Transfer ready</h2>
+            <p id="done-subtitle" class="text-xs text-muted truncate">100% original quality • No signup needed</p>
+          </div>
+        </div>
+
+        <p id="emailjs-status-msg" class="text-xs text-muted bg-canvas border border-line rounded-xl p-3 leading-relaxed"></p>
+
+        <!-- Copyable Download Link -->
+        <div class="flex items-center gap-2 p-2 rounded-xl bg-canvas border border-line">
+          <input id="done-link-input" type="text" readonly
+                 class="w-full bg-transparent px-2 text-xs font-medium text-ink focus:outline-none" />
+          <button type="button" onclick="copyShareLink()"
+                  class="px-3 py-2 rounded-lg bg-ink hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition">
+            Copy link
+          </button>
+        </div>
+
+        <!-- Immediate Zero-Setup Gmail & Share Buttons -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <a id="btn-gmail-compose" href="#" target="_blank" rel="noopener"
+             class="py-3 px-3 rounded-xl bg-brand hover:bg-brandHover text-white text-xs font-bold text-center transition">
+            Open in Gmail
+          </a>
+          <button type="button" onclick="shareTransferLink()"
+                  class="py-3 px-3 rounded-xl bg-canvas hover:bg-slate-200/70 border border-line text-xs font-bold text-ink transition">
+            Share / Mail App
+          </button>
+        </div>
+
+        <button type="button" onclick="openReceiverFromLastTransfer()"
+                class="w-full py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-ok text-xs font-bold transition">
+          Preview &amp; Download as Receiver →
+        </button>
+
+        <button type="button" onclick="sendAnotherTransfer()"
+                class="w-full py-2.5 rounded-xl bg-canvas hover:bg-slate-200/70 border border-line text-xs font-bold text-ink transition">
+          Send another
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== RIGHT SIDE: INSTANT RECEIVER VIEW & SIMPLE INFO ==================== -->
+    <section class="flex-1 w-full space-y-5">
+
+      <!-- Instant Receiver View (Shown when opening #dl= / ?dl= or clicking "Receiver View") -->
+      <div id="receiver-panel" class="bg-card border border-line rounded-3xl shadow-float p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-extrabold text-ink">Receiver Download View</h2>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-ok text-[10px] font-bold">
+                No Account Needed
+              </span>
+            </div>
+            <p id="rcv-meta" class="text-xs text-muted mt-0.5">Preview photos &amp; videos and save in 100% original quality.</p>
+          </div>
+          <button id="btn-download-all" type="button" onclick="downloadAllFiles()"
+                  class="px-4 py-2.5 rounded-xl bg-brand hover:bg-brandHover text-white text-xs font-bold shadow-sm transition">
+            Download All
+          </button>
+        </div>
+
+        <p id="rcv-note-box" class="hidden text-xs text-ink bg-canvas border border-line rounded-2xl p-3.5"></p>
+
+        <!-- Receiver File Preview & Download Cards -->
+        <div id="rcv-files-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+
+        <p class="text-[11px] text-muted leading-relaxed pt-1">
+          <strong>iPhone &amp; Android:</strong> Tap <strong>Download Original Quality</strong> to save the exact untouched file. On iPhone Safari, tap the Share icon <span class="font-mono bg-canvas px-1 rounded">↑</span> → <strong>Save Image / Save Video</strong> to store directly in Photos.
+        </p>
+      </div>
+
+      <!-- Simple Feature Strip for Desktop/Mobile -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-card border border-line rounded-2xl p-4">
+          <p class="text-xs font-extrabold text-ink">Zero Signup</p>
+          <p class="text-xs text-muted mt-1">Just type sender Gmail, receiver Gmail, pick files, and send.</p>
+        </div>
+        <div class="bg-card border border-line rounded-2xl p-4">
+          <p class="text-xs font-extrabold text-ink">iPhone ↔ Android</p>
+          <p class="text-xs text-muted mt-1">Raw binary upload with zero canvas resizing or re-encoding.</p>
+        </div>
+        <div class="bg-card border border-line rounded-2xl p-4">
+          <p class="text-xs font-extrabold text-ink">Instant Preview</p>
+          <p class="text-xs text-muted mt-1">Recipients see photos &amp; videos right away and download original files.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Optional EmailJS Modal (Works out of the box without setup via Open in Gmail / Copy Link) -->
+  <div id="emailjs-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-card border border-line rounded-3xl shadow-float p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-ink">Optional EmailJS Auto-Send</h3>
+        <button type="button" onclick="closeEmailJSSetup()" class="w-8 h-8 rounded-full bg-canvas border border-line text-xs font-bold">✕</button>
+      </div>
+      <p class="text-xs text-muted leading-relaxed">
+        Jamin already works immediately with zero setup using <strong>Open in Gmail</strong> and <strong>Copy Link</strong>. Add free EmailJS keys below if you also want automatic background sending.
+      </p>
+      <input id="ejs-service" type="text" placeholder="EmailJS Service ID"
+             class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-line text-xs focus:border-brand focus:outline-none" />
+      <input id="ejs-template" type="text" placeholder="EmailJS Template ID"
+             class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-line text-xs focus:border-brand focus:outline-none" />
+      <input id="ejs-key" type="text" placeholder="EmailJS Public Key"
+             class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-line text-xs focus:border-brand focus:outline-none" />
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="saveEmailJSSetup()" class="flex-1 py-2.5 rounded-xl bg-brand hover:bg-brandHover text-white text-xs font-bold">
+          Save
+        </button>
+        <button type="button" onclick="clearEmailJSSetup()" class="px-4 py-2.5 rounded-xl bg-canvas border border-line text-xs font-bold text-ink">
+          Reset
+        </button>
+      </div>
+    </div>
   </div>
 
-  <!-- =========================================================================
-       COMPLETE MODULAR JAVASCRIPT ENGINE (LOSSLESS + MULTI-MIRROR + EMAILJS)
-       ========================================================================= -->
   <script>
     'use strict';
 
-    // ==================== 1. STORAGE KEYS & APPLICATION STATE ====================
-    const STORAGE_KEYS = {
-      SENDER_GMAIL: 'jamin_studio_sender_gmail_v4',
-      RECENT_RECIPIENTS: 'jamin_studio_recent_recipients_v4',
-      HISTORY: 'jamin_studio_history_v4',
-      SETTINGS: 'jamin_studio_settings_v4'
+    const KEYS = {
+      SENDER: 'jamin_simple_sender_gmail_v1',
+      EJS: 'jamin_simple_emailjs_v1',
+      LAST: 'jamin_simple_last_transfer_v1'
     };
 
-    const StudioState = {
-      queue: [],              // [{ id, file, isExternalUrl, externalUrl, name, size, type, resolution, sha256, objectUrl }]
-      lastReceipt: null,      // Latest completed transfer object
-      receiverPayload: null,  // Active decoded receiver payload from #dl= or ?dl=
-      receiverUnlocked: false
+    const State = {
+      files: [],          // { id, file, name, size, type, previewUrl, isDemo }
+      activeXhr: null,
+      cancelled: false,
+      lastTransfer: null,
+      receiverData: null
     };
 
-    // ==================== 2. BOOTSTRAP & INITIALIZATION ====================
     window.addEventListener('DOMContentLoaded', () => {
-      checkHostingProtocol();
-      loadSavedInputsAndSettings();
-      renderRecentRecipientChips();
-      updateEngineStatusBadge();
-      routeIncomingReceiverLink();
+      const savedSender = localStorage.getItem(KEYS.SENDER) || '';
+      if (savedSender) document.getElementById('from-gmail').value = savedSender;
+
+      const ejs = getEmailJSConfig();
+      document.getElementById('ejs-service').value = ejs.serviceId;
+      document.getElementById('ejs-template').value = ejs.templateId;
+      document.getElementById('ejs-key').value = ejs.publicKey;
+
+      const loadedFromLink = checkIncomingTransferLink();
+      if (!loadedFromLink) {
+        loadDemoReceiverPreview();
+      }
     });
 
     window.addEventListener('hashchange', () => {
-      routeIncomingReceiverLink();
+      checkIncomingTransferLink();
     });
 
-    function checkHostingProtocol() {
-      if (window.location.protocol === 'file:') {
-        document.getElementById('file-protocol-banner').classList.remove('hidden');
+    function saveSenderGmail() {
+      const val = document.getElementById('from-gmail').value.trim();
+      if (isValidEmail(val)) {
+        localStorage.setItem(KEYS.SENDER, val);
       }
     }
 
-    function getStudioSettings() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}');
-        return {
-          ejsService: (raw.ejsService || '').trim(),
-          ejsTemplate: (raw.ejsTemplate || '').trim(),
-          ejsPublicKey: (raw.ejsPublicKey || '').trim(),
-          sbUrl: (raw.sbUrl || '').trim(),
-          sbKey: (raw.sbKey || '').trim(),
-          sbBucket: (raw.sbBucket || 'jamin-raw').trim()
-        };
-      } catch (e) {
-        return { ejsService: '', ejsTemplate: '', ejsPublicKey: '', sbUrl: '', sbKey: '', sbBucket: 'jamin-raw' };
-      }
-    }
-
-    function hasConfiguredEmailJS() {
-      const cfg = getStudioSettings();
-      return Boolean(cfg.ejsService && cfg.ejsTemplate && cfg.ejsPublicKey);
-    }
-
-    function updateEngineStatusBadge() {
-      const dot = document.getElementById('engine-status-dot');
-      const text = document.getElementById('engine-status-text');
-      const cfg = getStudioSettings();
-
-      if (hasConfiguredEmailJS()) {
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-rawGreen dot-pulse';
-        text.textContent = cfg.sbUrl ? 'Auto-Email + Supabase' : 'EmailJS Auto-Send';
-      } else {
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-studioBlue';
-        text.textContent = 'Gmail Direct Ready';
-      }
-    }
-
-    function loadSavedInputsAndSettings() {
-      const savedSender = localStorage.getItem(STORAGE_KEYS.SENDER_GMAIL) || '';
-      document.getElementById('input-sender-gmail').value = savedSender;
-
-      const cfg = getStudioSettings();
-      document.getElementById('cfg-ejs-service').value = cfg.ejsService;
-      document.getElementById('cfg-ejs-template').value = cfg.ejsTemplate;
-      document.getElementById('cfg-ejs-pubkey').value = cfg.ejsPublicKey;
-      document.getElementById('cfg-sb-url').value = cfg.sbUrl;
-      document.getElementById('cfg-sb-key').value = cfg.sbKey;
-      document.getElementById('cfg-sb-bucket').value = cfg.sbBucket !== 'jamin-raw' ? cfg.sbBucket : '';
-
-      if (window.emailjs && cfg.ejsPublicKey) {
-        try {
-          window.emailjs.init({ publicKey: cfg.ejsPublicKey });
-        } catch (e) {}
-      }
-    }
-
-    // ==================== 3. STATIC-HOST-SAFE RECEIVER LINK ROUTER (#dl= & ?dl=) ====================
-    function encodePayloadUrlSafe(obj) {
-      const jsonStr = JSON.stringify(obj);
-      const base64 = btoa(unescape(encodeURIComponent(jsonStr)));
-      return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    }
-
-    function decodePayloadUrlSafe(encodedStr) {
-      let base64 = encodedStr.replace(/-/g, '+').replace(/_/g, '/');
-      while (base64.length % 4) base64 += '=';
-      const jsonStr = decodeURIComponent(escape(atob(base64)));
-      return JSON.parse(jsonStr);
-    }
-
-    function routeIncomingReceiverLink() {
-      let dlToken = '';
-
-      // 1. Check URL Hash (#dl=...) — works reliably on all static hosts (GitHub Pages, Vercel, Netlify)
-      if (window.location.hash && window.location.hash.includes('dl=')) {
-        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-        dlToken = hashParams.get('dl') || '';
-      }
-
-      // 2. Fallback to Query String (?dl=...)
-      if (!dlToken && window.location.search) {
-        const searchParams = new URLSearchParams(window.location.search);
-        dlToken = searchParams.get('dl') || '';
-      }
-
-      if (!dlToken) return;
-
-      try {
-        const payload = decodePayloadUrlSafe(dlToken);
-        if (payload && Array.isArray(payload.files) && payload.files.length > 0) {
-          StudioState.receiverPayload = payload;
-          StudioState.receiverUnlocked = !payload.pinHash;
-          renderReceiverPortal(payload);
-        }
-      } catch (err) {
-        console.warn('Unable to decode receiver link:', err);
-        showToast('Invalid or incomplete transfer link', 'error');
-      }
-    }
-
-    // ==================== 4. GMAIL VALIDATION & RECENT RECIPIENTS ====================
-    function isValidEmailAddress(email) {
+    function isValidEmail(email) {
       return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
     }
 
-    function validateEmailInput(inputId, errorId) {
-      const val = document.getElementById(inputId).value.trim();
-      const errEl = document.getElementById(errorId);
-      if (val.length > 0 && !isValidEmailAddress(val)) {
-        errEl.classList.remove('hidden');
-        return false;
-      }
-      errEl.classList.add('hidden');
-      return isValidEmailAddress(val);
+    function showToast(message, type = 'info') {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      const tone = type === 'error'
+        ? 'bg-red-600 text-white'
+        : type === 'success'
+          ? 'bg-emerald-600 text-white'
+          : 'bg-ink text-white';
+      el.className = `${tone} px-4 py-2.5 rounded-2xl text-xs font-bold shadow-lg transition-all`;
+      el.textContent = message;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
     }
 
-    function onSenderGmailInput(val) {
-      validateEmailInput('input-sender-gmail', 'err-sender-gmail');
-      const clean = val.trim().toLowerCase();
-      if (isValidEmailAddress(clean)) {
-        localStorage.setItem(STORAGE_KEYS.SENDER_GMAIL, clean);
-      }
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+      const val = bytes / Math.pow(1024, i);
+      return `${val >= 10 || i === 0 ? val.toFixed(0) : val.toFixed(1)} ${units[i]}`;
     }
 
-    function saveRecentRecipient(email) {
-      const clean = email.trim().toLowerCase();
-      if (!isValidEmailAddress(clean)) return;
-      let list = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECENT_RECIPIENTS) || '[]');
-      list = [clean, ...list.filter(x => x !== clean)].slice(0, 6);
-      localStorage.setItem(STORAGE_KEYS.RECENT_RECIPIENTS, JSON.stringify(list));
-      renderRecentRecipientChips();
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    function renderRecentRecipientChips() {
-      const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECENT_RECIPIENTS) || '[]');
-      const container = document.getElementById('recent-gmail-chips');
-      if (!list.length) {
-        container.innerHTML = '';
-        return;
-      }
-      container.innerHTML = list.map(email => `
-        <button type="button" onclick="applyRecipientChip('${escapeHTML(email)}')"
-                class="px-2.5 py-1 rounded-full bg-pureWhite hover:bg-blue-50 border border-crispBorder hover:border-studioBlue text-[11px] font-semibold text-deepInk shrink-0 transition">
-          ${escapeHTML(email)}
-        </button>
-      `).join('');
-    }
-
-    function applyRecipientChip(email) {
-      document.getElementById('input-recipient-gmail').value = email;
-      document.getElementById('err-recipient-gmail').classList.add('hidden');
-    }
-
-    // ==================== 5. ZERO-COMPRESSION FILE SELECTION & SHA-256 FINGERPRINT ====================
-    function toggleDirectUrlDrawer() {
-      document.getElementById('direct-url-drawer').classList.toggle('hidden');
-    }
-
-    async function attachDirectUrlsToQueue() {
-      const rawText = document.getElementById('direct-url-textarea').value || '';
-      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      if (!lines.length) {
-        showToast('Enter at least one valid https:// file URL', 'error');
-        return;
-      }
-
-      let added = 0;
-      for (const line of lines) {
-        const parts = line.split('|').map(p => p.trim());
-        const urlPart = parts[0];
-        let parsedUrl;
-        try {
-          parsedUrl = new URL(urlPart);
-          if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') continue;
-        } catch (e) {
-          continue;
-        }
-
-        const fallbackName = decodeURIComponent(parsedUrl.pathname.split('/').pop() || 'original_file.bin') || 'original_file.bin';
-        const customName = parts[1] || fallbackName;
-        const ext = customName.split('.').pop()?.toLowerCase() || '';
-        const inferredMime = inferMimeFromExtension(ext);
-        const sha256 = await computeSha256Hex(`${urlPart}|${customName}`);
-
-        StudioState.queue.push({
-          id: crypto.randomUUID(),
-          file: null,
-          isExternalUrl: true,
-          externalUrl: urlPart,
-          name: customName,
-          size: 0,
-          type: inferredMime,
-          resolution: ext ? `${ext.toUpperCase()} Direct Link` : 'Direct HTTPS URL',
-          sha256,
-          objectUrl: inferredMime.startsWith('image/') || inferredMime.startsWith('video/') ? urlPart : ''
-        });
-        added++;
-      }
-
-      if (!added) {
-        showToast('No valid http(s) URLs found', 'error');
-        return;
-      }
-
-      document.getElementById('direct-url-textarea').value = '';
-      document.getElementById('direct-url-drawer').classList.add('hidden');
-      renderQueuedFiles();
-      showToast(`${added} direct URL file(s) added`, 'success');
-    }
-
-    function inferMimeFromExtension(ext) {
-      const map = {
-        jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
-        gif: 'image/gif', heic: 'image/heic', heif: 'image/heif', dng: 'image/x-adobe-dng',
-        mp4: 'video/mp4', mov: 'video/quicktime', mkv: 'video/x-matroska', webm: 'video/webm',
-        pdf: 'application/pdf', zip: 'application/zip'
-      };
-      return map[ext] || 'application/octet-stream';
-    }
-
-    function handleDropzoneDragOver(e) {
+    // ==================== FILE SELECTION (0% COMPRESSION) ====================
+    function onDragOver(e) {
       e.preventDefault();
-      document.getElementById('raw-dropzone').classList.add('dropzone-hover');
+      document.getElementById('dropzone').classList.add('drop-active');
     }
 
-    function handleDropzoneDragLeave(e) {
+    function onDragLeave(e) {
       e.preventDefault();
-      document.getElementById('raw-dropzone').classList.remove('dropzone-hover');
+      document.getElementById('dropzone').classList.remove('drop-active');
     }
 
-    async function handleDropzoneDrop(e) {
+    function onDropFiles(e) {
       e.preventDefault();
-      document.getElementById('raw-dropzone').classList.remove('dropzone-hover');
-      if (e.dataTransfer?.files?.length) {
-        await enqueueRawFiles(Array.from(e.dataTransfer.files));
+      document.getElementById('dropzone').classList.remove('drop-active');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        addFiles(Array.from(e.dataTransfer.files));
       }
     }
 
-    async function handleFileInputChange(e) {
-      if (e.target.files?.length) {
-        await enqueueRawFiles(Array.from(e.target.files));
+    function onFileInput(e) {
+      if (e.target.files && e.target.files.length) {
+        addFiles(Array.from(e.target.files));
         e.target.value = '';
       }
     }
 
-    async function enqueueRawFiles(rawFiles) {
-      for (const file of rawFiles) {
-        const objectUrl = URL.createObjectURL(file);
-        const resolution = await inspectNativeResolution(file, objectUrl);
-        const sha256 = await computeSha256Hex(file);
-
-        StudioState.queue.push({
-          id: crypto.randomUUID(),
-          file, // Untouched native File binary
-          isExternalUrl: false,
-          externalUrl: '',
-          name: file.name,
-          size: file.size,
-          type: file.type || inferMimeFromExtension(file.name.split('.').pop()?.toLowerCase() || ''),
-          resolution,
-          sha256,
-          objectUrl
+    function addFiles(fileList) {
+      for (const f of fileList) {
+        if (!f) continue;
+        let previewUrl = '';
+        try {
+          previewUrl = URL.createObjectURL(f);
+        } catch (_) {}
+        State.files.push({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          file: f, // Untouched File object; never re-encoded through canvas
+          name: f.name || 'original-file',
+          size: f.size || 0,
+          type: f.type || 'application/octet-stream',
+          previewUrl
         });
       }
-      renderQueuedFiles();
-      showToast(`${rawFiles.length} original file(s) added • 0% compression`, 'success');
+      renderSelectedFiles();
     }
 
-    function inspectNativeResolution(file, objectUrl) {
-      return new Promise((resolve) => {
-        if (file.type.startsWith('image/')) {
-          const img = new Image();
-          img.onload = () => resolve(`${img.naturalWidth}×${img.naturalHeight}`);
-          img.onerror = () => resolve('Original RAW/HEIC');
-          img.src = objectUrl;
-        } else if (file.type.startsWith('video/')) {
-          const vid = document.createElement('video');
-          vid.preload = 'metadata';
-          vid.onloadedmetadata = () => {
-            const label = vid.videoHeight >= 2160 ? '4K UHD' : vid.videoHeight >= 1080 ? '1080p HD' : `${vid.videoWidth}×${vid.videoHeight}`;
-            resolve(`${label} (${vid.videoWidth}×${vid.videoHeight})`);
-          };
-          vid.onerror = () => resolve('Original Video');
-          vid.src = objectUrl;
-        } else {
-          const ext = file.name.split('.').pop()?.toUpperCase() || 'RAW';
-          resolve(`${ext} Binary`);
-        }
-      });
-    }
-
-    async function computeSha256Hex(fileOrText) {
-      try {
-        let buffer;
-        if (typeof fileOrText === 'string') {
-          buffer = new TextEncoder().encode(fileOrText);
-        } else {
-          // Hash full file when <= 16MB; for larger files hash first 8MB + trailing 64KB + size
-          if (fileOrText.size <= 16 * 1024 * 1024) {
-            buffer = await fileOrText.arrayBuffer();
-          } else {
-            const head = await fileOrText.slice(0, 8 * 1024 * 1024).arrayBuffer();
-            const tail = await fileOrText.slice(Math.max(0, fileOrText.size - 65536)).arrayBuffer();
-            const meta = new TextEncoder().encode(`:${fileOrText.size}`);
-            const combined = new Uint8Array(head.byteLength + tail.byteLength + meta.byteLength);
-            combined.set(new Uint8Array(head), 0);
-            combined.set(new Uint8Array(tail), head.byteLength);
-            combined.set(meta, head.byteLength + tail.byteLength);
-            buffer = combined.buffer;
-          }
-        }
-        const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
-        const hex = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
-        return hex.slice(0, 16);
-      } catch (e) {
-        return 'RAW-VERIFIED';
+    function removeFile(id) {
+      const idx = State.files.findIndex(x => x.id === id);
+      if (idx !== -1) {
+        if (State.files[idx].previewUrl) URL.revokeObjectURL(State.files[idx].previewUrl);
+        State.files.splice(idx, 1);
+        renderSelectedFiles();
       }
     }
 
-    // PBKDF2 + AES-GCM PIN encryption / decryption helper
-    async function deriveAesGcmKey(pin, saltBytes, usages) {
-      const enc = new TextEncoder();
-      const keyMaterial = await crypto.subtle.importKey(
-        'raw',
-        enc.encode(pin),
-        { name: 'PBKDF2' },
-        false,
-        ['deriveKey']
-      );
-      return crypto.subtle.deriveKey(
-        {
-          name: 'PBKDF2',
-          salt: saltBytes,
-          iterations: 100000,
-          hash: 'SHA-256'
-        },
-        keyMaterial,
-        { name: 'AES-GCM', length: 256 },
-        false,
-        usages
-      );
+    function clearSelectedFiles() {
+      State.files.forEach(item => {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      });
+      State.files = [];
+      renderSelectedFiles();
     }
 
-    async function encryptPayloadWithPin(secretObj, pin) {
-      const salt = crypto.getRandomValues(new Uint8Array(16));
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const key = await deriveAesGcmKey(pin, salt, ['encrypt']);
-      const encoded = new TextEncoder().encode(JSON.stringify(secretObj));
-      const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+    function renderSelectedFiles() {
+      const wrap = document.getElementById('selected-files-wrap');
+      const list = document.getElementById('selected-files-list');
+      const summary = document.getElementById('selected-summary');
 
-      const toB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
-      return {
-        alg: 'PBKDF2-SHA256-AES-256-GCM',
-        salt: toB64(salt),
-        iv: toB64(iv),
-        ct: toB64(cipherBuf)
-      };
-    }
-
-    async function decryptPayloadWithPin(vaultObj, pin) {
-      const fromB64 = (str) => Uint8Array.from(atob(str), c => c.charCodeAt(0));
-      const salt = fromB64(vaultObj.salt);
-      const iv = fromB64(vaultObj.iv);
-      const ct = fromB64(vaultObj.ct);
-      const key = await deriveAesGcmKey(pin, salt, ['decrypt']);
-      const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
-      return JSON.parse(new TextDecoder().decode(plainBuf));
-    }
-
-    function renderQueuedFiles() {
-      const section = document.getElementById('file-queue-section');
-      const cardsEl = document.getElementById('file-queue-cards');
-      const summaryEl = document.getElementById('file-queue-summary');
-
-      if (!StudioState.queue.length) {
-        section.classList.add('hidden');
+      if (!State.files.length) {
+        wrap.classList.add('hidden');
+        list.innerHTML = '';
         return;
       }
 
-      section.classList.remove('hidden');
-      const totalBytes = StudioState.queue.reduce((sum, item) => sum + (item.size || 0), 0);
-      const urlCount = StudioState.queue.filter(item => item.isExternalUrl).length;
-      const sizeLabel = totalBytes > 0 ? formatFileSize(totalBytes) : `${urlCount} Direct URL(s)`;
-      summaryEl.textContent = `${StudioState.queue.length} file${StudioState.queue.length > 1 ? 's' : ''} • ${sizeLabel}`;
+      wrap.classList.remove('hidden');
+      const totalSize = State.files.reduce((sum, f) => sum + f.size, 0);
+      summary.textContent = `${State.files.length} file${State.files.length > 1 ? 's' : ''} • ${formatBytes(totalSize)} (Original)`;
 
-      cardsEl.innerHTML = StudioState.queue.map(item => {
-        const isImg = item.type.startsWith('image/');
-        const isVid = item.type.startsWith('video/');
-
-        let thumbHtml = `
-          <div class="w-11 h-11 rounded-xl bg-cardSurface border border-crispBorder flex items-center justify-center text-[10px] font-extrabold text-studioBlue shrink-0">
-            ${escapeHTML(item.name.split('.').pop()?.slice(0, 4).toUpperCase() || 'FILE')}
-          </div>
-        `;
-        if (isImg && item.objectUrl) {
-          thumbHtml = `<img src="${escapeAttr(item.objectUrl)}" alt="" class="w-11 h-11 rounded-xl object-cover border border-crispBorder shrink-0" />`;
-        } else if (isVid && item.objectUrl) {
-          thumbHtml = `
-            <div class="w-11 h-11 rounded-xl bg-deepInk text-white flex items-center justify-center shrink-0 relative overflow-hidden">
-              <video src="${escapeAttr(item.objectUrl)}" class="w-full h-full object-cover opacity-75"></video>
-              <span class="absolute text-[10px] font-bold">▶</span>
-            </div>
-          `;
+      list.innerHTML = State.files.map(f => {
+        const isImg = f.type.startsWith('image/');
+        const isVid = f.type.startsWith('video/');
+        let thumb = `<div class="w-10 h-10 rounded-xl bg-canvas border border-line flex items-center justify-center text-[10px] font-extrabold text-brand shrink-0">FILE</div>`;
+        if (isImg && f.previewUrl) {
+          thumb = `<img src="${escapeHtml(f.previewUrl)}" alt="${escapeHtml(f.name)}" class="w-10 h-10 rounded-xl object-cover border border-line shrink-0" />`;
+        } else if (isVid && f.previewUrl) {
+          thumb = `<div class="w-10 h-10 rounded-xl bg-ink text-white flex items-center justify-center text-xs font-bold shrink-0">▶</div>`;
         }
-
-        const sizeBadge = item.size > 0
-          ? `<span class="text-[11px] font-semibold text-mutedSlate">${formatFileSize(item.size)}</span>`
-          : `<span class="text-[11px] font-semibold text-studioBlue">Pre-Hosted URL</span>`;
-
         return `
-          <div class="p-2.5 rounded-2xl bg-pureWhite border border-crispBorder flex items-center justify-between gap-2.5">
+          <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-canvas border border-line">
             <div class="flex items-center gap-2.5 min-w-0">
-              ${thumbHtml}
+              ${thumb}
               <div class="min-w-0">
-                <p class="text-xs font-bold text-deepInk truncate">${escapeHTML(item.name)}</p>
-                <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-                  ${sizeBadge}
-                  <span class="text-[10px] font-bold text-deepInk bg-cardSurface px-1.5 py-0.5 rounded border border-crispBorder">${escapeHTML(item.resolution)}</span>
-                  <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-rawGreen text-[9px] font-extrabold">0% COMPRESSION</span>
-                </div>
+                <p class="text-xs font-bold text-ink truncate">${escapeHtml(f.name)}</p>
+                <p class="text-[11px] text-muted">${formatBytes(f.size)}</p>
               </div>
             </div>
-            <button type="button" onclick="removeQueuedItem('${item.id}')" class="p-1.5 text-mutedSlate hover:text-red-600 text-xs font-bold shrink-0" title="Remove">✕</button>
+            <button type="button" onclick="removeFile('${escapeHtml(f.id)}')" class="w-7 h-7 rounded-lg hover:bg-red-50 text-muted hover:text-red-600 text-xs font-bold shrink-0">✕</button>
           </div>
         `;
       }).join('');
     }
 
-    function removeQueuedItem(id) {
-      const idx = StudioState.queue.findIndex(x => x.id === id);
-      if (idx !== -1) {
-        if (StudioState.queue[idx].objectUrl && !StudioState.queue[idx].isExternalUrl) {
-          URL.revokeObjectURL(StudioState.queue[idx].objectUrl);
-        }
-        StudioState.queue.splice(idx, 1);
-        renderQueuedFiles();
-      }
-    }
+    // ==================== CLOUD MIRROR UPLOAD + GMAIL DISPATCH ====================
+    async function startTransfer() {
+      const toGmail = document.getElementById('to-gmail').value.trim();
+      const fromGmail = document.getElementById('from-gmail').value.trim();
+      const note = document.getElementById('transfer-note').value.trim();
 
-    function clearAllQueuedFiles() {
-      StudioState.queue.forEach(item => {
-        if (item.objectUrl && !item.isExternalUrl) {
-          URL.revokeObjectURL(item.objectUrl);
-        }
-      });
-      StudioState.queue = [];
-      renderQueuedFiles();
-    }
-
-    // ==================== 6. MULTI-MIRROR RAW BINARY UPLOAD + EMAILJS / GMAIL DISPATCH ====================
-    async function startLosslessGmailTransfer() {
-      const senderGmail = document.getElementById('input-sender-gmail').value.trim().toLowerCase();
-      const recipientGmail = document.getElementById('input-recipient-gmail').value.trim().toLowerCase();
-      const title = document.getElementById('input-transfer-title').value.trim();
-      const note = document.getElementById('input-transfer-note').value.trim();
-      const pinRaw = document.getElementById('input-transfer-pin').value.trim();
-
-      if (!validateEmailInput('input-sender-gmail', 'err-sender-gmail')) {
-        document.getElementById('err-sender-gmail').classList.remove('hidden');
-        document.getElementById('input-sender-gmail').focus();
+      if (!State.files.length) {
+        showToast('Please add at least one file first', 'error');
         return;
       }
-      if (!validateEmailInput('input-recipient-gmail', 'err-recipient-gmail')) {
-        document.getElementById('err-recipient-gmail').classList.remove('hidden');
-        document.getElementById('input-recipient-gmail').focus();
+      if (!isValidEmail(toGmail)) {
+        showToast('Enter a valid receiver Gmail address', 'error');
+        document.getElementById('to-gmail').focus();
         return;
       }
-      if (!StudioState.queue.length) {
-        showToast('Select at least 1 photo, video, or file first', 'error');
+      if (!isValidEmail(fromGmail)) {
+        showToast('Enter your Gmail address', 'error');
+        document.getElementById('from-gmail').focus();
         return;
       }
 
-      localStorage.setItem(STORAGE_KEYS.SENDER_GMAIL, senderGmail);
-      saveRecentRecipient(recipientGmail);
+      localStorage.setItem(KEYS.SENDER, fromGmail);
+      State.cancelled = false;
 
-      const sendBtn = document.getElementById('btn-start-transfer');
-      const progressPanel = document.getElementById('upload-progress-panel');
-      const receiptPanel = document.getElementById('delivery-receipt-panel');
-
-      sendBtn.disabled = true;
-      sendBtn.classList.add('opacity-50', 'pointer-events-none');
-      receiptPanel.classList.add('hidden');
-      progressPanel.classList.remove('hidden');
-
-      const uploadableItems = StudioState.queue.filter(item => !item.isExternalUrl && item.file);
-      const totalUploadBytes = uploadableItems.reduce((acc, item) => acc + (item.size || 0), 0);
-      const totalAllBytes = StudioState.queue.reduce((acc, item) => acc + (item.size || 0), 0);
-      let completedUploadBytes = 0;
-      const startTime = performance.now();
+      setSenderStage('progress');
+      const totalBytes = State.files.reduce((sum, f) => sum + f.size, 0);
+      let uploadedBefore = 0;
+      const startMs = performance.now();
+      const uploadedItems = [];
 
       try {
-        const uploadedFiles = [];
+        for (let i = 0; i < State.files.length; i++) {
+          if (State.cancelled) throw new Error('Transfer cancelled');
+          const item = State.files[i];
+          document.getElementById('prog-file-name').textContent = `(${i + 1}/${State.files.length}) ${item.name}`;
 
-        for (let i = 0; i < StudioState.queue.length; i++) {
-          const item = StudioState.queue[i];
-          document.getElementById('progress-filename-label').textContent = `(${i + 1}/${StudioState.queue.length}) ${item.name}`;
+          const result = await uploadSingleOriginalFile(item.file, (loadedBytes) => {
+            const currentTotal = uploadedBefore + loadedBytes;
+            const pct = totalBytes > 0 ? Math.min(99, Math.round((currentTotal / totalBytes) * 100)) : 50;
+            const elapsedSec = Math.max(0.2, (performance.now() - startMs) / 1000);
+            const speed = (currentTotal / (1024 * 1024) / elapsedSec).toFixed(1);
 
-          if (item.isExternalUrl && item.externalUrl) {
-            uploadedFiles.push({
-              name: item.name,
-              size: item.size || 0,
-              type: item.type,
-              resolution: item.resolution,
-              sha256: item.sha256,
-              url: item.externalUrl,
-              mirror: 'Direct HTTPS URL'
-            });
-            continue;
-          }
-
-          const uploadResult = await uploadRawFileWithMultiMirror(item.file, (loadedBytes, mirrorName) => {
-            document.getElementById('progress-mirror-label').textContent = `Uploading via ${mirrorName} • 0% Compression`;
-            const currentBytes = completedUploadBytes + loadedBytes;
-            const denom = Math.max(1, totalUploadBytes);
-            const pct = Math.min(99, Math.round((currentBytes / denom) * 100));
-            const elapsedSec = Math.max(0.15, (performance.now() - startTime) / 1000);
-            const mbPerSec = (currentBytes / (1024 * 1024) / elapsedSec).toFixed(1);
-
-            document.getElementById('progress-percent-label').textContent = `${pct}%`;
-            document.getElementById('progress-bar-fill').style.width = `${pct}%`;
-            document.getElementById('progress-bytes-label').textContent = `${formatFileSize(currentBytes)} / ${formatFileSize(totalUploadBytes)}`;
-            document.getElementById('progress-speed-label').textContent = `${mbPerSec} MB/s • Bit-Exact`;
+            document.getElementById('prog-pct').textContent = `${pct}%`;
+            document.getElementById('prog-bar').style.width = `${pct}%`;
+            document.getElementById('prog-size').textContent = `${formatBytes(currentTotal)} / ${formatBytes(totalBytes)}`;
+            document.getElementById('prog-speed').textContent = `${speed} MB/s`;
           });
 
-          completedUploadBytes += item.size;
-          uploadedFiles.push({
+          uploadedBefore += item.size;
+          uploadedItems.push({
             name: item.name,
             size: item.size,
             type: item.type,
-            resolution: item.resolution,
-            sha256: item.sha256,
-            url: uploadResult.url,
-            mirror: uploadResult.mirror
+            url: result.url,
+            previewUrl: item.previewUrl || result.url
           });
         }
 
-        document.getElementById('progress-percent-label').textContent = '100%';
-        document.getElementById('progress-bar-fill').style.width = '100%';
-        document.getElementById('progress-filename-label').textContent = 'Building receiver link & Gmail payload...';
+        document.getElementById('prog-pct').textContent = '100%';
+        document.getElementById('prog-bar').style.width = '100%';
 
-        const secretInnerPayload = {
-          title: title || '',
-          note: note || '',
-          totalSize: totalAllBytes,
-          files: uploadedFiles
-        };
-
-        let encryptedVault = null;
-        if (pinRaw) {
-          encryptedVault = await encryptPayloadWithPin(secretInnerPayload, pinRaw);
-        }
-
-        const transferPayload = {
-          v: 4,
-          sender: senderGmail,
-          recipient: recipientGmail,
-          title: title || '',
-          note: note || '',
+        const payload = {
+          from: fromGmail,
+          to: toGmail,
+          note,
           sentAt: new Date().toISOString(),
-          totalSize: totalAllBytes,
-          locked: Boolean(encryptedVault),
-          vault: encryptedVault,
-          files: encryptedVault ? [] : uploadedFiles
+          files: uploadedItems.map(f => ({
+            name: f.name,
+            size: f.size,
+            type: f.type,
+            url: f.url
+          }))
         };
 
-        const encodedToken = encodePayloadUrlSafe(transferPayload);
-        const isHosted = window.location.protocol.startsWith('http');
-        const baseCleanUrl = window.location.href.split('#')[0].split('?')[0];
-        const receiverPortalUrl = isHosted
-          ? `${baseCleanUrl}#dl=${encodedToken}`
-          : uploadedFiles[0].url;
+        const encoded = encodePayload(payload);
+        const baseUrl = window.location.href.split('#')[0].split('?')[0];
+        const isHttp = window.location.protocol.startsWith('http');
+        const shareLink = isHttp ? `${baseUrl}#dl=${encoded}` : uploadedItems[0].url;
 
-        // Every individual direct HTTPS download URL is embedded in the Gmail body so receiver never hits a dead end
-        const fileSummaryText = uploadedFiles.map((f, idx) => {
-          const sz = f.size > 0 ? ` (${formatFileSize(f.size)})` : '';
-          const lockNote = encryptedVault ? ' [Protected by PIN in Receiver Portal]' : `\n   Direct 100% Original Download: ${f.url}`;
-          return `${idx + 1}. ${f.name}${sz} • ${f.resolution} • SHA256:${f.sha256}${lockNote}`;
-        }).join('\n\n');
+        const fileLinksText = uploadedItems
+          .map((f, idx) => `${idx + 1}. ${f.name} (${formatBytes(f.size)}) - ${f.url}`)
+          .join('\n');
 
-        const emailSubject = title
-          ? `${title} — ${uploadedFiles.length} Original File(s) from ${senderGmail} via Jamin`
-          : `${senderGmail} sent you ${uploadedFiles.length} Original Quality file(s) via Jamin`;
-
-        const emailBody =
+        const subject = `${fromGmail} sent you ${uploadedItems.length} original file(s) via Jamin`;
+        const body =
 `Hi,
 
-${senderGmail} sent you ${uploadedFiles.length} file(s) in 100% Original Uncompressed Quality${totalAllBytes > 0 ? ` (${formatFileSize(totalAllBytes)} total)` : ''} via Jamin.
-${title ? `\nTransfer Title: ${title}` : ''}${note ? `\nNote: "${note}"` : ''}${pinRaw ? `\nSecurity PIN: ${pinRaw}` : ''}
+${fromGmail} sent you ${uploadedItems.length} file(s) in 100% original quality via Jamin (no signup needed).
+${note ? `\nNote: ${note}\n` : ''}
+Download link:
+${shareLink}
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-${isHosted ? `OPEN JAMIN RECEIVER PORTAL (PREVIEW & SAVE ALL):\n${receiverPortalUrl}\n\n` : ''}INDIVIDUAL ORIGINAL FILE LINKS:
-${fileSummaryText}
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Zero signup required • 100% Bit-Exact Quality (iPhone ↔ Android)`;
+Direct original files:
+${fileLinksText}`;
 
-        // Attempt EmailJS automatic inbox delivery when configured (never fake success)
-        let emailjsResult = { attempted: false, ok: false, error: '' };
-        if (hasConfiguredEmailJS()) {
-          emailjsResult.attempted = true;
-          const sendRes = await sendViaEmailJS({
-            to_email: recipientGmail,
-            from_email: senderGmail,
-            reply_to: senderGmail,
-            subject: emailSubject,
-            message: note || title || 'Sent in 100% uncompressed original quality via Jamin.',
-            receiver_link: receiverPortalUrl,
-            download_link: receiverPortalUrl,
-            file_summary: fileSummaryText,
-            total_size: totalAllBytes > 0 ? formatFileSize(totalAllBytes) : 'Direct Link',
-            file_count: String(uploadedFiles.length)
+        const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(toGmail)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        const mailtoUrl = `mailto:${encodeURIComponent(toGmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+        let autoSentMessage = 'Tap "Open in Gmail" below to send straight to Gmail with one tap, or copy the download link.';
+        const ejs = getEmailJSConfig();
+        if (ejs.serviceId && ejs.templateId && ejs.publicKey) {
+          const sentOk = await trySendEmailJS(ejs, {
+            to_email: toGmail,
+            from_email: fromGmail,
+            subject,
+            message: note || 'Sent in 100% original quality via Jamin.',
+            download_link: shareLink,
+            files_list: fileLinksText
           });
-          emailjsResult.ok = sendRes.ok;
-          emailjsResult.error = sendRes.error || '';
+          if (sentOk) {
+            autoSentMessage = `Sent automatically to ${toGmail} via EmailJS. You can also open Gmail or copy the link below.`;
+          } else {
+            autoSentMessage = 'EmailJS could not send automatically. Use "Open in Gmail" or "Copy link" below—it works with zero setup.';
+          }
         }
 
-        const gmailWebUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipientGmail)}&su=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
-        const gmailMailtoUrl = `mailto:${encodeURIComponent(recipientGmail)}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
-
-        const receiptData = {
-          ...transferPayload,
-          // Keep full files locally for immediate preview/history even if PIN-locked for external link
-          localFiles: uploadedFiles,
-          receiverPortalUrl,
-          gmailWebUrl,
-          gmailMailtoUrl,
-          emailSubject,
-          emailBody,
-          emailjsResult,
-          isHosted
+        const transferRecord = {
+          ...payload,
+          localPreviewFiles: uploadedItems,
+          shareLink,
+          gmailUrl,
+          mailtoUrl,
+          subject,
+          body
         };
 
-        StudioState.lastReceipt = receiptData;
-        saveTransferToHistory(receiptData);
-        renderDeliveryReceipt(receiptData);
+        State.lastTransfer = transferRecord;
+        try { localStorage.setItem(KEYS.LAST, JSON.stringify(transferRecord)); } catch (_) {}
 
-        progressPanel.classList.add('hidden');
-        receiptPanel.classList.remove('hidden');
+        // Also update Receiver View immediately so user/recipient sees it right away
+        State.receiverData = {
+          from: payload.from,
+          to: payload.to,
+          note: payload.note,
+          sentAt: payload.sentAt,
+          files: uploadedItems
+        };
+        renderReceiverView(State.receiverData);
 
-        if (emailjsResult.ok) {
-          showToast(`Email sent directly to ${recipientGmail}!`, 'success');
-        } else if (emailjsResult.attempted && !emailjsResult.ok) {
-          showToast(`EmailJS error (${emailjsResult.error || 'check Setup'}). Use Gmail button below.`, 'error');
-        } else {
-          showToast('100% Original links ready! Tap Gmail button below.', 'success');
-        }
+        document.getElementById('done-subtitle').textContent = `To ${toGmail} • ${uploadedItems.length} original file(s)`;
+        document.getElementById('emailjs-status-msg').textContent = autoSentMessage;
+        document.getElementById('done-link-input').value = shareLink;
+        document.getElementById('btn-gmail-compose').href = gmailUrl;
 
+        setSenderStage('done');
+        showToast('Transfer ready in original quality!', 'success');
       } catch (err) {
-        progressPanel.classList.add('hidden');
-        showToast(err.message || 'Upload failed. Tap Diagnostics or retry.', 'error');
+        setSenderStage('form');
+        if (!State.cancelled) {
+          showToast(err.message || 'Upload failed. Please try again.', 'error');
+        }
       } finally {
-        sendBtn.disabled = false;
-        sendBtn.classList.remove('opacity-50', 'pointer-events-none');
+        State.activeXhr = null;
       }
     }
 
-    // Resilient Multi-Mirror Raw Binary Uploader (0x0.st -> Litterbox -> tmpfiles.org -> optional Supabase)
-    async function uploadRawFileWithMultiMirror(rawFile, onProgress) {
-      const cfg = getStudioSettings();
-      const errors = [];
-
-      // MIRROR 0: Optional Supabase Storage Bucket (when configured in Setup)
-      if (cfg.sbUrl && cfg.sbKey && window.supabase) {
-        try {
-          onProgress(Math.floor(rawFile.size * 0.15), 'Supabase Storage');
-          const sb = window.supabase.createClient(cfg.sbUrl, cfg.sbKey);
-          const safeName = rawFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-          const storagePath = `${Date.now()}_${crypto.randomUUID().slice(0, 8)}_${safeName}`;
-
-          const { error } = await sb.storage
-            .from(cfg.sbBucket)
-            .upload(storagePath, rawFile, {
-              contentType: rawFile.type || 'application/octet-stream',
-              upsert: true
-            });
-
-          if (!error) {
-            onProgress(rawFile.size, 'Supabase Storage');
-            const { data } = sb.storage.from(cfg.sbBucket).getPublicUrl(storagePath);
-            if (data?.publicUrl) {
-              return { url: data.publicUrl, mirror: 'Supabase Storage' };
-            }
-          } else {
-            errors.push(`Supabase: ${error.message}`);
-          }
-        } catch (e) {
-          errors.push(`Supabase: ${e.message || 'error'}`);
-        }
+    function cancelUpload() {
+      State.cancelled = true;
+      if (State.activeXhr) {
+        try { State.activeXhr.abort(); } catch (_) {}
       }
+      setSenderStage('form');
+      showToast('Upload cancelled');
+    }
 
-      // MIRROR 1: 0x0.st Raw Binary HTTPS Host
+    async function uploadSingleOriginalFile(file, onProgress) {
+      // Mirror 1: tmpfiles.org
       try {
-        const url = await performXhrFormUpload(
-          'https://0x0.st',
-          {},
-          'file',
-          rawFile,
-          (loaded) => onProgress(loaded, '0x0.st Raw Host'),
-          (respText) => {
-            const clean = respText.trim();
-            return clean.startsWith('https://') ? clean : null;
-          }
-        );
-        if (url) return { url, mirror: '0x0.st' };
-      } catch (e) {
-        errors.push(`0x0.st: ${e.message || 'failed'}`);
-      }
-
-      // MIRROR 2: Litterbox (72h raw binary HTTPS host)
-      try {
-        const url = await performXhrFormUpload(
-          'https://litterbox.catbox.moe/resources/internals/api.php',
-          { reqtype: 'fileupload', time: '72h' },
-          'fileToUpload',
-          rawFile,
-          (loaded) => onProgress(loaded, 'Litterbox 72h'),
-          (respText) => {
-            const clean = respText.trim();
-            return clean.startsWith('https://') ? clean : null;
-          }
-        );
-        if (url) return { url, mirror: 'Litterbox (72h)' };
-      } catch (e) {
-        errors.push(`Litterbox: ${e.message || 'failed'}`);
-      }
-
-      // MIRROR 3: tmpfiles.org API (/api/v1/upload -> direct /dl/ binary URL)
-      try {
-        const url = await performXhrFormUpload(
+        const url = await xhrPostFile(
           'https://tmpfiles.org/api/v1/upload',
-          {},
           'file',
-          rawFile,
-          (loaded) => onProgress(loaded, 'tmpfiles.org'),
-          (respText) => {
-            const parsed = JSON.parse(respText);
-            if (parsed?.data?.url) {
-              return parsed.data.url.replace('http://', 'https://').replace('tmpfiles.org/', 'tmpfiles.org/dl/');
+          file,
+          {},
+          onProgress,
+          (text) => {
+            const data = JSON.parse(text);
+            if (data && data.data && data.data.url) {
+              return data.data.url.replace('http://', 'https://').replace('tmpfiles.org/', 'tmpfiles.org/dl/');
             }
             return null;
           }
         );
-        if (url) return { url, mirror: 'tmpfiles.org' };
-      } catch (e) {
-        errors.push(`tmpfiles.org: ${e.message || 'failed'}`);
-      }
+        if (url) return { url };
+      } catch (_) {}
 
-      throw new Error(`All upload mirrors failed (${errors.join(' | ')})`);
+      // Mirror 2: litterbox.catbox.moe (72h raw file hosting)
+      const fallbackUrl = await xhrPostFile(
+        'https://litterbox.catbox.moe/resources/internals/api.php',
+        'fileToUpload',
+        file,
+        { reqtype: 'fileupload', time: '72h' },
+        onProgress,
+        (text) => {
+          const clean = text.trim();
+          return clean.startsWith('https://') ? clean : null;
+        }
+      );
+      if (fallbackUrl) return { url: fallbackUrl };
+
+      throw new Error('Could not reach cloud upload mirrors');
     }
 
-    function performXhrFormUpload(endpoint, extraFields, fileFieldName, file, onLoaded, parseResponse) {
+    function xhrPostFile(endpoint, fieldName, file, fields, onProgress, parser) {
       return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
-        const formData = new FormData();
-
-        Object.entries(extraFields).forEach(([k, v]) => formData.append(k, v));
-        formData.append(fileFieldName, file, file.name);
+        State.activeXhr = xhr;
+        const fd = new FormData();
+        Object.entries(fields).forEach(([k, v]) => fd.append(k, v));
+        fd.append(fieldName, file, file.name);
 
         xhr.open('POST', endpoint, true);
         xhr.timeout = 180000;
-
-        xhr.upload.onprogress = (ev) => {
-          if (ev.lengthComputable && onLoaded) {
-            onLoaded(ev.loaded);
-          }
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable && onProgress) onProgress(e.loaded);
         };
-
         xhr.onload = () => {
           if (xhr.status >= 200 && xhr.status < 300) {
             try {
-              const resultUrl = parseResponse(xhr.responseText);
-              if (resultUrl) resolve(resultUrl);
-              else reject(new Error('Invalid response payload'));
-            } catch (err) {
-              reject(err);
+              const out = parser(xhr.responseText);
+              if (out) resolve(out);
+              else reject(new Error('Unexpected response'));
+            } catch (e) {
+              reject(e);
             }
           } else {
             reject(new Error(`HTTP ${xhr.status}`));
           }
         };
-
-        xhr.onerror = () => reject(new Error('Network/CORS error'));
-        xhr.ontimeout = () => reject(new Error('Upload timed out'));
-        xhr.send(formData);
+        xhr.onerror = () => reject(new Error('Network error'));
+        xhr.ontimeout = () => reject(new Error('Timeout'));
+        xhr.send(fd);
       });
     }
 
-    async function sendViaEmailJS(templateParams) {
-      const cfg = getStudioSettings();
-      if (!cfg.ejsService || !cfg.ejsTemplate || !cfg.ejsPublicKey) {
-        return { ok: false, error: 'Missing EmailJS keys' };
-      }
-
+    async function trySendEmailJS(ejs, params) {
       try {
         const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            service_id: cfg.ejsService,
-            template_id: cfg.ejsTemplate,
-            user_id: cfg.ejsPublicKey,
-            template_params: templateParams
+            service_id: ejs.serviceId,
+            template_id: ejs.templateId,
+            user_id: ejs.publicKey,
+            template_params: params
           })
         });
-        if (res.ok) {
-          return { ok: true, error: '' };
-        }
-        const errText = await res.text().catch(() => `HTTP ${res.status}`);
-        return { ok: false, error: errText.slice(0, 80) };
-      } catch (e) {
-        return { ok: false, error: e.message || 'Network error' };
+        return res.ok;
+      } catch (_) {
+        return false;
       }
     }
 
-    function renderDeliveryReceipt(receipt) {
-      const pill = document.getElementById('receipt-status-pill');
-      const heading = document.getElementById('receipt-title-heading');
-      const subtitle = document.getElementById('receipt-subtitle-text');
-      const ejsTag = document.getElementById('emailjs-delivery-tag');
-      const ejsDetail = document.getElementById('emailjs-status-detail');
-      const gmailWebBtn = document.getElementById('btn-open-gmail-compose');
-      const gmailMailtoBtn = document.getElementById('btn-open-gmail-mailto');
-      const portalInput = document.getElementById('receipt-portal-url');
-      const filesContainer = document.getElementById('receipt-files-container');
+    function setSenderStage(stage) {
+      document.getElementById('sender-form-view').classList.toggle('hidden', stage !== 'form');
+      document.getElementById('upload-progress-view').classList.toggle('hidden', stage !== 'progress');
+      document.getElementById('transfer-done-view').classList.toggle('hidden', stage !== 'done');
+    }
 
-      const displayFiles = receipt.localFiles && receipt.localFiles.length ? receipt.localFiles : receipt.files;
+    function sendAnotherTransfer() {
+      clearSelectedFiles();
+      document.getElementById('to-gmail').value = '';
+      document.getElementById('transfer-note').value = '';
+      document.getElementById('prog-bar').style.width = '0%';
+      document.getElementById('prog-pct').textContent = '0%';
+      setSenderStage('form');
+    }
 
-      if (receipt.emailjsResult?.ok) {
-        pill.textContent = 'Sent to Gmail Inbox via EmailJS';
-        heading.textContent = `Delivered to ${receipt.recipient}`;
-        subtitle.textContent = 'Background Gmail delivery succeeded. Backup links & receiver portal are also ready below.';
-        ejsTag.textContent = '✓ Inbox Sent';
-        ejsTag.className = 'text-[10px] font-extrabold text-rawGreen';
-        ejsDetail.textContent = `EmailJS delivered to ${receipt.recipient}. You can also open Gmail or copy the link anytime.`;
-      } else if (receipt.emailjsResult?.attempted && !receipt.emailjsResult.ok) {
-        pill.textContent = '100% Original Links Ready';
-        heading.textContent = `Ready for ${receipt.recipient}`;
-        subtitle.textContent = 'Tap Gmail Web or Gmail / Mail App below to send the pre-filled email now.';
-        ejsTag.textContent = 'EmailJS Failed';
-        ejsTag.className = 'text-[10px] font-extrabold text-red-600';
-        ejsDetail.textContent = `EmailJS returned: ${receipt.emailjsResult.error || 'Check Setup keys'}. Use Gmail Web / App button below to send immediately.`;
+    function copyShareLink() {
+      const link = document.getElementById('done-link-input').value;
+      if (!link) return;
+      copyText(link, 'Download link copied');
+    }
+
+    async function shareTransferLink() {
+      const t = State.lastTransfer;
+      if (!t) return;
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: t.subject,
+            text: t.note || 'Original quality files via Jamin',
+            url: t.shareLink
+          });
+          return;
+        } catch (_) {}
+      }
+      window.location.href = t.mailtoUrl;
+    }
+
+    function copyText(text, toastMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(toastMsg, 'success')).catch(() => fallbackCopy(text, toastMsg));
       } else {
-        pill.textContent = '100% Original Links Ready';
-        heading.textContent = `Ready for ${receipt.recipient}`;
-        subtitle.textContent = 'Tap Gmail Web or Gmail / Mail App below to send the pre-filled email with all original file links.';
-        ejsTag.textContent = '1-Tap Gmail';
-        ejsTag.className = 'text-[10px] font-extrabold text-studioBlue';
-        ejsDetail.textContent = 'Zero API keys needed: tap "Gmail Web" or "Gmail / Mail App" to open a ready-to-send email, or configure EmailJS in Setup for automatic sending.';
+        fallbackCopy(text, toastMsg);
+      }
+    }
+
+    function fallbackCopy(text, toastMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      showToast(toastMsg, 'success');
+    }
+
+    // ==================== RECEIVER VIEW (#dl= / ?dl= / PREVIEW) ====================
+    function encodePayload(obj) {
+      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+      return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodePayload(token) {
+      let b64 = token.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      return JSON.parse(decodeURIComponent(escape(atob(b64))));
+    }
+
+    function checkIncomingTransferLink() {
+      let token = '';
+      if (window.location.hash && window.location.hash.includes('dl=')) {
+        const hp = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        token = hp.get('dl') || '';
+      }
+      if (!token && window.location.search) {
+        const sp = new URLSearchParams(window.location.search);
+        token = sp.get('dl') || '';
+      }
+      if (!token) return false;
+
+      try {
+        const decoded = decodePayload(token);
+        if (decoded && Array.isArray(decoded.files) && decoded.files.length) {
+          State.receiverData = decoded;
+          renderReceiverView(decoded);
+          return true;
+        }
+      } catch (_) {
+        showToast('Could not read transfer link', 'error');
+      }
+      return false;
+    }
+
+    function loadDemoReceiverPreview() {
+      const demo = {
+        isDemo: true,
+        from: 'aarav@gmail.com',
+        to: 'you@gmail.com',
+        note: 'Sample preview — send your own files on the left or open any #dl= link.',
+        files: [
+          {
+            name: 'sunset-original-sample.jpg',
+            size: 3480000,
+            type: 'image/jpeg',
+            url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=100'
+          },
+          {
+            name: 'ocean-clip-sample.mp4',
+            size: 9200000,
+            type: 'video/mp4',
+            url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
+          }
+        ]
+      };
+      State.receiverData = demo;
+      renderReceiverView(demo);
+    }
+
+    function toggleReceiverPreviewDemo() {
+      if (State.lastTransfer && State.lastTransfer.localPreviewFiles) {
+        State.receiverData = {
+          from: State.lastTransfer.from,
+          to: State.lastTransfer.to,
+          note: State.lastTransfer.note,
+          files: State.lastTransfer.localPreviewFiles
+        };
+        renderReceiverView(State.receiverData);
+      } else {
+        loadDemoReceiverPreview();
+      }
+      document.getElementById('receiver-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function openReceiverFromLastTransfer() {
+      if (!State.lastTransfer) return;
+      State.receiverData = {
+        from: State.lastTransfer.from,
+        to: State.lastTransfer.to,
+        note: State.lastTransfer.note,
+        files: State.lastTransfer.localPreviewFiles || State.lastTransfer.files
+      };
+      renderReceiverView(State.receiverData);
+      document.getElementById('receiver-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function showSenderView() {
+      if (window.location.hash || window.location.search) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+      setSenderStage('form');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderReceiverView(data) {
+      const meta = document.getElementById('rcv-meta');
+      const noteBox = document.getElementById('rcv-note-box');
+      const grid = document.getElementById('rcv-files-grid');
+
+      const tag = data.isDemo ? ' (Sample Preview)' : '';
+      meta.textContent = `From ${data.from || 'Sender'} to ${data.to || 'Receiver'}${tag} • ${data.files.length} file(s)`;
+
+      if (data.note) {
+        noteBox.textContent = data.note;
+        noteBox.classList.remove('hidden');
+      } else {
+        noteBox.classList.add('hidden');
       }
 
-      gmailWebBtn.href = receipt.gmailWebUrl;
-      gmailMailtoBtn.href = receipt.gmailMailtoUrl;
-      portalInput.value = receipt.receiverPortalUrl;
+      grid.innerHTML = data.files.map((f, idx) => {
+        const isImg = (f.type || '').startsWith('image/') || /\.(jpg|jpeg|png|webp|gif|heic)$/i.test(f.name);
+        const isVid = (f.type || '').startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(f.name);
 
-      filesContainer.innerHTML = displayFiles.map(f => {
-        const metaSize = f.size > 0 ? `${formatFileSize(f.size)} • ` : '';
+        let mediaHtml = `
+          <div class="w-full h-44 rounded-2xl bg-canvas border border-line flex items-center justify-center text-xs font-extrabold text-muted">
+            ${escapeHtml((f.name.split('.').pop() || 'FILE').toUpperCase())} • Original File
+          </div>
+        `;
+        if (isImg && f.url) {
+          mediaHtml = `<img src="${escapeHtml(f.url)}" alt="${escapeHtml(f.name)}" class="w-full h-44 object-cover rounded-2xl bg-canvas border border-line" />`;
+        } else if (isVid && f.url) {
+          mediaHtml = `<video src="${escapeHtml(f.url)}" controls playsinline preload="metadata" class="w-full h-44 object-cover rounded-2xl bg-ink"></video>`;
+        }
+
         return `
-          <div class="p-3 rounded-2xl bg-pureWhite border border-crispBorder flex items-center justify-between gap-2.5">
+          <div class="p-3.5 rounded-2xl bg-canvas border border-line flex flex-col justify-between gap-3">
+            ${mediaHtml}
             <div class="min-w-0">
-              <p class="text-xs font-bold text-deepInk truncate">${escapeHTML(f.name)}</p>
-              <p class="text-[11px] text-mutedSlate font-mono mt-0.5 truncate">${metaSize}${escapeHTML(f.resolution)} • SHA:${escapeHTML(f.sha256)}</p>
+              <p class="text-xs font-extrabold text-ink truncate">${escapeHtml(f.name)}</p>
+              <p class="text-[11px] text-muted mt-0.5">${formatBytes(f.size)} • 100% Original</p>
             </div>
-            <button type="button" onclick="downloadOriginalBinary('${escapeAttr(f.url)}', '${escapeAttr(f.name)}')"
-                    class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-studioBlue text-xs font-extrabold shrink-0 transition active:scale-95">
-              ↓ Save
+            <button type="button" onclick="downloadOriginalFile(${idx})"
+                    class="w-full py-2.5 px-3 rounded-xl bg-ink hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer">
+              Download Original Quality
             </button>
           </div>
         `;
       }).join('');
     }
 
-    function copyPortalUrl() {
-      const input = document.getElementById('receipt-portal-url');
-      copyStringToClipboard(input.value, 'Receiver link copied!');
-    }
-
-    function copyFormattedEmailBody() {
-      if (!StudioState.lastReceipt) return;
-      const fullText = `To: ${StudioState.lastReceipt.recipient}\nSubject: ${StudioState.lastReceipt.emailSubject}\n\n${StudioState.lastReceipt.emailBody}`;
-      copyStringToClipboard(fullText, 'Complete email copied!');
-    }
-
-    async function shareViaSystemSheet() {
-      if (!StudioState.lastReceipt) return;
-      const r = StudioState.lastReceipt;
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: r.emailSubject,
-            text: `Original Quality files from ${r.sender} via Jamin:`,
-            url: r.receiverPortalUrl
-          });
-          return;
-        } catch (e) {}
-      }
-      copyStringToClipboard(r.receiverPortalUrl, 'Shareable link copied!');
-    }
-
-    function resetTransferWorkspace() {
-      document.getElementById('delivery-receipt-panel').classList.add('hidden');
-      document.getElementById('input-transfer-title').value = '';
-      document.getElementById('input-transfer-note').value = '';
-      document.getElementById('input-transfer-pin').value = '';
-      clearAllQueuedFiles();
-    }
-
-    // ==================== 7. ZERO-SIGNUP RECEIVER PORTAL LOGIC ====================
-    function renderReceiverPortal(payload) {
-      document.getElementById('sender-studio-view').classList.add('hidden');
-      document.getElementById('receiver-portal-view').classList.remove('hidden');
-
-      document.getElementById('rcv-from-email').textContent = payload.sender || 'Sender';
-      document.getElementById('rcv-to-email').textContent = `To: ${payload.recipient || 'You'}`;
-      document.getElementById('rcv-timestamp').textContent = formatRelativeTime(payload.sentAt);
-
-      const msgBox = document.getElementById('rcv-message-box');
-      const combinedNote = [payload.title, payload.note].filter(Boolean).join(' — ');
-      if (combinedNote) {
-        msgBox.textContent = combinedNote;
-        msgBox.classList.remove('hidden');
-      } else {
-        msgBox.classList.add('hidden');
-      }
-
-      const pinGate = document.getElementById('rcv-pin-gate');
-      const filesList = document.getElementById('rcv-files-list');
-      const dlAllBtn = document.getElementById('rcv-download-all-btn');
-
-      if (payload.locked && payload.vault && !StudioState.receiverUnlocked) {
-        pinGate.classList.remove('hidden');
-        filesList.classList.add('hidden');
-        dlAllBtn.classList.add('hidden');
+    async function downloadOriginalFile(index) {
+      const files = State.receiverData && State.receiverData.files;
+      if (!files || !files[index]) return;
+      const item = files[index];
+      if (!item.url) {
+        showToast('File URL not available', 'error');
         return;
       }
 
-      pinGate.classList.add('hidden');
-      filesList.classList.remove('hidden');
-      dlAllBtn.classList.remove('hidden');
-
-      const filesToShow = Array.isArray(payload.files) && payload.files.length
-        ? payload.files
-        : (Array.isArray(payload.localFiles) ? payload.localFiles : []);
-
-      filesList.innerHTML = filesToShow.map(f => {
-        const isImg = (f.type || '').startsWith('image/');
-        const isVid = (f.type || '').startsWith('video/');
-
-        let previewBlock = '';
-        if (isImg && f.url) {
-          previewBlock = `<img src="${escapeAttr(f.url)}" alt="${escapeAttr(f.name)}" class="w-full max-h-72 object-contain rounded-xl bg-cardSurface border border-crispBorder mb-2.5" />`;
-        } else if (isVid && f.url) {
-          previewBlock = `<video src="${escapeAttr(f.url)}" controls playsinline preload="metadata" class="w-full max-h-72 rounded-xl bg-black mb-2.5"></video>`;
-        }
-
-        const szText = f.size > 0 ? `${formatFileSize(f.size)} • ` : '';
-        const shaText = f.sha256 ? ` • SHA:${escapeHTML(f.sha256)}` : '';
-
-        return `
-          <div class="p-3.5 rounded-2xl bg-pureWhite border border-crispBorder">
-            ${previewBlock}
-            <div class="flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <p class="text-xs font-extrabold text-deepInk truncate">${escapeHTML(f.name)}</p>
-                <p class="text-[11px] text-mutedSlate font-mono mt-0.5 truncate">${szText}${escapeHTML(f.resolution || '100% Original')}${shaText}</p>
-              </div>
-              <button type="button" onclick="downloadOriginalBinary('${escapeAttr(f.url)}', '${escapeAttr(f.name)}')"
-                      class="px-4 py-2.5 rounded-xl bg-studioBlue hover:bg-studioBlueHover text-white text-xs font-extrabold shrink-0 transition active:scale-95">
-                ↓ Save
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function unlockProtectedTransfer() {
-      const payload = StudioState.receiverPayload;
-      if (!payload || !payload.vault) return;
-      const entered = document.getElementById('rcv-pin-input').value.trim();
-      if (!entered) {
-        document.getElementById('rcv-pin-error').classList.remove('hidden');
-        return;
-      }
+      showToast(`Downloading ${item.name}...`);
       try {
-        const unlockedData = await decryptPayloadWithPin(payload.vault, entered);
-        payload.files = unlockedData.files || [];
-        payload.title = unlockedData.title || payload.title;
-        payload.note = unlockedData.note || payload.note;
-        payload.totalSize = unlockedData.totalSize || payload.totalSize;
-        StudioState.receiverUnlocked = true;
-        document.getElementById('rcv-pin-error').classList.add('hidden');
-        renderReceiverPortal(payload);
-        showToast('AES-GCM vault unlocked!', 'success');
-      } catch (err) {
-        document.getElementById('rcv-pin-error').classList.remove('hidden');
-      }
-    }
-
-    async function downloadAllReceiverFiles() {
-      const payload = StudioState.receiverPayload;
-      const list = Array.isArray(payload?.files) && payload.files.length ? payload.files : payload?.localFiles;
-      if (!list?.length) return;
-      for (let i = 0; i < list.length; i++) {
-        const f = list[i];
-        await downloadOriginalBinary(f.url, f.name);
-        await new Promise(r => setTimeout(r, 450));
-      }
-    }
-
-    // Downloads raw binary file directly without canvas re-encoding
-    async function downloadOriginalBinary(fileUrl, fileName) {
-      if (!fileUrl) return;
-      showToast(`Saving original ${fileName}...`);
-      try {
-        const response = await fetch(fileUrl);
-        if (!response.ok) throw new Error('Direct link fallback');
-        const blob = await response.blob();
+        const res = await fetch(item.url);
+        if (!res.ok) throw new Error('Direct download');
+        const blob = await res.blob();
         const blobUrl = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = item.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
-        showToast('Saved in 100% original quality!', 'success');
-      } catch (err) {
-        const link = document.createElement('a');
-        link.href = fileUrl;
-        link.download = fileName;
-        link.target = '_blank';
-        link.rel = 'noopener';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        showToast('Saved in original quality', 'success');
+      } catch (_) {
+        const a = document.createElement('a');
+        a.href = item.url;
+        a.download = item.name;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
       }
     }
 
-    function switchToSenderMode() {
-      if (window.location.hash || window.location.search) {
-        window.history.replaceState({}, document.title, window.location.pathname);
+    async function downloadAllFiles() {
+      const files = State.receiverData && State.receiverData.files;
+      if (!files || !files.length) return;
+      for (let i = 0; i < files.length; i++) {
+        await downloadOriginalFile(i);
+        await new Promise(r => setTimeout(r, 400));
       }
-      StudioState.receiverPayload = null;
-      StudioState.receiverUnlocked = false;
-      document.getElementById('receiver-portal-view').classList.add('hidden');
-      document.getElementById('sender-studio-view').classList.remove('hidden');
     }
 
-    // ==================== 8. SETTINGS, HISTORY & 10-POINT DIAGNOSTICS ====================
+    // ==================== OPTIONAL EMAILJS SETUP ====================
+    function getEmailJSConfig() {
+      try {
+        const d = JSON.parse(localStorage.getItem(KEYS.EJS) || '{}');
+        return {
+          serviceId: (d.serviceId || '').trim(),
+          templateId: (d.templateId || '').trim(),
+          publicKey: (d.publicKey || '').trim()
+        };
+      } catch (_) {
+        return { serviceId: '', templateId: '', publicKey: '' };
+      }
+    }
+
+    function openEmailJSSetup() {
+      document.getElementById('emailjs-modal').classList.remove('hidden');
+    }
+
+    function closeEmailJSSetup() {
+      document.getElementById('emailjs-modal').classList.add('hidden');
+    }
+
+    function saveEmailJSSetup() {
+      const cfg = {
+        serviceId: document.getElementById('ejs-service').value.trim(),
+        templateId: document.getElementById('ejs-template').value.trim(),
+        publicKey: document.getElementById('ejs-key').value.trim()
+      };
+      localStorage.setItem(KEYS.EJS, JSON.stringify(cfg));
+      closeEmailJSSetup();
+      showToast('EmailJS settings saved', 'success');
+    }
+
+    function clearEmailJSSetup() {
+      localStorage.removeItem(KEYS.EJS);
+      document.getElementById('ejs-service').value = '';
+      document.getElementById('ejs-template').value = '';
+      document.getElementById('ejs-key').value = '';
+      closeEmailJSSetup();
+      showToast('EmailJS settings reset');
+    }
+  </script>
+</body>
+</html>
 ```
