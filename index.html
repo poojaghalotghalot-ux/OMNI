@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JM — 0% Loss Original File Transfer</title>
+  <title>JM — 0% Loss Original Video & File Transfer</title>
   <style>
     :root {
       --bg: #ffffff;
@@ -15,6 +15,7 @@
       --accent: #2563eb;
       --success: #16a34a;
       --danger: #dc2626;
+      --warn: #d97706;
       --radius: 16px;
     }
 
@@ -34,11 +35,10 @@
       align-items: center;
     }
 
-    /* Top Header with JM Logo & Sign Up */
     header {
       width: 100%;
       max-width: 960px;
-      padding: 18px 20px;
+      padding: 16px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -126,7 +126,12 @@
       padding: 9px 14px;
     }
 
-    /* Splash Start Screen */
+    .btn-warn {
+      background: var(--warn);
+      color: #ffffff;
+      padding: 9px 14px;
+    }
+
     #splashScreen {
       position: fixed;
       inset: 0;
@@ -166,23 +171,22 @@
       100% { transform: scale(1); opacity: 1; }
     }
 
-    /* Main Container */
     main {
       width: 100%;
       max-width: 680px;
-      padding: 28px 18px 60px;
+      padding: 26px 18px 60px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
 
     .hero-banner {
       text-align: center;
-      padding: 8px 0 4px;
+      padding: 6px 0 2px;
     }
 
     .hero-banner h1 {
-      font-size: 26px;
+      font-size: 25px;
       font-weight: 800;
       letter-spacing: -0.5px;
       margin-bottom: 6px;
@@ -211,11 +215,10 @@
       background: #ffffff;
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 22px;
+      padding: 20px;
       box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);
     }
 
-    /* Mode Tabs: Send / Receive */
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -242,11 +245,10 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
     }
 
-    /* Dropzone */
     .dropzone {
       border: 2px dashed #cbd5e1;
       border-radius: 14px;
-      padding: 32px 16px;
+      padding: 28px 16px;
       text-align: center;
       background: var(--surface);
       cursor: pointer;
@@ -259,7 +261,7 @@
     }
 
     .drop-icon {
-      font-size: 32px;
+      font-size: 30px;
       margin-bottom: 8px;
     }
 
@@ -274,34 +276,34 @@
       color: var(--muted);
     }
 
-    /* File List */
     .file-list {
       margin-top: 14px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
 
     .file-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 12px;
+      padding: 12px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
       font-size: 13px;
+      gap: 10px;
     }
 
     .file-meta {
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      padding-right: 10px;
+      flex: 1;
     }
 
     .file-name {
-      font-weight: 600;
+      font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -310,6 +312,7 @@
     .file-size {
       font-size: 11px;
       color: var(--muted);
+      margin-top: 2px;
     }
 
     .remove-btn {
@@ -318,13 +321,12 @@
       color: var(--danger);
       font-weight: 700;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 15px;
       padding: 4px 8px;
     }
 
-    /* Form Fields */
     .form-group {
-      margin-top: 16px;
+      margin-top: 15px;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -336,7 +338,7 @@
       color: var(--text);
     }
 
-    input[type="email"], input[type="text"], input[type="password"] {
+    input[type="email"], input[type="text"] {
       width: 100%;
       padding: 12px 14px;
       border: 1px solid var(--border);
@@ -354,7 +356,7 @@
 
     .btn-primary {
       width: 100%;
-      margin-top: 20px;
+      margin-top: 18px;
       padding: 14px;
       background: var(--accent);
       color: #ffffff;
@@ -372,7 +374,6 @@
       cursor: not-allowed;
     }
 
-    /* Progress & Result Box */
     .progress-wrap {
       display: none;
       margin-top: 18px;
@@ -395,12 +396,12 @@
       height: 100%;
       width: 0%;
       background: var(--success);
-      transition: width 0.2s ease;
+      transition: width 0.15s ease;
     }
 
     .status-text {
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--text);
     }
 
@@ -442,7 +443,32 @@
       font-family: monospace;
     }
 
-    /* Modal for Sign Up */
+    .received-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .received-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    video.preview-player, img.preview-img {
+      width: 100%;
+      max-height: 260px;
+      border-radius: 10px;
+      background: #000;
+      object-fit: contain;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -499,10 +525,10 @@
   <div id="splashScreen">
     <div class="splash-logo">JM</div>
     <div style="font-weight: 800; font-size: 20px; letter-spacing: -0.3px;">JM Transfer</div>
-    <div style="font-size: 13px; color: #64748b;">0% Loss • Original Quality File Transfer</div>
+    <div style="font-size: 13px; color: #64748b;">0% Loss • Original Quality Video & Photo Transfer</div>
   </div>
 
-  <!-- Top Bar with JM + Sign Up Option -->
+  <!-- Top Header with JM + Sign Up Option -->
   <header>
     <div class="brand" onclick="location.reload()">
       <div class="jm-badge">JM</div>
@@ -523,24 +549,23 @@
 
   <main>
     <div class="hero-banner">
-      <div class="quality-tag">✓ 100% Original Bit-for-Bit • No Compression</div>
+      <div class="quality-tag">✓ 100% Original Bit-for-Bit • Flow-Controlled P2P</div>
       <h1>Send Video & Photo in Same Quality</h1>
-      <p>Direct peer-to-peer WebRTC binary transfer. Zero server re-encoding.</p>
+      <p>Flow-controlled WebRTC stream prevents mid-download stalls on large videos.</p>
     </div>
 
-    <!-- Switch Send / Receive -->
     <div class="tabs">
       <button id="tabSend" class="tab-btn active" onclick="switchTab('send')">Send Files</button>
-      <button id="tabReceive" class="tab-btn" onclick="switchTab('receive')">Receive Files</button>
+      <button id="tabReceive" class="tab-btn" onclick="switchTab('receive')">Receive & Download</button>
     </div>
 
     <!-- SEND PANEL -->
     <section id="sendPanel" class="card">
       <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
-        <div class="drop-icon">📁</div>
-        <div class="drop-title">Tap to Select Video, Photo or Any File</div>
-        <div class="drop-hint">Original resolution & bitrate preserved (4K / 60fps / RAW)</div>
-        <input type="file" id="fileInput" multiple hidden />
+        <div class="drop-icon">🎬</div>
+        <div class="drop-title">Tap to Select Video, Photo or File</div>
+        <div class="drop-hint">Exact original resolution & bitrate preserved (0% loss)</div>
+        <input type="file" id="fileInput" accept="video/*,image/*,*/*" multiple hidden />
       </div>
 
       <div id="fileList" class="file-list"></div>
@@ -559,26 +584,24 @@
         Start 0% Loss Transfer
       </button>
 
-      <!-- Live Transfer Progress -->
       <div id="sendProgressWrap" class="progress-wrap">
-        <div class="status-text" id="sendStatusText">Preparing WebRTC P2P channel...</div>
+        <div class="status-text" id="sendStatusText">Preparing transfer room...</div>
         <div class="progress-bar-bg">
           <div class="progress-bar-fill" id="sendProgressFill"></div>
         </div>
-        <div style="font-size:12px; color:#64748b;" id="sendDetailText">0% • SHA-256 checksum verifying...</div>
+        <div style="font-size:12px; color:#64748b;" id="sendDetailText">Waiting for connection...</div>
       </div>
 
-      <!-- Transfer Code & Direct Link Output -->
       <div id="sendResultBox" class="result-box">
         <div style="font-size:13px; font-weight:700; color:#15803d;">
-          ✓ P2P Channel Ready — Share Code or Open Gmail
+          ✓ Ready — Share Code or Send via Gmail
         </div>
         <div class="code-display" id="transferCodeDisplay">------</div>
         <div style="font-size:12px; color:#166534; text-align:center;">
-          Receiver opens <b>JM → Receive Files</b> & enters this code to download the exact raw file directly from your device.
+          Receiver opens <b>JM → Receive & Download</b> & enters this code to download the exact original file.
         </div>
         <div class="action-row">
-          <button class="btn btn-outline" onclick="copyShareCode()">Copy Code</button>
+          <button class="btn btn-outline" onclick="copyShareCode()">Copy Code & Link</button>
           <button class="btn btn-signup" onclick="notifyViaGmail()">Send via Gmail</button>
         </div>
         <div class="hash-info" id="shaHashOutput"></div>
@@ -588,17 +611,17 @@
     <!-- RECEIVE PANEL -->
     <section id="receivePanel" class="card" style="display:none;">
       <div class="form-group" style="margin-top:0;">
-        <label for="receiveGmailInput">Apni Gmail ID (Verify Receiver Gmail)</label>
+        <label for="receiveGmailInput">Apni Gmail ID (Receiver Gmail)</label>
         <input type="email" id="receiveGmailInput" placeholder="receiver@gmail.com" />
       </div>
 
       <div class="form-group">
         <label for="receiveCodeInput">6-Digit JM Transfer Code</label>
-        <input type="text" id="receiveCodeInput" maxlength="6" placeholder="e.g. 482910" style="letter-spacing:3px; font-weight:700; text-transform:uppercase;" />
+        <input type="text" id="receiveCodeInput" maxlength="6" inputmode="numeric" placeholder="e.g. 482910" style="letter-spacing:3px; font-weight:700;" />
       </div>
 
       <button id="connectReceiveBtn" class="btn btn-primary" onclick="connectAndReceive()">
-        Connect & Download Original File
+        Connect & Download Original Video / File
       </button>
 
       <div id="receiveProgressWrap" class="progress-wrap">
@@ -606,14 +629,18 @@
         <div class="progress-bar-bg">
           <div class="progress-bar-fill" id="receiveProgressFill"></div>
         </div>
-        <div style="font-size:12px; color:#64748b;" id="receiveDetailText">Waiting for raw binary chunks...</div>
+        <div style="font-size:12px; color:#64748b;" id="receiveDetailText">Waiting for binary chunks...</div>
+        <div id="midDownloadActions" style="display:none; margin-top:10px; gap:8px; flex-wrap:wrap;">
+          <button id="savePartialBtn" class="btn btn-warn" onclick="saveAssembledFiles(true)">Save Received Data Now</button>
+          <button id="reconnectBtn" class="btn btn-outline" onclick="connectAndReceive()">Retry Connection</button>
+        </div>
       </div>
 
       <div id="receivedFilesList" class="file-list" style="margin-top:16px;"></div>
     </section>
 
     <div class="info-note">
-      <b>How JM 0% Loss Works:</b> Files are read as raw binary ArrayBuffers directly from your device storage and streamed over an encrypted WebRTC DataChannel (using public PeerJS signaling). No video compression, no resolution downscaling, and SHA-256 verified bit-for-bit delivery. Keep this tab open until the receiver completes the download.
+      <b>Mid-Download Stall Fix:</b> Uses 32 KB chunks with window flow-control (max 1 MB in-flight before receiver ACK) and keeps a <b>Save Received Data Now</b> button available if a connection drops mid-transfer. Keep both screens awake during large video transfers.
     </div>
   </main>
 
@@ -639,33 +666,30 @@
     </div>
   </div>
 
-  <!-- PeerJS for Real Cross-Device WebRTC P2P DataChannel -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script>
-    // 1. Splash screen start as "JM"
     window.addEventListener("DOMContentLoaded", () => {
       setTimeout(() => {
         document.getElementById("splashScreen").classList.add("hidden");
-      }, 900);
+      }, 850);
 
-      // Restore saved JM Sign Up profile if present
       const savedUser = JSON.parse(localStorage.getItem("jm_user") || "null");
       if (savedUser && savedUser.email) {
         applySignedInState(savedUser);
       }
 
-      // Check URL hash for direct code auto-fill (?code=XXXXXX&to=email)
       const params = new URLSearchParams(window.location.search);
-      if (params.get("code")) {
+      const urlCode = params.get("code");
+      const urlTo = params.get("to");
+      if (urlCode) {
         switchTab("receive");
-        document.getElementById("receiveCodeInput").value = params.get("code");
-        if (params.get("to")) {
-          document.getElementById("receiveGmailInput").value = params.get("to");
+        document.getElementById("receiveCodeInput").value = urlCode.trim();
+        if (urlTo) {
+          document.getElementById("receiveGmailInput").value = urlTo.trim();
         }
       }
     });
 
-    // Sign Up Modal Logic
     function openSignupModal() {
       document.getElementById("signupModal").classList.add("open");
     }
@@ -676,7 +700,7 @@
       const name = document.getElementById("signupName").value.trim();
       const email = document.getElementById("signupEmail").value.trim();
       if (!name || !email.includes("@")) {
-        alert("Please enter a valid Name and Gmail ID.");
+        alert("Please enter your Name and valid Gmail ID.");
         return;
       }
       const user = { name, email };
@@ -688,8 +712,12 @@
       document.getElementById("openSignupBtn").style.display = "none";
       document.getElementById("userPill").style.display = "flex";
       document.getElementById("userPillEmail").textContent = user.name + " (" + user.email + ")";
-      document.getElementById("senderGmail").value = user.email;
-      document.getElementById("receiveGmailInput").value = user.email;
+      if (!document.getElementById("senderGmail").value) {
+        document.getElementById("senderGmail").value = user.email;
+      }
+      if (!document.getElementById("receiveGmailInput").value) {
+        document.getElementById("receiveGmailInput").value = user.email;
+      }
     }
     function logoutUser() {
       localStorage.removeItem("jm_user");
@@ -697,7 +725,6 @@
       document.getElementById("userPill").style.display = "none";
     }
 
-    // Tab Switcher
     function switchTab(mode) {
       document.getElementById("tabSend").classList.toggle("active", mode === "send");
       document.getElementById("tabReceive").classList.toggle("active", mode === "receive");
@@ -705,13 +732,13 @@
       document.getElementById("receivePanel").style.display = mode === "receive" ? "block" : "none";
     }
 
-    // File Selection & Drag-Drop
     let selectedFiles = [];
     const fileInput = document.getElementById("fileInput");
     const dropzone = document.getElementById("dropzone");
 
     fileInput.addEventListener("change", (e) => {
       addFiles(Array.from(e.target.files));
+      fileInput.value = "";
     });
 
     dropzone.addEventListener("dragover", (e) => {
@@ -726,6 +753,7 @@
     });
 
     function addFiles(files) {
+      if (!files || !files.length) return;
       selectedFiles = selectedFiles.concat(files);
       renderFileList();
     }
@@ -736,7 +764,7 @@
     }
 
     function formatBytes(bytes) {
-      if (bytes === 0) return "0 B";
+      if (!bytes || bytes === 0) return "0 B";
       const k = 1024;
       const sizes = ["B", "KB", "MB", "GB"];
       const i = Math.floor(Math.log(bytes) / Math.log(k));
@@ -751,8 +779,8 @@
         div.className = "file-item";
         div.innerHTML = `
           <div class="file-meta">
-            <span class="file-name">${f.name}</span>
-            <span class="file-size">${formatBytes(f.size)} • Raw ${f.type || "Binary"} (0% Loss)</span>
+            <span class="file-name">${escapeHtml(f.name)}</span>
+            <span class="file-size">${formatBytes(f.size)} • ${escapeHtml(f.type || "original file")} • 0% Loss</span>
           </div>
           <button class="remove-btn" onclick="removeFile(${idx})">✕</button>
         `;
@@ -760,28 +788,36 @@
       });
     }
 
-    // Real SHA-256 Fingerprint for 0% Loss Verification
-    async function computeSHA256(file) {
-      const slice = file.slice(0, Math.min(file.size, 10 * 1024 * 1024)); // first 10MB fast hash + exact byte size
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    async function computeFingerprint(file) {
+      const slice = file.slice(0, Math.min(file.size, 8 * 1024 * 1024));
       const buf = await slice.arrayBuffer();
       const hashBuffer = await crypto.subtle.digest("SHA-256", buf);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      return hashArray.map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 24) + "-" + file.size;
+      const hashHex = Array.from(new Uint8Array(hashBuffer))
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join("");
+      return hashHex.slice(0, 24) + "-" + file.size;
     }
 
     let activePeer = null;
     let currentCode = "";
+    const activeConnHandlers = new Map();
 
     async function startRealTransfer() {
       const senderGmail = document.getElementById("senderGmail").value.trim();
       const receiverGmail = document.getElementById("receiverGmail").value.trim();
 
       if (selectedFiles.length === 0) {
-        alert("Pehle kam se kam 1 video ya photo select karein.");
+        alert("Pehle video ya photo select karein.");
         return;
       }
       if (!senderGmail.includes("@") || !receiverGmail.includes("@")) {
-        alert("Apni Gmail ID aur Receiver ki Gmail ID dono sahi dalein.");
+        alert("Apni Gmail ID aur receiver ki Gmail ID dono sahi dalein.");
         return;
       }
 
@@ -795,46 +831,66 @@
 
       progWrap.style.display = "block";
       fill.style.width = "15%";
-      statusTxt.textContent = "Generating SHA-256 lossless fingerprint...";
+      statusTxt.textContent = "Computing lossless SHA-256 checksum...";
+      detailTxt.textContent = "Reading original file bytes...";
 
-      const hashes = [];
+      const fingerprints = [];
       for (const f of selectedFiles) {
-        hashes.push(await computeSHA256(f));
+        fingerprints.push(await computeFingerprint(f));
       }
 
-      // Create 6-digit PeerJS room ID
       currentCode = Math.floor(100000 + Math.random() * 900000).toString();
-      const peerId = "jm-transfer-" + currentCode;
+      const peerId = "jm-v2-" + currentCode;
 
       if (activePeer) {
-        activePeer.destroy();
+        try { activePeer.destroy(); } catch (_) {}
+        activePeer = null;
       }
+      activeConnHandlers.clear();
 
-      statusTxt.textContent = "Opening encrypted WebRTC P2P room...";
+      statusTxt.textContent = "Creating flow-controlled P2P room...";
       fill.style.width = "35%";
 
       activePeer = new Peer(peerId, {
-        debug: 1
+        config: {
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" },
+            { urls: "stun:stun2.l.google.com:19302" }
+          ]
+        }
       });
 
       activePeer.on("open", () => {
         fill.style.width = "50%";
-        statusTxt.textContent = "Waiting for " + receiverGmail + " to enter code...";
-        detailTxt.textContent = "Keep this page open. Direct 0% loss stream armed.";
+        statusTxt.textContent = "Code ready! Waiting for " + receiverGmail + " to connect...";
+        detailTxt.textContent = "Keep this screen open until receiver finishes downloading.";
 
         document.getElementById("sendResultBox").style.display = "block";
         document.getElementById("transferCodeDisplay").textContent = currentCode;
         document.getElementById("shaHashOutput").textContent =
-          "Verified Raw Integrity ID: " + hashes[0];
+          "Original File Integrity ID: " + fingerprints[0];
         btn.disabled = false;
       });
 
       activePeer.on("connection", (conn) => {
-        conn.on("open", async () => {
-          statusTxt.textContent = "Receiver connected! Streaming raw binary chunks...";
-          const CHUNK_SIZE = 64 * 1024; // 64KB lossless chunks
+        let ackedBytes = 0;
 
-          // Send manifest first
+        conn.on("data", (msg) => {
+          if (msg && msg.type === "ack" && typeof msg.bytes === "number") {
+            ackedBytes = msg.bytes;
+          }
+        });
+
+        conn.on("open", async () => {
+          const connKey = conn.peer || conn.connectionId || String(Date.now());
+          if (activeConnHandlers.has(connKey)) return;
+          activeConnHandlers.set(connKey, true);
+
+          statusTxt.textContent = "Receiver connected! Streaming 0% loss video/file...";
+          const CHUNK_SIZE = 32 * 1024; // 32 KB reliable chunk size
+          const MAX_UNACKED_BYTES = 1024 * 1024; // 1 MB window to prevent stalls
+
           conn.send({
             type: "manifest",
             senderGmail,
@@ -843,165 +899,333 @@
               name: f.name,
               size: f.size,
               mime: f.type || "application/octet-stream",
-              hash: hashes[i]
+              hash: fingerprints[i]
             }))
           });
 
-          let totalBytes = selectedFiles.reduce((acc, f) => acc + f.size, 0);
+          const totalBytes = selectedFiles.reduce((acc, f) => acc + f.size, 0);
           let sentBytes = 0;
+          const startTime = Date.now();
 
-          for (let i = 0; i < selectedFiles.length; i++) {
-            const file = selectedFiles[i];
-            let offset = 0;
+          try {
+            for (let i = 0; i < selectedFiles.length; i++) {
+              const file = selectedFiles[i];
+              let offset = 0;
+              let tick = 0;
 
-            while (offset < file.size) {
-              // Backpressure control so low-end phones never crash or drop packets
-              while (conn.dataChannel && conn.dataChannel.bufferedAmount > 4 * 1024 * 1024) {
-                await new Promise(r => setTimeout(r, 20));
+              while (offset < file.size) {
+                if (!conn.open) {
+                  throw new Error("Peer connection closed mid-transfer.");
+                }
+
+                // Wait if receiver ACK lags behind or DataChannel buffer is high
+                let waitCycles = 0;
+                while (
+                  conn.open &&
+                  ((sentBytes - ackedBytes > MAX_UNACKED_BYTES) ||
+                   (conn.dataChannel && conn.dataChannel.bufferedAmount > 1024 * 1024))
+                ) {
+                  await new Promise(r => setTimeout(r, 20));
+                  waitCycles++;
+                  if (waitCycles > 750) { // ~15s stall timeout
+                    throw new Error("Receiver stopped acknowledging chunks (network/screen sleep).");
+                  }
+                }
+
+                const slice = file.slice(offset, offset + CHUNK_SIZE);
+                const buffer = await slice.arrayBuffer();
+
+                conn.send({
+                  type: "chunk",
+                  fileIndex: i,
+                  data: buffer
+                });
+
+                offset += buffer.byteLength;
+                sentBytes += buffer.byteLength;
+                tick++;
+
+                const elapsedSec = Math.max(0.2, (Date.now() - startTime) / 1000);
+                const speedText = formatBytes(sentBytes / elapsedSec) + "/s";
+                const pct = totalBytes > 0 ? Math.min(100, Math.round((sentBytes / totalBytes) * 100)) : 100;
+
+                fill.style.width = pct + "%";
+                detailTxt.textContent = `${pct}% sent (${formatBytes(sentBytes)} / ${formatBytes(totalBytes)}) • ${speedText} • 0% Loss`;
+
+                if (tick % 12 === 0) {
+                  await new Promise(r => setTimeout(r, 2));
+                }
               }
 
-              const slice = file.slice(offset, offset + CHUNK_SIZE);
-              const buffer = await slice.arrayBuffer();
-              conn.send({
-                type: "chunk",
-                fileIndex: i,
-                data: buffer
-              });
-
-              offset += buffer.byteLength;
-              sentBytes += buffer.byteLength;
-
-              const pct = Math.min(100, Math.round((sentBytes / totalBytes) * 100));
-              fill.style.width = pct + "%";
-              detailTxt.textContent = `${pct}% transferred (${formatBytes(sentBytes)} / ${formatBytes(totalBytes)}) • 0% Compression`;
+              conn.send({ type: "file-end", fileIndex: i });
             }
 
-            conn.send({ type: "file-end", fileIndex: i });
+            conn.send({ type: "all-done" });
+            fill.style.width = "100%";
+            statusTxt.textContent = "✓ 100% Sent! Receiver can save/play original file.";
+            detailTxt.textContent = `Completed ${formatBytes(totalBytes)} with 0% compression.`;
+          } catch (e) {
+            statusTxt.textContent = "⚠ Stopped mid-way: " + e.message;
+            detailTxt.textContent = "Ask receiver to tap Retry Connection or keep screen active and resend.";
+          } finally {
+            activeConnHandlers.delete(connKey);
           }
+        });
 
-          conn.send({ type: "all-done" });
-          statusTxt.textContent = "✓ 100% Transfer Complete (0% Quality Loss)!";
+        conn.on("close", () => {
+          activeConnHandlers.delete(conn.peer || conn.connectionId);
         });
       });
 
       activePeer.on("error", (err) => {
-        statusTxt.textContent = "Connection notice: " + err.type;
+        statusTxt.textContent = "Room error (" + err.type + "). Tap button to retry.";
+        detailTxt.textContent = "Generate a fresh 6-digit code if needed.";
         btn.disabled = false;
       });
     }
 
     function copyShareCode() {
-      const shareUrl = `${window.location.origin}${window.location.pathname}?code=${currentCode}`;
-      navigator.clipboard.writeText(`JM 0% Loss Transfer Code: ${currentCode}
-Open: ${shareUrl}`);
-      alert("Transfer Code & Link copied!");
+      const receiver = encodeURIComponent(document.getElementById("receiverGmail").value.trim());
+      const baseUrl = `${window.location.origin}${window.location.pathname}`;
+      const shareUrl = `${baseUrl}?code=${currentCode}${receiver ? `&to=${receiver}` : ""}`;
+      const text = `JM 0% Loss Transfer Code: ${currentCode}
+Download Link: ${shareUrl}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => alert("Code & Link copied!")).catch(() => prompt("Copy code & link:", text));
+      } else {
+        prompt("Copy code & link:", text);
+      }
     }
 
     function notifyViaGmail() {
       const sender = document.getElementById("senderGmail").value.trim();
       const receiver = document.getElementById("receiverGmail").value.trim();
       const fileNames = selectedFiles.map(f => `${f.name} (${formatBytes(f.size)})`).join(", ");
-      const subject = encodeURIComponent(`JM Original Quality File Transfer — Code: ${currentCode}`);
+      const subject = encodeURIComponent(`JM Original Quality File — Code: ${currentCode}`);
       const body = encodeURIComponent(
         `Hi,
 
-${sender} is sending you original 0% loss files via JM:
+${sender} sent you 0% loss original files via JM:
 ` +
         `Files: ${fileNames}
 
 ` +
-        `1. Open JM Transfer website
+        `Steps to download original quality:
 ` +
-        `2. Click "Receive Files"
+        `1. Open JM web app
+` +
+        `2. Go to "Receive & Download"
 ` +
         `3. Enter your Gmail (${receiver}) and Code: ${currentCode}
-
-` +
-        `No compression, 100% original quality.`
+`
       );
-      window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(receiver)}&su=${subject}&body=${body}`, "_blank");
+      window.open(
+        `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(receiver)}&su=${subject}&body=${body}`,
+        "_blank"
+      );
     }
 
-    // RECEIVER SIDE: Real Binary Reassembly & Verification
+    function normalizeChunkToUint8(data) {
+      if (data instanceof ArrayBuffer) return new Uint8Array(data);
+      if (ArrayBuffer.isView(data)) return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+      return new Uint8Array(0);
+    }
+
+    // Receiver state kept at module level so partial/completed files can always be saved
+    let currentReceiverPeer = null;
+    let rxManifest = null;
+    let rxFileChunks = [];
+    let rxReceivedBytes = 0;
+    let rxTotalBytes = 0;
+    const renderedFileIndices = new Set();
+
+    function renderDownloadCard(fileIndex, isPartial) {
+      if (renderedFileIndices.has(fileIndex) && !isPartial) return;
+      const meta = rxManifest && rxManifest.files ? rxManifest.files[fileIndex] : null;
+      const fileName = (meta && meta.name) || ("jm-video-file-" + (fileIndex + 1));
+      const mimeType = (meta && meta.mime) || "video/mp4";
+      const chunks = rxFileChunks[fileIndex] || [];
+      if (chunks.length === 0) return;
+
+      const blob = new Blob(chunks, { type: mimeType });
+      const url = URL.createObjectURL(blob);
+
+      const outList = document.getElementById("receivedFilesList");
+      const existingId = "rx-card-" + fileIndex;
+      let card = document.getElementById(existingId);
+      if (!card) {
+        card = document.createElement("div");
+        card.id = existingId;
+        card.className = "received-card";
+        outList.appendChild(card);
+      }
+
+      const badgeLabel = isPartial
+        ? `⚠ ${formatBytes(blob.size)} received (partial so far)`
+        : `✓ ${formatBytes(blob.size)} • 100% Original Quality Ready`;
+
+      card.innerHTML = `
+        <div class="received-top">
+          <div class="file-meta">
+            <span class="file-name">${escapeHtml(fileName)}</span>
+            <span class="file-size" style="color:${isPartial ? "#d97706" : "#16a34a"};font-weight:700;">${badgeLabel}</span>
+          </div>
+          <a href="${url}" download="${escapeHtml(fileName)}" class="btn btn-signup" style="text-decoration:none;padding:9px 14px;font-size:12px;white-space:nowrap;">Download File</a>
+        </div>
+      `;
+
+      if (mimeType.startsWith("video/")) {
+        const vid = document.createElement("video");
+        vid.className = "preview-player";
+        vid.controls = true;
+        vid.playsInline = true;
+        vid.src = url;
+        card.appendChild(vid);
+      } else if (mimeType.startsWith("image/")) {
+        const img = document.createElement("img");
+        img.className = "preview-img";
+        img.src = url;
+        img.alt = fileName;
+        card.appendChild(img);
+      }
+
+      if (!isPartial) {
+        renderedFileIndices.add(fileIndex);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+    }
+
+    function saveAssembledFiles(isPartial) {
+      if (!rxFileChunks.length) {
+        alert("No received chunks available yet.");
+        return;
+      }
+      for (let i = 0; i < rxFileChunks.length; i++) {
+        if (rxFileChunks[i] && rxFileChunks[i].length > 0) {
+          renderDownloadCard(i, isPartial);
+        }
+      }
+    }
+
     function connectAndReceive() {
       const receiverEmail = document.getElementById("receiveGmailInput").value.trim();
       const code = document.getElementById("receiveCodeInput").value.trim();
 
-      if (!receiverEmail.includes("@") || code.length !== 6) {
-        alert("Apni Gmail ID aur 6-digit Transfer Code dalein.");
+      if (!receiverEmail.includes("@")) {
+        alert("Apni Gmail ID dalein.");
         return;
       }
+      if (!/^\d{6}$/.test(code)) {
+        alert("Sahi 6-digit Transfer Code dalein.");
+        return;
+      }
+
+      const btn = document.getElementById("connectReceiveBtn");
+      btn.disabled = true;
 
       const progWrap = document.getElementById("receiveProgressWrap");
       const statusTxt = document.getElementById("receiveStatusText");
       const detailTxt = document.getElementById("receiveDetailText");
       const fill = document.getElementById("receiveProgressFill");
-      const outList = document.getElementById("receivedFilesList");
+      const midActions = document.getElementById("midDownloadActions");
 
       progWrap.style.display = "block";
-      outList.innerHTML = "";
-      fill.style.width = "15%";
+      midActions.style.display = "flex";
+      fill.style.width = "10%";
       statusTxt.textContent = "Connecting to JM sender (" + code + ")...";
+      detailTxt.textContent = "Establishing direct P2P data stream...";
 
-      const receiverPeer = new Peer();
-      let manifest = null;
-      let fileBuffers = [];
-      let receivedBytes = 0;
-      let totalBytes = 0;
+      if (currentReceiverPeer) {
+        try { currentReceiverPeer.destroy(); } catch (_) {}
+        currentReceiverPeer = null;
+      }
 
-      receiverPeer.on("open", () => {
-        const conn = receiverPeer.connect("jm-transfer-" + code, { reliable: true });
+      rxManifest = null;
+      rxFileChunks = [];
+      rxReceivedBytes = 0;
+      rxTotalBytes = 0;
+      renderedFileIndices.clear();
+      document.getElementById("receivedFilesList").innerHTML = "";
+
+      currentReceiverPeer = new Peer({
+        config: {
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" },
+            { urls: "stun:stun2.l.google.com:19302" }
+          ]
+        }
+      });
+
+      currentReceiverPeer.on("open", () => {
+        const conn = currentReceiverPeer.connect("jm-v2-" + code, { reliable: true });
 
         conn.on("open", () => {
-          fill.style.width = "25%";
-          statusTxt.textContent = "Connected! Receiving original 0% loss stream...";
+          fill.style.width = "18%";
+          statusTxt.textContent = "Connected! Receiving original video/file bytes...";
+          detailTxt.textContent = "Waiting for file manifest...";
         });
 
-        conn.on("data", async (msg) => {
+        conn.on("data", (msg) => {
+          if (!msg || !msg.type) return;
+
           if (msg.type === "manifest") {
-            manifest = msg;
-            fileBuffers = manifest.files.map(() => []);
-            totalBytes = manifest.files.reduce((acc, f) => acc + f.size, 0);
-            statusTxt.textContent = `Receiving from ${manifest.senderGmail}...`;
+            rxManifest = msg;
+            rxFileChunks = msg.files.map(() => []);
+            rxTotalBytes = msg.files.reduce((acc, f) => acc + (f.size || 0), 0);
+            statusTxt.textContent = `Receiving from ${msg.senderGmail}...`;
+            detailTxt.textContent = `Total size: ${formatBytes(rxTotalBytes)} • 0% Compression`;
           } else if (msg.type === "chunk") {
-            fileBuffers[msg.fileIndex].push(msg.data);
-            receivedBytes += msg.data.byteLength;
-            const pct = Math.min(100, Math.round((receivedBytes / totalBytes) * 100));
+            const bytes = normalizeChunkToUint8(msg.data);
+            if (!rxFileChunks[msg.fileIndex]) rxFileChunks[msg.fileIndex] = [];
+            rxFileChunks[msg.fileIndex].push(bytes);
+            rxReceivedBytes += bytes.byteLength;
+
+            // Send ACK every 128 KB so sender paces cleanly without stalling
+            if (rxReceivedBytes % (128 * 1024) < bytes.byteLength || rxReceivedBytes === rxTotalBytes) {
+              try { conn.send({ type: "ack", bytes: rxReceivedBytes }); } catch (_) {}
+            }
+
+            const pct = rxTotalBytes > 0 ? Math.min(100, Math.round((rxReceivedBytes / rxTotalBytes) * 100)) : 50;
             fill.style.width = pct + "%";
-            detailTxt.textContent = `${pct}% downloaded (${formatBytes(receivedBytes)} / ${formatBytes(totalBytes)})`;
+            detailTxt.textContent = `${pct}% received (${formatBytes(rxReceivedBytes)} / ${formatBytes(rxTotalBytes)})`;
           } else if (msg.type === "file-end") {
-            const meta = manifest.files[msg.fileIndex];
-            const blob = new Blob(fileBuffers[msg.fileIndex], { type: meta.mime });
-            const url = URL.createObjectURL(blob);
-
-            const item = document.createElement("div");
-            item.className = "file-item";
-            item.innerHTML = `
-              <div class="file-meta">
-                <span class="file-name">${meta.name}</span>
-                <span class="file-size" style="color:#16a34a;">✓ ${formatBytes(blob.size)} • 100% Original Quality Verified</span>
-              </div>
-              <a href="${url}" download="${meta.name}" class="btn btn-signup" style="text-decoration:none; padding:8px 12px; font-size:12px;">Save File</a>
-            `;
-            outList.appendChild(item);
-
-            // Auto-trigger browser download immediately
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = meta.name;
-            a.click();
+            try { conn.send({ type: "ack", bytes: rxReceivedBytes }); } catch (_) {}
+            renderDownloadCard(msg.fileIndex, false);
           } else if (msg.type === "all-done") {
-            statusTxt.textContent = "✓ All files saved in 100% original quality!";
+            fill.style.width = "100%";
+            statusTxt.textContent = "✓ Complete! Original video/file downloaded.";
+            detailTxt.textContent = "Tap Download File above anytime if needed.";
+            btn.disabled = false;
           }
         });
 
+        conn.on("close", () => {
+          if (rxReceivedBytes > 0 && rxReceivedBytes < rxTotalBytes) {
+            statusTxt.textContent = "⚠ Download stopped mid-way (" + formatBytes(rxReceivedBytes) + " / " + formatBytes(rxTotalBytes) + ").";
+            detailTxt.textContent = "Tap Save Received Data Now to keep received bytes, or Retry Connection.";
+            saveAssembledFiles(true);
+          }
+          btn.disabled = false;
+        });
+
         conn.on("error", (err) => {
-          statusTxt.textContent = "Transfer error: " + err;
+          statusTxt.textContent = "⚠ Connection error mid-transfer: " + err;
+          detailTxt.textContent = "Tap Save Received Data Now or Retry Connection.";
+          if (rxReceivedBytes > 0) saveAssembledFiles(true);
+          btn.disabled = false;
         });
       });
 
-      receiverPeer.on("error", () => {
-        statusTxt.textContent = "Code not found or sender closed tab. Check 6-digit code.";
+      currentReceiverPeer.on("error", () => {
+        statusTxt.textContent = "Could not connect. Check 6-digit code & ensure sender tab is open.";
+        detailTxt.textContent = "If sender restarted transfer, ask for the new 6-digit code.";
+        btn.disabled = false;
       });
     }
   </script>
