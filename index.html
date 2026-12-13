@@ -8,9 +8,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- QR Code Generator & Camera QR Scanner -->
+  <!-- QR Code Generator & Dual-Engine Camera/Gallery QR Decoder (jsQR + BarcodeDetector) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- Google Fonts: Inter & Grand Hotel (Instagram-style script wordmark) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -731,24 +731,47 @@
 
   <!-- F. QR CODE SCANNER & MY QR MODAL -->
   <div id="qr-scanner-modal" class="hidden fixed inset-0 z-[750] bg-black text-white flex flex-col">
-    <header class="pt-safe px-4 h-14 flex items-center justify-between">
-      <button onclick="closeQRScannerModal()" class="text-white text-xl">✕</button>
+    <header class="pt-safe px-4 h-14 flex items-center justify-between shrink-0">
+      <button onclick="closeQRScannerModal()" class="text-white text-xl p-1">✕</button>
       <span class="font-bold text-base">Scan Jamin QR Code</span>
-      <button onclick="closeQRScannerModal(); openMyQRModal();" class="text-xs font-semibold text-igBlue">My QR</button>
+      <button onclick="closeQRScannerModal(); openMyQRModal();" class="text-xs font-semibold text-igBlue px-2 py-1">My QR</button>
     </header>
-    <div class="flex-1 flex flex-col items-center justify-center px-6">
-      <div id="qr-reader" class="w-full max-w-xs rounded-2xl overflow-hidden border-2 border-igBlue bg-neutral-900"></div>
-      <p class="text-xs text-neutral-400 mt-4 text-center">Point camera at another Jamin user's QR code to instantly find their ID</p>
-    </div>
-  </div>
 
-  <div id="my-qr-modal" class="hidden fixed inset-0 z-[750] bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
-    <div class="w-full max-w-xs rounded-3xl ig-gradient-btn p-1 shadow-2xl">
-      <div class="bg-white dark:bg-igDarkElevated rounded-[22px] p-6 flex flex-col items-center text-center">
-        <div id="my-qr-code-box" class="p-3 bg-white rounded-2xl shadow-inner"></div>
-        <p id="my-qr-username" class="font-bold text-lg mt-4 tracking-tight">@username</p>
-        <p class="text-xs text-neutral-500 mt-1">Scan this QR on Jamin to connect instantly</p>
-        <button onclick="closeModal('my-qr-modal')" class="mt-5 w-full py-2.5 rounded-xl bg-neutral-100 dark:bg-igDarkCard text-xs font-bold">Close</button>
+    <div class="flex-1 flex flex-col items-center justify-center px-5 overflow-y-auto py-4">
+      <!-- Live Camera Viewport with Scanner Frame -->
+      <div class="relative w-full max-w-[290px] aspect-square rounded-3xl overflow-hidden border-2 border-igBlue bg-neutral-900 shadow-2xl flex items-center justify-center">
+        <video id="qr-video-element" class="w-full h-full object-cover" playsinline muted autoplay></video>
+        <canvas id="qr-offscreen-canvas" class="hidden"></canvas>
+        <!-- Corner Target Guides -->
+        <div class="pointer-events-none absolute inset-6 border-2 border-white/60 rounded-2xl">
+          <div class="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-igBlue rounded-tl-xl"></div>
+          <div class="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-igBlue rounded-tr-xl"></div>
+          <div class="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-igBlue rounded-bl-xl"></div>
+          <div class="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-igBlue rounded-br-xl"></div>
+        </div>
+        <div id="qr-camera-fallback-msg" class="hidden absolute inset-0 bg-neutral-900/95 flex flex-col items-center justify-center p-4 text-center">
+          <p class="text-xs text-neutral-300 font-medium">Camera preview unavailable</p>
+          <p class="text-[11px] text-neutral-500 mt-1">Use Gallery QR Upload or enter @username below</p>
+        </div>
+      </div>
+
+      <p id="qr-scan-status" class="text-xs text-neutral-300 mt-3 text-center font-medium">Align Jamin QR code inside the frame</p>
+
+      <!-- Upload QR from Gallery Button -->
+      <div class="w-full max-w-[290px] mt-4">
+        <label for="qr-gallery-input" class="w-full py-2.5 px-4 rounded-xl bg-white/15 hover:bg-white/20 active:scale-98 transition flex items-center justify-center gap-2 text-xs font-bold cursor-pointer">
+          <svg class="w-4 h-4 text-igBlue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+          </svg>
+          <span>Upload QR from Gallery</span>
+        </label>
+        <input id="qr-gallery-input" type="file" accept="image/*" class="hidden" onchange="handleQRGalleryUpload(event)" />
+      </div>
+
+      <!-- Direct @username / Paste QR Backup Bar -->
+      <div class="w-full max-w-[290px] mt-3 flex items-center gap-1.5">
+        <input id="qr-manual-input" type="text" placeholder="Or type @username / paste QR..." onkeydown="if(event.key==='Enter') handleManualQRSubmit()" class="flex-1 px-3 py-2 rounded-xl bg-neutral-900 border border-neutral-700 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-igBlue" />
+        <button onclick="handleManualQRSubmit()" class="px-3.5 py-2 rounded-xl bg-igBlue text-white text-xs font-bold shrink-0">Open</button>
       </div>
     </div>
   </div>
@@ -1016,11 +1039,11 @@ create policy "Public Access" on storage.objects for all using (bucket_id = 'jam
     let activeChatPeer = null;
     let dpZoomTimer = null;
     let storyTimer = null;
-    let html5QrCode = null;
-
-    // Note & Song Picker State
-    let selectedNoteSong = null;
-    let selectedNoteLyric = '';
+    let qrVideoStream = null;
+    let qrScanRafId = null;
+    let qrIsDecoding = false;
+    let qrBarcodeDetector = null;
+    const rawMediaBlobs = new Map();
     let songSearchTimeout = null;
 
     // Default clean avatar SVG data URI (no fake third-party faces)
@@ -1231,7 +1254,7 @@ create policy "Public Access" on storage.objects for all using (bucket_id = 'jam
           .from('jamin-media')
           .upload(filePath, file, {
             cacheControl: '3600',
-            upsert: false,
+            upsert: true,
             contentType: file.type || 'application/octet-stream'
           });
 
@@ -1239,13 +1262,10 @@ create policy "Public Access" on storage.objects for all using (bucket_id = 'jam
         const { data: pubData } = supabaseClient.storage.from('jamin-media').getPublicUrl(filePath);
         return pubData.publicUrl;
       } else {
-        // Fallback: Convert exact raw bytes to Object URL / Data URL without canvas compression
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
+        // Fallback: Keep exact raw File/Blob in memory + ObjectURL (0% re-encoding, 0% quality loss)
+        const objUrl = URL.createObjectURL(file);
+        rawMediaBlobs.set(objUrl, { blob: file, size: file.size, name: file.name, type: file.type });
+        return objUrl;
       }
     }
 
@@ -1891,14 +1911,301 @@ create policy "Public Access" on storage.objects for all using (bucket_id = 'jam
       const box = document.getElementById('my-qr-code-box');
       box.innerHTML = '';
       document.getElementById('my-qr-username').textContent = `@${currentUser.username}`;
+
+      // Build self-contained URL-safe QR payload so scanning works across any phone/browser instantly
+      const params = new URLSearchParams();
+      params.set('u', currentUser.username || '');
+      if (currentUser.id) params.set('id', currentUser.id);
+      if (currentUser.full_name) params.set('n', currentUser.full_name.slice(0, 40));
+      if (currentUser.nickname) params.set('nk', currentUser.nickname.slice(0, 30));
+      if (currentUser.bio) params.set('bio', currentUser.bio.slice(0, 80));
+      if (currentUser.is_verified) params.set('v', '1');
+      if (currentUser.avatar_url && currentUser.avatar_url.startsWith('http')) {
+        params.set('dp', currentUser.avatar_url);
+      }
+
+      const qrPayload = `jamin://user?${params.toString()}`;
+
       new QRCode(box, {
-        text: `jamin://user/${currentUser.username}`,
-        width: 180,
-        height: 180,
+        text: qrPayload,
+        width: 196,
+        height: 196,
         colorDark: '#000000',
-        colorLight: '#ffffff'
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
       });
       document.getElementById('my-qr-modal').classList.remove('hidden');
+    }
+
+    async function openQRScannerModal() {
+      const modal = document.getElementById('qr-scanner-modal');
+      const videoEl = document.getElementById('qr-video-element');
+      const fallbackMsg = document.getElementById('qr-camera-fallback-msg');
+      const statusEl = document.getElementById('qr-scan-status');
+
+      modal.classList.remove('hidden');
+      fallbackMsg.classList.add('hidden');
+      statusEl.textContent = 'Starting camera...';
+      qrIsDecoding = true;
+
+      if ('BarcodeDetector' in window && !qrBarcodeDetector) {
+        try {
+          qrBarcodeDetector = new BarcodeDetector({ formats: ['qr_code'] });
+        } catch (e) {
+          qrBarcodeDetector = null;
+        }
+      }
+
+      try {
+        qrVideoStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 1280 }
+          },
+          audio: false
+        });
+        videoEl.srcObject = qrVideoStream;
+        await videoEl.play();
+        statusEl.textContent = 'Align Jamin QR code inside the frame';
+        startQRLiveScanLoop();
+      } catch (err) {
+        fallbackMsg.classList.remove('hidden');
+        statusEl.textContent = 'Use Gallery QR Upload or enter @username below';
+      }
+    }
+
+    function startQRLiveScanLoop() {
+      const videoEl = document.getElementById('qr-video-element');
+      const canvas = document.getElementById('qr-offscreen-canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+      const scanFrame = async () => {
+        if (!qrIsDecoding) return;
+
+        if (videoEl.readyState >= videoEl.HAVE_ENOUGH_DATA && videoEl.videoWidth > 0) {
+          // 1. Try Native Hardware BarcodeDetector first (ultra-fast on Android Chrome)
+          if (qrBarcodeDetector) {
+            try {
+              const barcodes = await qrBarcodeDetector.detect(videoEl);
+              if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                await resolveScannedQRPayload(barcodes[0].rawValue);
+                return;
+              }
+            } catch (e) {}
+          }
+
+          // 2. Simultaneous jsQR High-Contrast Canvas Scan (works on iPhone Safari + glare/angled screens)
+          if (window.jsQR) {
+            const targetW = Math.min(videoEl.videoWidth, 720);
+            const scale = targetW / videoEl.videoWidth;
+            const targetH = Math.floor(videoEl.videoHeight * scale);
+            canvas.width = targetW;
+            canvas.height = targetH;
+            ctx.drawImage(videoEl, 0, 0, targetW, targetH);
+
+            const imageData = ctx.getImageData(0, 0, targetW, targetH);
+            const code = window.jsQR(imageData.data, targetW, targetH, {
+              inversionAttempts: 'attemptBoth'
+            });
+            if (code && code.data) {
+              await resolveScannedQRPayload(code.data);
+              return;
+            }
+          }
+        }
+
+        qrScanRafId = requestAnimationFrame(scanFrame);
+      };
+
+      qrScanRafId = requestAnimationFrame(scanFrame);
+    }
+
+    async function handleQRGalleryUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('qr-scan-status');
+      statusEl.textContent = 'Reading QR image...';
+
+      try {
+        const img = new Image();
+        const objUrl = URL.createObjectURL(file);
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = objUrl;
+        });
+
+        // Try BarcodeDetector on Image
+        if (qrBarcodeDetector) {
+          try {
+            const codes = await qrBarcodeDetector.detect(img);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              URL.revokeObjectURL(objUrl);
+              await resolveScannedQRPayload(codes[0].rawValue);
+              event.target.value = '';
+              return;
+            }
+          } catch (e) {}
+        }
+
+        // Decode with jsQR on Canvas
+        const canvas = document.getElementById('qr-offscreen-canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const maxDim = 1024;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        canvas.width = Math.floor(img.width * scale);
+        canvas.height = Math.floor(img.height * scale);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const decoded = window.jsQR ? window.jsQR(imgData.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' }) : null;
+        URL.revokeObjectURL(objUrl);
+
+        if (decoded && decoded.data) {
+          await resolveScannedQRPayload(decoded.data);
+        } else {
+          statusEl.textContent = 'No QR code detected in image. Try a clearer screenshot.';
+          showToast('No QR code found in selected image', 'error');
+        }
+      } catch (err) {
+        showToast('Could not read image', 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    async function handleManualQRSubmit() {
+      const raw = document.getElementById('qr-manual-input').value.trim();
+      if (!raw) {
+        showToast('Enter @username or paste QR link', 'error');
+        return;
+      }
+      await resolveScannedQRPayload(raw);
+    }
+
+    async function resolveScannedQRPayload(rawText) {
+      if (!rawText) return;
+      qrIsDecoding = false;
+      if (navigator.vibrate) navigator.vibrate(80);
+
+      let parsedUsername = '';
+      let parsedId = '';
+      let parsedName = '';
+      let parsedNickname = '';
+      let parsedBio = '';
+      let parsedVerified = false;
+      let parsedDp = '';
+
+      const trimmed = rawText.trim();
+
+      if (trimmed.startsWith('jamin://user?')) {
+        try {
+          const queryPart = trimmed.slice('jamin://user?'.length);
+          const params = new URLSearchParams(queryPart);
+          parsedUsername = (params.get('u') || '').trim().toLowerCase();
+          parsedId = (params.get('id') || '').trim();
+          parsedName = (params.get('n') || '').trim();
+          parsedNickname = (params.get('nk') || '').trim();
+          parsedBio = (params.get('bio') || '').trim();
+          parsedVerified = params.get('v') === '1';
+          parsedDp = (params.get('dp') || '').trim();
+        } catch (e) {}
+      } else if (trimmed.startsWith('jamin://user/')) {
+        parsedUsername = trimmed.replace('jamin://user/', '').split('?')[0].trim().toLowerCase();
+      } else if (trimmed.startsWith('{')) {
+        try {
+          const obj = JSON.parse(trimmed);
+          parsedUsername = (obj.u || obj.username || '').trim().toLowerCase();
+          parsedId = obj.id || '';
+          parsedName = obj.n || obj.full_name || '';
+          parsedNickname = obj.nk || obj.nickname || '';
+          parsedBio = obj.bio || '';
+          parsedVerified = Boolean(obj.v || obj.is_verified);
+          parsedDp = obj.dp || obj.avatar_url || '';
+        } catch (e) {}
+      } else {
+        parsedUsername = trimmed.replace(/^@/, '').toLowerCase().replace(/[^a-z0-9_.]/g, '');
+      }
+
+      await closeQRScannerModal();
+
+      if (!parsedUsername && !parsedId) {
+        showToast('Invalid Jamin QR code', 'error');
+        return;
+      }
+
+      // 1. Lookup in local memory state
+      let targetUser = allUsers.find(u =>
+        (parsedId && u.id === parsedId) ||
+        (parsedUsername && u.username.toLowerCase() === parsedUsername)
+      );
+
+      // 2. Lookup in Supabase if connected and not found locally
+      if (!targetUser && isSupabaseReady) {
+        try {
+          if (parsedId) {
+            const { data } = await supabaseClient.from('jamin_users').select('*').eq('id', parsedId).maybeSingle();
+            if (data) targetUser = data;
+          }
+          if (!targetUser && parsedUsername) {
+            const { data } = await supabaseClient.from('jamin_users').select('*').eq('username', parsedUsername).maybeSingle();
+            if (data) targetUser = data;
+          }
+        } catch (e) {}
+      }
+
+      // 3. Self-Contained QR Resolution: If scanned from another device before DB sync, hydrate real user from QR payload
+      if (!targetUser && parsedUsername) {
+        targetUser = {
+          id: parsedId || crypto.randomUUID(),
+          username: parsedUsername,
+          password: '',
+          full_name: parsedName || parsedUsername,
+          nickname: parsedNickname || '',
+          bio: parsedBio || '',
+          avatar_url: parsedDp || DEFAULT_AVATAR,
+          is_verified: parsedVerified,
+          created_at: new Date().toISOString()
+        };
+
+        allUsers.unshift(targetUser);
+        if (!isSupabaseReady) {
+          const localUsers = JSON.parse(localStorage.getItem('jamin_local_users') || '[]');
+          if (!localUsers.some(u => u.username.toLowerCase() === parsedUsername)) {
+            localUsers.push(targetUser);
+            localStorage.setItem('jamin_local_users', JSON.stringify(localUsers));
+          }
+        }
+        renderSearchDirectory();
+        renderDMList();
+      }
+
+      if (targetUser) {
+        showToast(`Opened @${targetUser.username}`, 'success');
+        if (targetUser.id === currentUser.id || targetUser.username.toLowerCase() === currentUser.username.toLowerCase()) {
+          switchMainTab('profile');
+        } else {
+          openUserProfileModal(targetUser.id);
+        }
+      }
+    }
+
+    async function closeQRScannerModal() {
+      qrIsDecoding = false;
+      if (qrScanRafId) {
+        cancelAnimationFrame(qrScanRafId);
+        qrScanRafId = null;
+      }
+      if (qrVideoStream) {
+        try {
+          qrVideoStream.getTracks().forEach(track => track.stop());
+        } catch (e) {}
+        qrVideoStream = null;
+      }
+      const videoEl = document.getElementById('qr-video-element');
+      if (videoEl) videoEl.srcObject = null;
+      document.getElementById('qr-scanner-modal').classList.add('hidden');
     }
 
     async function openQRScannerModal() {
@@ -2309,6 +2616,8 @@ create policy "Public Access" on storage.objects for all using (bucket_id = 'jam
         if (msg.media_url) {
           const isVid = msg.media_type === 'video';
           const fname = msg.file_name || `jamin_original_${msg.id}.${isVid ? 'mp4' : 'jpg'}`;
+          const rawMeta = rawMediaBlobs.get(msg.media_url);
+          const sizeLabel = rawMeta ? ` (${(rawMeta.size / (1024 * 1024)).toFixed(1)} MB)` : '';
           mediaBlock = `
             <div class="mb-1 rounded-2xl overflow-hidden bg-black/10">
               ${isVid
@@ -2316,7 +2625,7 @@ create policy "Public Access" on storage.objects for all using (bucket_id = 'jam
                 : `<img src="${msg.media_url}" alt="Original Media" class="max-w-[240px] max-h-[300px] object-contain rounded-xl" />`
               }
               <button onclick="downloadOriginalFile('${msg.media_url}', '${escapeHTML(fname)}')" class="mt-1.5 w-full py-1.5 px-3 rounded-xl ${isMe ? 'bg-white/20 text-white' : 'bg-neutral-200 dark:bg-neutral-800 text-black dark:text-white'} text-[11px] font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
-                <span>↓ Download Original Quality</span>
+                <span>↓ Download Original Quality${sizeLabel}</span>
               </button>
             </div>
           `;
@@ -2414,8 +2723,14 @@ create policy "Public Access" on storage.objects for all using (bucket_id = 'jam
     async function downloadOriginalFile(url, filename) {
       try {
         showToast('Downloading original file...');
-        const response = await fetch(url);
-        const blob = await response.blob();
+        const rawEntry = rawMediaBlobs.get(url);
+        let blob;
+        if (rawEntry && rawEntry.blob) {
+          blob = rawEntry.blob;
+        } else {
+          const response = await fetch(url);
+          blob = await response.blob();
+        }
         const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = blobUrl;
